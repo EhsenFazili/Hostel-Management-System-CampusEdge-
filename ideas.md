@@ -1,6 +1,6 @@
 # Module 1: Hostel Allotment (Core)
 
-This handles everything from application to room assignment.
+This handles everything from application to every room assignment.
 
 ## Features
 
