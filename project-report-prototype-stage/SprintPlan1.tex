@@ -1,0 +1,79 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 1 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 1 Plan: Architecture, Foundation \& Concurrency}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{\textbf{Date:} August 20, 2026}
+
+\begin{document}
+
+\maketitle
+
+\section*{Sprint Overview}
+\textbf{Sprint 1 (Weeks 1-2)} --- Agile Methodology
+
+\section{Sprint Objective}
+
+The primary objective of this initial sprint is to establish a robust software engineering foundation for the CampusEDGE platform. This includes initializing the version control repository, configuring the development environments for both the frontend (React/Vite) and backend (Node.js/Express), and designing a normalized relational database schema. Furthermore, this sprint lays the groundwork for the core concurrency controls necessary to prevent race conditions during the room allocation process.
+
+\section{Sprint Backlog}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-101 & Initialize Git repository, define .gitignore, and establish branching strategy. & Done \\
+CE-102 & Scaffold React single-page application (SPA) using Vite for optimized build times. & Done \\
+CE-103 & Implement client-side routing via react-router-dom (Home, Student, Admin). & Done \\
+CE-104 & Scaffold backend REST API environment (Node.js, Express, CORS, dotenv). & Done \\
+CE-105 & Draft and normalize relational schema (Users, Rooms, Applications) in schema.sql. & Done \\
+CE-106 & Configure MySQL connection pool using mysql2 for asynchronous database queries. & Done \\
+CE-107 & Draft initial authentication middleware and define JWT strategy requirements. & In Progress \\
+CE-108 & Research and outline concurrency control logic (mutex/locks) for allocation endpoints. & In Progress \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Technical Deliverables \& Architecture}
+
+\subsection{Frontend Architecture}
+A fully functioning React application running via a Vite development server (Port 5173). The UI skeleton is successfully integrated with client-side routing to manage the distinct views required for the Student Portal and Admin Dashboard without triggering full-page reloads.
+
+\subsection{Backend Infrastructure}
+A highly concurrent Node.js/Express server (Port 5000) configured with necessary middleware (JSON parsing, CORS) to securely process cross-origin resource sharing requests from the frontend client.
+
+\subsection{Database Design}
+A carefully structured schema.sql mapping out relational constraints, including primary and foreign key relationships, ensuring data integrity before implementing the AI-driven room matching logic.
+
+\section{Risk Management}
+
+\subsection{Concurrency Risks}
+Allowing multiple students to book the same room simultaneously.
+
+\noindent\textit{Mitigation:} We have prioritized the backend architecture early to allow ample time for testing transaction isolation levels and application-level locks in Sprint 2.
+
+\subsection{Environment Discrepancies}
+\textit{Mitigation:} Standardized .env template files and initialized centralized repository paths to prevent local configuration errors.
+
+\section{Sprint Retrospective}
+
+\subsection{Successes}
+Successfully scaffolded the complete two-tier architecture ahead of schedule. Resolved initial local directory and pathing discrepancies, resulting in a clean, unified push to the main branch.
+
+\subsection{Action Items for Sprint 2}
+Shift focus from infrastructure to business logic. Finalize the authentication flow, build the student room application interface, and initiate the core algorithmic development for the Intelligent Allocation System.
+
+\end{document}
