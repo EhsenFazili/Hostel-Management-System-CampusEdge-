@@ -1,13 +1,876 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusEDGE — Hostel Management System & Student Portal</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Standalone React 18 & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- QRCode.js for client-side QR rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* High-Contrast White Background + Black Boundaries + Black Text */
+    :root {
+      --bg: #FFFFFF;
+      --card-bg: #FFFFFF;
+      --card-border: #000000;
+      --text: #000000;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #FFFFFF; color: #000000; font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; }
+    h1, h2, h3, h4, h5, h6, p, span, div, td, th, label, input, select, textarea, button, i { color: #000000 !important; }
+
+    .header-nav { height: 60px; background: #FFFFFF; border-bottom: 2px solid #000000; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+    .nav-btn { background: #FFFFFF; color: #000000 !important; border: 1px solid #000000; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px; margin-right: 4px; }
+    .nav-btn.active, .nav-btn:hover { background: #000000; color: #FFFFFF !important; }
+    .nav-btn.active i, .nav-btn:hover i { color: #FFFFFF !important; }
+
+    .card { background: #FFFFFF; border: 2px solid #000000; border-radius: var(--radius); padding: 20px; margin-bottom: 20px; box-shadow: 2px 2px 0px #000000; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+    .btn { background: #000000; color: #FFFFFF !important; border: 2px solid #000000; padding: 8px 16px; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+    .btn i { color: #FFFFFF !important; }
+    .btn:hover { background: #333333; }
+    .btn-outline { background: #FFFFFF; color: #000000 !important; border: 2px solid #000000; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+    .btn-outline i { color: #000000 !important; }
+    .btn-outline:hover { background: #E0E0E0; }
+
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; border: 2px solid #000000; display: inline-block; background: #FFFFFF; color: #000000 !important; }
+
+    .form-group { margin-bottom: 14px; text-align: left; }
+    .form-group label { display: block; font-size: 12px; color: #000000; font-weight: 700; margin-bottom: 4px; }
+    .input { width: 100%; background: #FFFFFF; border: 2px solid #000000; color: #000000 !important; padding: 8px 12px; border-radius: 4px; font-size: 13px; outline: none; font-weight: 500; }
+    .input:focus { border-color: #000000; box-shadow: 0 0 0 1px #000000; }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; border: 2px solid #000000; }
+    th { padding: 10px; color: #000000 !important; border: 1px solid #000000; background: #F0F0F0; font-weight: 800; text-transform: uppercase; font-size: 11px; }
+    td { padding: 10px; border: 1px solid #000000; color: #000000 !important; }
+
+    .qr-box { background: #FFFFFF; border: 2px solid #000000; padding: 15px; border-radius: 6px; width: 220px; margin: 15px auto; display: flex; justify-content: center; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useContext, createContext } = React;
+
+    const BASE_URL = 'http://localhost:5000/api';
+
+    async function apiRequest(endpoint, method = 'GET', body = null) {
+      const token = localStorage.getItem('campusedge_token');
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const config = { method, headers };
+      if (body) config.body = JSON.stringify(body);
+
+      try {
+        const res = await fetch(`${BASE_URL}${endpoint}`, config);
+        return await res.json();
+      } catch (e) {
+        return { success: false, message: 'Server Connection Error' };
+      }
+    }
+
+    const AuthContext = createContext();
+
+    function AuthProvider({ children }) {
+      const [student, setStudent] = useState(null);
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => { checkLoggedIn(); }, []);
+
+      async function checkLoggedIn() {
+        const token = localStorage.getItem('campusedge_token');
+        if (!token) { setLoading(false); return; }
+        const res = await apiRequest('/auth/me');
+        if (res.success && res.student) setStudent(res.student);
+        else { localStorage.removeItem('campusedge_token'); setStudent(null); }
+        setLoading(false);
+      }
+
+      async function login(email, password) {
+        const res = await apiRequest('/auth/login', 'POST', { email, password });
+        if (res.success && res.token) {
+          localStorage.setItem('campusedge_token', res.token);
+          setStudent(res.student);
+          return { success: true };
+        }
+        return { success: false, message: res.message || 'Login failed' };
+      }
+
+      function logout() {
+        localStorage.removeItem('campusedge_token');
+        setStudent(null);
+      }
+
+      return (
+        <AuthContext.Provider value={{ student, setStudent, loading, login, logout }}>
+          {children}
+        </AuthContext.Provider>
+      );
+    }
+
+    function Navbar({ currentView, setCurrentView }) {
+      const { student, logout } = useContext(AuthContext);
+
+      return (
+        <header className="header-nav">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={() => setCurrentView('home')}>
+            <i className="fa-solid fa-building-user fa-lg"></i>
+            <span style={{ fontWeight: '800', fontSize: '18px', letterSpacing: '1px' }}>CAMPUSEDGE</span>
+          </div>
+
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <button className={`nav-btn ${currentView === 'home' ? 'active' : ''}`} onClick={() => setCurrentView('home')}>Home (Allotment)</button>
+            <button className={`nav-btn ${currentView === 'student' ? 'active' : ''}`} onClick={() => setCurrentView('student')}>Student Portal</button>
+            <button className={`nav-btn ${currentView === 'admin' ? 'active' : ''}`} onClick={() => setCurrentView('admin')}>Admin Dashboard</button>
+          </div>
+
+          <div>
+            {student ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
+                <span><b>{student.name}</b> ({student.roll_no})</span>
+                <button onClick={logout} className="btn-outline" style={{ padding: '4px 8px', fontSize: '11px' }}>Logout</button>
+              </div>
+            ) : <button onClick={() => setCurrentView('student')} className="btn" style={{ padding: '4px 12px', fontSize: '12px' }}>Login</button>}
+          </div>
+        </header>
+      );
+    }
+
+    function HomePage() {
+      return (
+        <div style={{ maxWidth: '900px', margin: '40px auto', padding: '0 20px' }}>
+          <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
+            <span className="badge">MODULE 1 • ALLOTMENT SYSTEM</span>
+            <h1 style={{ fontSize: '28px', margin: '12px 0' }}>Welcome to CampusEDGE Hostel Allotment</h1>
+            <p style={{ fontSize: '14px', marginBottom: '20px' }}>
+              Central university portal for hostel room applications, document uploads, AI-driven room matching, and occupancy tracking.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    function AdminPage() {
+      return (
+        <div style={{ maxWidth: '800px', margin: '40px auto', padding: '0 20px', textAlign: 'center' }}>
+          <div className="card" style={{ padding: '40px' }}>
+            <i className="fa-solid fa-user-shield fa-3x" style={{ marginBottom: '15px' }}></i>
+            <h2>Admin Occupancy Tracking</h2>
+            <p style={{ fontSize: '14px', marginTop: '8px' }}>Administrator console for managing hostel occupancy and room allotments.</p>
+          </div>
+        </div>
+      );
+    }
+
+    function LoginPage() {
+      const { login } = useContext(AuthContext);
+      const [email, setEmail] = useState('naman@campusedge.edu');
+      const [password, setPassword] = useState('student123');
+      const [showPassword, setShowPassword] = useState(false);
+      const [error, setError] = useState('');
+      const [submitting, setSubmitting] = useState(false);
+
+      async function handleSubmit(e) {
+        e.preventDefault();
+        setError(''); setSubmitting(true);
+        const res = await login(email, password);
+        setSubmitting(false);
+        if (!res.success) setError(res.message);
+      }
+
+      return (
+        <div style={{ maxWidth: '380px', margin: '60px auto', padding: '0 20px' }}>
+          <div className="card">
+            <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>Student Portal Login</h3>
+            {error && <p style={{ color: '#000000', fontWeight: 'bold', fontSize: '12px', marginBottom: '10px' }}>{error}</p>}
+            <form onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label>Roll Number / Institutional Email</label>
+                <input type="text" className="input" value={email} onChange={e => setEmail(e.target.value)} required />
+              </div>
+              <div className="form-group">
+                <label>Password</label>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input 
+                    type={showPassword ? "text" : "password"} 
+                    className="input" 
+                    value={password} 
+                    onChange={e => setPassword(e.target.value)} 
+                    required 
+                    style={{ paddingRight: '36px', width: '100%' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      background: 'none',
+                      border: 'none',
+                      color: '#000000',
+                      cursor: 'pointer',
+                      fontSize: '15px',
+                      padding: '4px'
+                    }}
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={submitting}>
+                {submitting ? 'Authenticating...' : 'Sign In'}
+              </button>
+            </form>
+            <p style={{ fontSize: '11px', textAlign: 'center', marginTop: '15px' }}>
+              Demo: <b>102417B040</b> / <b>naman@campusedge.edu</b> | <b>student123</b>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // Student Dashboard with Profile Toggle Button next to Welcome banner & Status
+    function StudentDashboard() {
+      const [data, setData] = useState(null);
+      const [showProfile, setShowProfile] = useState(false);
+
+      useEffect(() => {
+        apiRequest('/student/dashboard').then(res => { if (res.success) setData(res.overview); });
+      }, []);
+
+      const { student, current_movement_status, mess_wallet, stats, visitor_passes } = data || {};
+
+      return (
+        <div>
+          {/* Header Banner with Profile Toggle Button */}
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2>Welcome, {student?.name}!</h2>
+              <p style={{ fontSize: '13px', marginTop: '4px' }}>
+                Numeric Roll No: <b>{student?.roll_no}</b> • {student?.hostel_block}, Room <b>{student?.room_number}</b>
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span className="badge">STATUS: {current_movement_status}</span>
+              <button className="btn-outline" onClick={() => setShowProfile(!showProfile)}>
+                <i className="fa-solid fa-id-card"></i> {showProfile ? 'Hide Profile' : 'View Profile'}
+              </button>
+            </div>
+          </div>
+
+          {/* Profile Card Section (Calculated Late Entries @ 8:30 PM Curfew & Visitor Pass Details) */}
+          {showProfile && (
+            <div className="card" style={{ background: '#FDFDFD' }}>
+              <h3>Student Profile & Hostel Details</h3>
+              <div className="grid-2" style={{ marginTop: '15px' }}>
+                <div>
+                  <p>Name: <b>{student?.name}</b></p>
+                  <p>Numeric Roll Number: <b>{student?.roll_no}</b></p>
+                  <p>Email Address: <b>{student?.email}</b></p>
+                  <p>Course: <b>{student?.course}</b></p>
+                  <p>Hostel & Room: <b>{student?.hostel_block}, Room {student?.room_number}</b></p>
+                </div>
+                <div>
+                  <p>Guardian Name: <b>{student?.guardian_name}</b></p>
+                  <p>Emergency Contact: <b>{student?.guardian_phone}</b></p>
+                  <p>Permanent Address: <b>{student?.address}</b></p>
+                  <p>Calculated Late Entries (Closing 8:30 PM): <b>{stats?.late_entries_count || 0} Late Scans</b></p>
+                </div>
+              </div>
+
+              {/* Inter-Hostel Visitor Pass Details inside Profile */}
+              <div style={{ marginTop: '20px' }}>
+                <h4>Prior Inter-Hostel Visitor Pass Details</h4>
+                <table>
+                  <thead>
+                    <tr><th>Visitor Name</th><th>Target Hostel & Room</th><th>Purpose</th><th>Date</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {(visitor_passes || []).map(v => (
+                      <tr key={v.id}>
+                        <td><b>{v.visitor_name}</b> ({v.visitor_roll})</td>
+                        <td>{v.target_hostel}, Room {v.target_room}</td>
+                        <td>{v.purpose}</td>
+                        <td>{v.visit_date}</td>
+                        <td><span className="badge">{v.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Stat Cards */}
+          <div className="grid-3">
+            <div className="card">
+              <span style={{ fontSize: '12px', fontWeight: '700' }}>Mess Points Balance</span>
+              <h2 style={{ fontSize: '28px', marginTop: '6px' }}>{mess_wallet?.current_points?.toFixed(0)} <span style={{ fontSize: '14px' }}>Pts</span></h2>
+            </div>
+            <div className="card">
+              <span style={{ fontSize: '12px', fontWeight: '700' }}>Calculated Late Entries (Closing 8:30 PM)</span>
+              <h2 style={{ fontSize: '28px', marginTop: '6px' }}>{stats?.late_entries_count || 0} <span style={{ fontSize: '14px' }}>Scans</span></h2>
+            </div>
+            <div className="card">
+              <span style={{ fontSize: '12px', fontWeight: '700' }}>Pending Fee Bills</span>
+              <h2 style={{ fontSize: '28px', marginTop: '6px' }}>{stats?.unpaid_bills_count || 0} <span style={{ fontSize: '14px' }}>Unpaid</span></h2>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function PassVerificationPage() {
+      const [loading, setLoading] = useState(true);
+      const [data, setData] = useState(null);
+      const [error, setError] = useState('');
+
+      useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const dataParam = params.get('data');
+        if (!dataParam) {
+          setError('No QR Pass data provided in link.');
+          setLoading(false);
+          return;
+        }
+        fetch(`/api/qr/verify?data=${encodeURIComponent(dataParam)}`)
+          .then(res => res.json())
+          .then(res => {
+            if (res.success) {
+              setData(res);
+            } else {
+              setError(res.message || 'Verification Failed');
+            }
+            setLoading(false);
+          })
+          .catch(() => {
+            setError('Server Connection Error during pass verification.');
+            setLoading(false);
+          });
+      }, []);
+
+      if (loading) {
+        return (
+          <div style={{ maxWidth: '440px', margin: '40px auto', padding: '20px', textAlign: 'center' }}>
+            <i className="fa-solid fa-spinner fa-spin fa-2x"></i>
+            <p style={{ marginTop: '10px' }}>Verifying Digital HMAC Signature...</p>
+          </div>
+        );
+      }
+
+      const { valid, isExpired, isSignatureValid, payload, student } = data || {};
+
+      return (
+        <div style={{ maxWidth: '460px', margin: '30px auto', padding: '0 15px' }}>
+          <div className="card" style={{ border: `3px solid ${valid ? '#000000' : '#dc2626'}`, background: '#FFFFFF', padding: '24px' }}>
+            <div style={{ textAlign: 'center', borderBottom: '2px solid #000', paddingBottom: '12px', marginBottom: '15px' }}>
+              <div style={{ fontSize: '36px', marginBottom: '6px' }}>
+                {valid ? '🟢' : '🔴'}
+              </div>
+              <h2 style={{ margin: 0, color: valid ? '#000000' : '#dc2626' }}>
+                {valid ? 'VALID GATE MOVEMENT PASS' : isExpired ? 'EXPIRED GATE PASS' : 'TAMPERED / INVALID PASS'}
+              </h2>
+              <p style={{ fontSize: '12px', color: '#000', marginTop: '4px' }}>
+                Thapar CampusEDGE Digital Security Gate Entry System
+              </p>
+            </div>
+
+            {error ? (
+              <p style={{ color: '#dc2626', fontWeight: 'bold', textAlign: 'center' }}>{error}</p>
+            ) : (
+              <div style={{ fontSize: '14px', lineHeight: '1.6' }}>
+                <div style={{ background: '#F8F9FA', padding: '14px', borderRadius: '6px', marginBottom: '15px', border: '2px solid #000' }}>
+                  <p style={{ margin: '0 0 6px' }}>Student Name: <b style={{ fontSize: '16px' }}>{student?.name || payload?.studentName}</b></p>
+                  <p style={{ margin: '0 0 6px' }}>Roll Number: <b>{student?.roll_no || payload?.rollNo}</b></p>
+                  <p style={{ margin: '0 0 6px' }}>Email ID: <b>{student?.email || payload?.email}</b></p>
+                  <p style={{ margin: 0 }}>Hostel & Room: <b>{student?.hostel_block || payload?.hostelBlock}, Room {student?.room_number || payload?.roomNumber}</b></p>
+                </div>
+
+                <p>Pass Category: <b>{payload?.passType}</b></p>
+                <p>Gate Location: <b>{payload?.gateLocation || 'Main Gate 1'}</b></p>
+                <p>Issued At: <b>{payload?.issuedAt ? new Date(payload.issuedAt).toLocaleString() : 'N/A'}</b></p>
+                <p>Expires At: <b>{payload?.expiresAt ? new Date(payload.expiresAt).toLocaleString() : 'N/A'}</b></p>
+
+                <div style={{ marginTop: '15px', padding: '10px', background: valid ? '#FFFFFF' : '#FFFFFF', border: `2px solid ${valid ? '#000' : '#dc2626'}`, borderRadius: '6px', fontSize: '12px' }}>
+                  <p style={{ margin: '0 0 4px' }}>HMAC Digital Signature: <b>{isSignatureValid ? 'VALIDATED 🔒' : 'INVALID ⚠️'}</b></p>
+                  <p style={{ margin: 0 }}>Pass Validity Window: <b>{isExpired ? 'EXPIRED ⏰' : 'ACTIVE ✅ (5 Min Window)'}</b></p>
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginTop: '20px', textAlign: 'center' }}>
+              <button onClick={() => window.location.href = '/'} className="btn" style={{ width: '100%', justifyContent: 'center' }}>
+                Return to Student Portal
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function QrPassGenerator() {
+      const { student } = useContext(AuthContext);
+      const [passType, setPassType] = useState('EXIT');
+      const [qrData, setQrData] = useState(null);
+      const [timeLeft, setTimeLeft] = useState(300);
+
+      useEffect(() => { generatePass(); }, [passType]);
+
+      useEffect(() => {
+        if (!qrData) return;
+        const t = setInterval(() => setTimeLeft(prev => prev <= 1 ? 0 : prev - 1), 1000);
+        return () => clearInterval(t);
+      }, [qrData]);
+
+      async function generatePass() {
+        setTimeLeft(300);
+        const res = await apiRequest('/qr/generate/movement', 'POST', { pass_type: passType, gate_location: 'Main Gate 1' });
+        if (res.success) {
+          setQrData(res);
+          setTimeout(() => {
+            const el = document.getElementById('qr-canvas');
+            if (el) {
+              el.innerHTML = '';
+              const targetUrl = res.verification_url || res.qr_payload;
+              new QRCode(el, { text: targetUrl, width: 200, height: 200 });
+            }
+          }, 100);
+        }
+      }
+
+      return (
+        <div className="card" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
+          <h3>Dynamic Gate Movement Pass</h3>
+          <p style={{ fontSize: '12px', marginBottom: '15px' }}>Scannable Web URL Link • Encodes Roll No, Name, Email, Time & HMAC Signature</p>
+
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+            <button className={`btn ${passType === 'EXIT' ? '' : 'btn-outline'}`} style={{ flex: 1 }} onClick={() => setPassType('EXIT')}>Exit Pass</button>
+            <button className={`btn ${passType === 'ENTRY' ? '' : 'btn-outline'}`} style={{ flex: 1 }} onClick={() => setPassType('ENTRY')}>Re-entry Pass</button>
+          </div>
+
+          <span className="badge">Valid for {Math.floor(timeLeft/60)}:{timeLeft%60 < 10 ? '0' : ''}{timeLeft%60}</span>
+
+          <div className="qr-box"><div id="qr-canvas"></div></div>
+
+          <p style={{ fontSize: '12px', marginTop: '10px' }}>Student: <b>{student?.name}</b> ({student?.roll_no}) | {student?.hostel_block}, Room {student?.room_number}</p>
+          
+          {qrData?.verification_url && (
+            <div style={{ marginTop: '12px', padding: '10px', background: '#F8F9FA', border: '1px dashed #000', borderRadius: '6px', textAlign: 'center' }}>
+              <span style={{ fontSize: '11px', display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>
+                📱 Mobile Camera Scannable Verification Link:
+              </span>
+              <a 
+                href={qrData.verification_url} 
+                target="_blank" 
+                rel="noreferrer" 
+                className="btn-outline"
+                style={{ fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}
+              >
+                <i className="fa-solid fa-up-right-from-square"></i> Test / Open Phone Verification Card Page
+              </a>
+            </div>
+          )}
+
+          <button className="btn" style={{ marginTop: '15px' }} onClick={generatePass}><i className="fa-solid fa-rotate"></i> Refresh Dynamic Pass</button>
+        </div>
+      );
+    }
+
+    function VisitorPassModule() {
+      const [targetHostel, setTargetHostel] = useState('Hostel C');
+      const [targetRoom, setTargetRoom] = useState('102');
+      const [visitorPass, setVisitorPass] = useState(null);
+
+      async function handleGen(e) {
+        e.preventDefault();
+        const res = await apiRequest('/qr/generate/visitor', 'POST', { target_hostel: targetHostel, target_room: targetRoom, purpose: 'Academic Study' });
+        if (res.success) {
+          setVisitorPass(res);
+          setTimeout(() => {
+            const el = document.getElementById('vis-qr');
+            if (el) { el.innerHTML = ''; new QRCode(el, { text: res.qr_payload, width: 180, height: 180 }); }
+          }, 100);
+        }
+      }
+
+      return (
+        <div className="grid-2">
+          <div className="card">
+            <h3>Inter-Hostel Visitor Pass</h3>
+            <form onSubmit={handleGen}>
+              <div className="form-group">
+                <label>Target Hostel Block</label>
+                <select className="input" value={targetHostel} onChange={e => setTargetHostel(e.target.value)}>
+                  <option value="Hostel A">Hostel A</option>
+                  <option value="Hostel B">Hostel B</option>
+                  <option value="Hostel C">Hostel C</option>
+                  <option value="Hostel D">Hostel D</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Host Room Number</label>
+                <input className="input" value={targetRoom} onChange={e => setTargetRoom(e.target.value)} required />
+              </div>
+              <button type="submit" className="btn">Generate Visitor QR Pass</button>
+            </form>
+          </div>
+
+          <div className="card" style={{ textAlign: 'center' }}>
+            <h3>Visitor Pass QR Ticket</h3>
+            {visitorPass ? (
+              <div>
+                <span className="badge">APPROVED</span>
+                <div className="qr-box"><div id="vis-qr"></div></div>
+                <p style={{ fontSize: '12px' }}>Visiting <b>{visitorPass.pass.target_hostel}</b>, Room <b>{visitorPass.pass.target_room}</b></p>
+              </div>
+            ) : <p style={{ fontSize: '13px' }}>Submit form to generate pass.</p>}
+          </div>
+        </div>
+      );
+    }
+
+    function MessWalletModule() {
+      const [wallet, setWallet] = useState(null);
+      const [menu, setMenu] = useState([]);
+      const [rechargeAmt, setRechargeAmt] = useState('10000');
+
+      useEffect(() => { loadData(); }, []);
+
+      async function loadData() {
+        const [w, m] = await Promise.all([apiRequest('/mess/wallet'), apiRequest('/mess/menu')]);
+        if (w.success) setWallet(w.wallet);
+        if (m.success) setMenu(m.items);
+      }
+
+      async function handleRecharge(e) {
+        e.preventDefault();
+        const res = await apiRequest('/mess/recharge', 'POST', { amount_paid: parseFloat(rechargeAmt) });
+        alert(res.message);
+        if (res.success) loadData();
+      }
+
+      return (
+        <div>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h3>Mess Wallet Points: {wallet?.current_points?.toFixed(0)} Pts</h3>
+              <p style={{ fontSize: '12px' }}>Recharged: ₹{wallet?.total_recharged} / Min 50%: ₹{wallet?.min_required_deposit}</p>
+            </div>
+            <form onSubmit={handleRecharge} style={{ display: 'flex', gap: '8px' }}>
+              <input type="number" className="input" style={{ width: '120px' }} value={rechargeAmt} onChange={e => setRechargeAmt(e.target.value)} required />
+              <button type="submit" className="btn">Recharge</button>
+            </form>
+          </div>
+
+          <div className="card">
+            <h3>Food Menu Catalog</h3>
+            <table>
+              <thead><tr><th>Item Name</th><th>Category</th><th>Points Cost</th></tr></thead>
+              <tbody>
+                {menu.map(item => (
+                  <tr key={item.id}>
+                    <td><b>{item.item_name}</b></td>
+                    <td>{item.category}</td>
+                    <td><b>{item.points_cost} Pts</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function NoticeBoardModule() {
+      const [notices, setNotices] = useState([]);
+      useEffect(() => { apiRequest('/notices').then(res => { if (res.success) setNotices(res.notices); }); }, []);
+
+      return (
+        <div className="card">
+          <h3>Hostel Notice Board</h3>
+          {notices.map(n => (
+            <div key={n.id} style={{ borderBottom: '2px solid #000000', padding: '12px 0' }}>
+              <span className="badge">{n.category}</span> <span style={{ fontSize: '11px' }}>{n.date}</span>
+              <h4 style={{ margin: '6px 0 2px' }}>{n.title}</h4>
+              <p style={{ fontSize: '13px' }}>{n.content}</p>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function FeeBillsModule() {
+      const [bills, setBills] = useState([]);
+      useEffect(() => { loadBills(); }, []);
+
+      async function loadBills() {
+        const res = await apiRequest('/bills');
+        if (res.success) setBills(res.bills);
+      }
+
+      async function payBill(id) {
+        const res = await apiRequest('/bills/pay', 'POST', { bill_id: id });
+        alert(res.message);
+        if (res.success) loadBills();
+      }
+
+      return (
+        <div className="card">
+          <h3>Fee Bills & Payment Portal</h3>
+          <table>
+            <thead><tr><th>Bill ID</th><th>Description</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {bills.map(b => (
+                <tr key={b.id}>
+                  <td><b>{b.id}</b></td>
+                  <td>{b.title}</td>
+                  <td><b>₹{b.amount}</b></td>
+                  <td><span className="badge">{b.status}</span></td>
+                  <td>{b.status === 'PAID' ? `Receipt #${b.receipt_no}` : <button className="btn" onClick={() => payBill(b.id)}>Pay Online</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    function VacationModule() {
+      const [leaves, setLeaves] = useState([]);
+      const [reason, setReason] = useState('Festival Vacation Leave');
+      const [dest, setDest] = useState('Home (Chandigarh)');
+
+      useEffect(() => { loadLeaves(); }, []);
+      async function loadLeaves() {
+        const res = await apiRequest('/vacation-leaves');
+        if (res.success) setLeaves(res.leaves);
+      }
+
+      async function handleApply(e) {
+        e.preventDefault();
+        const res = await apiRequest('/vacation-leaves', 'POST', { reason, destination: dest, start_date: '2026-10-15', return_date: '2026-10-22', parent_phone: '+91 9812345678' });
+        alert(res.message);
+        if (res.success) loadLeaves();
+      }
+
+      return (
+        <div className="grid-2">
+          <div className="card">
+            <h3>Outstation Leave Application</h3>
+            <form onSubmit={handleApply}>
+              <div className="form-group"><label>Reason</label><input className="input" value={reason} onChange={e => setReason(e.target.value)} required /></div>
+              <div className="form-group"><label>Destination</label><input className="input" value={dest} onChange={e => setDest(e.target.value)} required /></div>
+              <button type="submit" className="btn">Submit Leave Application</button>
+            </form>
+          </div>
+
+          <div className="card">
+            <h3>My Applied Passes</h3>
+            <ul>
+              {leaves.map(l => (
+                <li key={l.id} style={{ marginBottom: '8px' }}><b>{l.reason}</b> to {l.destination} - Status: <span className="badge">{l.status}</span></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      );
+    }
+
+    function HolidayCalendarModule() {
+      const [holidays, setHolidays] = useState([]);
+      useEffect(() => { apiRequest('/holidays').then(res => { if (res.success) setHolidays(res.holidays); }); }, []);
+
+      return (
+        <div className="card">
+          <h3>Institute & Hostel Holiday Calendar</h3>
+          <table>
+            <thead><tr><th>Date</th><th>Event</th><th>Category</th></tr></thead>
+            <tbody>
+              {holidays.map((h, i) => (
+                <tr key={i}><td><b>{h.date}</b></td><td>{h.event}</td><td><span className="badge">{h.type}</span></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    // Complaints Module with Category Select Options: Electricity, Plumbing/Water, Room Cleaning, Furniture, AC/Fan, WiFi/Internet, Others
+    function ComplaintsModule() {
+      const [complaints, setComplaints] = useState([]);
+      const [category, setCategory] = useState('Room Cleaning');
+      const [title, setTitle] = useState('');
+      const [desc, setDesc] = useState('');
+
+      useEffect(() => { loadData(); }, []);
+      async function loadData() {
+        const res = await apiRequest('/complaints');
+        if (res.success) setComplaints(res.complaints);
+      }
+
+      async function handleSubmit(e) {
+        e.preventDefault();
+        const res = await apiRequest('/complaints', 'POST', { category, title, description: desc });
+        alert(res.message);
+        if (res.success) { setTitle(''); setDesc(''); loadData(); }
+      }
+
+      return (
+        <div className="grid-2">
+          <div className="card">
+            <h3>Lodge Room Maintenance Ticket</h3>
+            <form onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label>Category (Scroll to select)</label>
+                <select className="input" value={category} onChange={e => setCategory(e.target.value)}>
+                  <option value="Room Cleaning">Room Cleaning / Housekeeping</option>
+                  <option value="Furniture">Furniture Repair / Almirah</option>
+                  <option value="Plumbing/Water">Plumbing / Water Leakage</option>
+                  <option value="Electricity">Electricity / Power Supply</option>
+                  <option value="AC/Fan">AC / Ceiling Fan</option>
+                  <option value="WiFi/Internet">WiFi / Internet</option>
+                  <option value="Others">Others</option>
+                </select>
+              </div>
+              <div className="form-group"><label>Title</label><input className="input" value={title} onChange={e => setTitle(e.target.value)} required /></div>
+              <div className="form-group"><label>Description</label><textarea className="input" rows={3} value={desc} onChange={e => setDesc(e.target.value)} required /></div>
+              <button type="submit" className="btn">Submit Ticket</button>
+            </form>
+          </div>
+
+          <div className="card">
+            <h3>My Complaints</h3>
+            <ul>
+              {complaints.map(c => (
+                <li key={c.id} style={{ marginBottom: '8px' }}><b>[{c.category}] {c.title}</b> - <span className="badge">{c.status}</span></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      );
+    }
+
+    function MovementsModule() {
+      const [movements, setMovements] = useState([]);
+      useEffect(() => { apiRequest('/movements').then(res => { if (res.success) setMovements(res.movements); }); }, []);
+
+      return (
+        <div className="card">
+          <h3>Gate Movement Logs & Late Entry History</h3>
+          <p style={{ fontSize: '12px', marginBottom: '10px' }}>Hostel Closing Time: <b>8:30 PM</b></p>
+          <table>
+            <thead><tr><th>Timestamp</th><th>Type</th><th>Gate</th><th>Guard</th><th>Late Status</th></tr></thead>
+            <tbody>
+              {movements.map(m => (
+                <tr key={m.id}>
+                  <td>{new Date(m.scanned_at).toLocaleString()}</td>
+                  <td><b>{m.movement_type}</b></td>
+                  <td>{m.gate_location}</td>
+                  <td>{m.scanned_by_guard}</td>
+                  <td><span className="badge">{m.is_late ? `LATE (${m.late_minutes}m past 8:30 PM)` : 'ON TIME'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    // Student Portal Navigation Shell without separate profile or scanner tabs
+    function StudentPortalShell() {
+      const { student } = useContext(AuthContext);
+      const [activeTab, setActiveTab] = useState('dashboard');
+
+      if (!student) return <LoginPage />;
+
+      const tabs = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'qr-pass', label: 'Gate Pass' },
+        { id: 'visitor-pass', label: 'Visitor Pass' },
+        { id: 'mess-wallet', label: 'Mess Points' },
+        { id: 'notices', label: 'Notices' },
+        { id: 'bills', label: 'Fee Bills' },
+        { id: 'vacation', label: 'Vacation Leave' },
+        { id: 'holidays', label: 'Holidays' },
+        { id: 'complaints', label: 'Complaints' },
+        { id: 'movements', label: 'Movement Logs' }
+      ];
+
+      function renderTab() {
+        switch (activeTab) {
+          case 'dashboard': return <StudentDashboard />;
+          case 'qr-pass': return <QrPassGenerator />;
+          case 'visitor-pass': return <VisitorPassModule />;
+          case 'mess-wallet': return <MessWalletModule />;
+          case 'notices': return <NoticeBoardModule />;
+          case 'bills': return <FeeBillsModule />;
+          case 'vacation': return <VacationModule />;
+          case 'holidays': return <HolidayCalendarModule />;
+          case 'complaints': return <ComplaintsModule />;
+          case 'movements': return <MovementsModule />;
+          default: return <StudentDashboard />;
+        }
+      }
+
+      return (
+        <div style={{ maxWidth: '1200px', margin: '20px auto', padding: '0 20px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
+            {tabs.map(t => (
+              <button key={t.id} className={`nav-btn ${activeTab === t.id ? 'active' : ''}`} onClick={() => setActiveTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {renderTab()}
+        </div>
+      );
+    }
+
+    function App() {
+      const [currentView, setCurrentView] = useState(() => {
+        if (window.location.search.includes('data=') || window.location.pathname.includes('verify-pass')) {
+          return 'verify';
+        }
+        return 'student';
+      });
+      const { loading } = useContext(AuthContext);
+
+      if (loading) return <div style={{ textAlign: 'center', padding: '40px' }}>Loading CampusEDGE...</div>;
+
+      return (
+        <div>
+          <Navbar currentView={currentView} setCurrentView={setCurrentView} />
+          {currentView === 'verify' && <PassVerificationPage />}
+          {currentView === 'home' && <HomePage />}
+          {currentView === 'student' && <StudentPortalShell />}
+          {currentView === 'admin' && <AdminPage />}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<AuthProvider><App /></AuthProvider>);
+  </script>
+</body>
 </html>
