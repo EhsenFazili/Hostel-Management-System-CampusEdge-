@@ -1,0 +1,118 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 2 \& 3 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 2 \& 3 Plan: Authentication, Allocation Logic, Gate Pass System \& Real-Time Verification}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{\textbf{Date:} September 3, 2026 -- September 17, 2026}
+\begin{document}
+\maketitle
+
+\section*{Sprint 2 Overview}
+\textbf{Sprint 2 (Weeks 3-4)} --- Agile Methodology
+
+\section{Sprint 2 Objective}
+Building on the scaffolded architecture from Sprint 1, this sprint shifts focus from infrastructure to core business logic. The primary objective is to finalize the JWT-based authentication flow, construct the Student Portal application interface for room/hostel preference submission, and begin development of the Intelligent Allocation Algorithm. This sprint also introduces the first application-level concurrency safeguards on the allocation endpoint to mitigate the race-condition risk identified in Sprint 1.
+
+\section{Sprint 2 Backlog}
+\begin{table}[h!]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-109 & Finalize JWT authentication middleware; implement login/signup endpoints. & Done \\
+CE-110 & Implement protected route guards on the frontend using stored JWT tokens. & Done \\
+CE-111 & Build Student Portal form for room/hostel preference submission. & Done \\
+CE-112 & Implement Admin Dashboard table views for reviewing pending applications. & Done \\
+CE-113 & Develop core Intelligent Allocation Algorithm (preference-based matching heuristic). & In Progress \\
+CE-114 & Implement application-level locking (SELECT ... FOR UPDATE) on the allocation endpoint. & In Progress \\
+CE-115 & Scaffold Fee Bills and Notices modules on the Student Portal. & Done \\
+CE-116 & Configure unit tests for authentication middleware (Jest/Supertest). & In Progress \\
+CE-117 & Research QR code generation libraries (qrcode.react) and HMAC signing approaches for gate passes. & Done \\
+CE-118 & Build initial prototype of the Dynamic Gate Movement Pass UI and payload structure. & In Progress \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sprint 2 Technical Deliverables \& Architecture}
+\subsection{Frontend Architecture}
+The Student Portal now supports authenticated routing, with protected views gated behind JWT verification. A functional application form allows students to submit hostel and room preferences, with real-time validation feedback rendered via the React SPA.
+\subsection{Backend Infrastructure}
+The Express server now exposes a complete authentication surface (login, signup, token refresh) alongside RESTful endpoints for applications, fee bills, and notices. Middleware verifies JWTs on every protected route before granting access to downstream handlers.
+\subsection{Database Design}
+The Applications table was extended with foreign key relationships to both Users and Rooms, along with an allocation-status column to track the lifecycle of each request through the matching pipeline.
+\subsection{Gate Pass Prototyping}
+Alongside the authentication and allocation work, the team began early research and prototyping of the Dynamic Gate Movement Pass: evaluating QR generation libraries and drafting the HMAC-signed payload structure (Roll No, Name, Email, Timestamp) that would be fully implemented in Sprint 3.
+
+\section{Sprint 2 Risk Management}
+\subsection{Concurrency Risks}
+Simultaneous submissions could still race against the allocation algorithm during peak submission windows.
+\noindent\textit{Mitigation:} Introduced row-level locking via \texttt{SELECT ... FOR UPDATE} on the allocation transaction; further stress-testing under concurrent load is scheduled for Sprint 3.
+\subsection{Authentication Security}
+Long-lived tokens increase exposure if intercepted.
+\noindent\textit{Mitigation:} Adopted short-lived access tokens paired with a refresh strategy enforced at the middleware layer.
+
+\section{Sprint 2 Retrospective}
+\subsection{Successes}
+Delivered a fully functional authentication flow and application-intake pipeline ahead of the mid-sprint checkpoint. Initial allocation matching produced correct results against the test dataset. Early groundwork on the Gate Pass system's QR generation and HMAC payload design was also completed, ahead of full implementation in Sprint 3.
+\subsection{Action Items for Sprint 3}
+Carry the Gate Pass prototype into a full implementation: dynamic QR passes for exit/re-entry, mobile-camera scan verification, and movement logging.
+
+\newpage
+\section*{Sprint 3 Overview}
+\textbf{Sprint 3 (Weeks 5-6)} --- Agile Methodology
+
+\section{Sprint 3 Objective}
+With authentication and allocation logic in place, this sprint delivers the Dynamic Gate Movement Pass feature: a scannable, time-limited QR pass encoding a student's roll number, name, email, timestamp, and an HMAC signature. The objective is to secure the pass against tampering and replay, provide a mobile-camera-scannable verification page, and lay the groundwork for movement logging and the Visitor Pass module.
+
+\section{Sprint 3 Backlog}
+\begin{table}[h!]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-119 & Finalize HMAC-signed payload structure encoding Roll No, Name, Email \& Timestamp. & Done \\
+CE-120 & Implement backend endpoint to generate and sign dynamic gate pass tokens. & Done \\
+CE-121 & Build QR code rendering on frontend with Exit/Re-entry toggle state. & Done \\
+CE-122 & Implement countdown-based pass expiry with one-click refresh of the dynamic pass. & Done \\
+CE-123 & Build public Mobile Verification Card page for phone-camera scan validation. & Done \\
+CE-124 & Implement server-side HMAC signature verification to prevent QR spoofing/replay. & In Progress \\
+CE-125 & Develop Movement Logs module recording entry/exit scan events per student. & In Progress \\
+CE-126 & Extend shared QR/HMAC infrastructure to the Visitor Pass module. & In Progress \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sprint 3 Technical Deliverables \& Architecture}
+\subsection{Frontend Architecture}
+The Student Portal's Gate Pass tab renders a dynamically generated QR code with an Exit/Re-entry toggle, a live countdown badge showing remaining validity, and a refresh control that requests a newly signed pass without a full page reload.
+\subsection{Backend Infrastructure}
+A dedicated pass-issuance service signs each pass payload with HMAC-SHA256 and a short validity window (approx. 5 minutes), while a companion verification endpoint validates signatures submitted from the mobile scan page before confirming movement.
+\subsection{Database Design}
+Introduced GatePasses and MovementLogs tables to persist issued passes and recorded scan events, enabling an auditable history of student entries and exits at the hostel gate.
+
+\section{Sprint 3 Risk Management}
+\subsection{QR Replay \& Spoofing}
+A captured or screenshotted QR code could be reused after the fact.
+\noindent\textit{Mitigation:} Enforced short pass validity windows and signature verification on every scan; single-use invalidation after a successful scan is planned for Sprint 4.
+\subsection{Scan Reliability Across Devices}
+Varying phone cameras and lighting conditions can affect QR readability.
+\noindent\textit{Mitigation:} Generated high-contrast QR codes and provided a fallback link-based Mobile Verification Card page for cameras that fail to scan directly.
+
+\section{Sprint 3 Retrospective}
+\subsection{Successes}
+Delivered a functional end-to-end Gate Pass workflow, including dynamic QR generation, countdown-based expiry, and mobile verification, ahead of the sprint deadline.
+\subsection{Action Items for Sprint 4}
+Harden replay protection with single-use pass invalidation, complete the Visitor Pass module on the shared HMAC infrastructure, and begin functional development of the Complaints and Holidays modules.
+
+\end{document}
