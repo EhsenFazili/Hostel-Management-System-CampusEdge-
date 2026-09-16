@@ -1,26 +1,8 @@
-# 🏰 CampusEDGE – Unified Smart Hostel Management System
-
-[![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Vite](https://img.shields.io/badge/Vite-Build%20Tool-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
-
-**CampusEDGE** is a full-stack smart hostel management platform designed to automate room allotment, gate security, maintenance tracking, and daily student life. It eliminates paper-based processing and manual errors using a **fair CGPA-weighted allotment wizard**,  **Dynamic QR gate passes**, **concurrency-safe PostgreSQL transaction locking**, and **multi-role access control**. Built end-to-end with **TypeScript** for robust type safety.
-
----
-
-## ⚡ Quick Start: How to Clone and Run Locally (TL;DR)
-
-Get up and running locally with these steps:
-
-```bash
-# 1. Clone the repository
-git clone [https://github.com/YourOrg/CampusEDGE.git](https://github.com/YourOrg/CampusEDGE.git)
+🏰 CampusEDGE – Unified Smart Hostel Management SystemCampusEDGE is a full-stack smart hostel management platform designed to automate room allotment, gate security, maintenance tracking, and daily student life. It eliminates paper-based processing and manual errors using a fair CGPA-weighted allotment wizard, HMAC-SHA256 signed dynamic QR gate passes, concurrency-safe PostgreSQL transaction locking, and multi-role access control. Built end-to-end with TypeScript for robust type safety.  ⚡ Quick Start: How to Clone and Run Locally (TL;DR)Get up and running locally with these steps:Bash# 1. Clone the repository
+git clone [https://github.com/NamanBansal9/Hostel-Management-System-CampusEdge-.git](https://github.com/NamanBansal9/Hostel-Management-System-CampusEdge-.git)
 
 # 2. Setup and run Backend
-cd CampusEDGE/backend
+cd Hostel-Management-System-CampusEdge-/backend
 npm install
 npm run dev
 
@@ -28,8 +10,8 @@ npm run dev
 cd ../frontend
 npm install
 npm run dev
-📑 Table of Contents⚡ Quick Start📖 Detailed Local Setup Guide1. Prerequisites2. Clone the Repository3. Database Setup (PostgreSQL)4. Backend Configuration & Setup5. Frontend Setup🌟 Key Features & Architecture👥 Role-Based Access Control (RBAC)🏗️ Project Structure🛡️ Security & Verification Infrastructure🛠️ Tech Stack📄 License & Roadmap📖 Detailed Local Setup Guide1. PrerequisitesMake sure the following dependencies are installed on your machine:ToolRecommended VersionDownload / GuideNode.jsv18.x or highernodejs.orgnpmv9.x or higherIncluded with Node.jsPostgreSQL14.x or higherpostgresql.orgGitLatestgit-scm.com2. Clone the RepositoryBashgit clone [https://github.com/YourOrg/CampusEDGE.git](https://github.com/YourOrg/CampusEDGE.git)
-cd CampusEDGE
+📑 Table of Contents⚡ Quick Start📖 Detailed Local Setup Guide1. Prerequisites2. Clone the Repository3. Database Setup (PostgreSQL)4. Backend Configuration & Setup5. Frontend Setup🌟 Key Features & Architecture👥 Role-Based Access Control (RBAC)🏗️ Project Structure🛡️ Security & Verification Infrastructure🛠️ Tech Stack📄 License & Roadmap📖 Detailed Local Setup Guide1. PrerequisitesMake sure the following dependencies are installed on your machine:ToolRecommended VersionDownload / GuideNode.jsv18.x or highernodejs.orgnpmv9.x or higherIncluded with Node.jsPostgreSQL14.x or higherpostgresql.orgGitLatestgit-scm.com2. Clone the RepositoryBashgit clone [https://github.com/NamanBansal9/Hostel-Management-System-CampusEdge-.git](https://github.com/NamanBansal9/Hostel-Management-System-CampusEdge-.git)
+cd Hostel-Management-System-CampusEdge-
 3. Database Setup (PostgreSQL)Launch your PostgreSQL terminal (psql) or a GUI tool like pgAdmin / DBeaver.Create a fresh PostgreSQL database and initialize the schema:SQLCREATE DATABASE campusedge;
 \c campusedge
 \i schema.sql
@@ -78,4 +60,4 @@ Access the React application at http://localhost:5173.🌟 Key Features & Archit
     ├── index.html          # HTML template
     ├── tsconfig.json       # Frontend TypeScript configuration
     └── vite.config.ts      # Vite dev server configuration
-🛡️ Security & Verification InfrastructureToken Auth: Stateless JSON Web Tokens (JWT) for secure user authentication.  Database Concurrency Isolation: PostgreSQL transaction isolation using FOR UPDATE prevents concurrent over-allocation of room blocks.  Tamper-Proof Gate Passes: Pass payloads contain student identity data, timestamp, and an HMAC-SHA256 signature.  🛠️ Tech StackFrontend: React 18, TypeScript, Vite, React Router DOM  Backend: Node.js, Express.js, TypeScript  Database: PostgreSQL (pg pool)  Security & Auth: Cryptographic HMAC-SHA256 hashing, JSON Web Tokens (jsonwebtoken)  📄 License & RoadmapLicense: Distributed under the MIT License.Roadmap (Sprint 4):Single-use pass invalidation (Anti-Replay protection).  Shared HMAC Visitor Pass extension[cite: 1].Modules for expanded Complaints & Holiday management[cite: 1].
+🛡️ Security & Verification InfrastructureToken Auth: Stateless JSON Web Tokens (JWT) for secure user authentication.  Database Concurrency Isolation: PostgreSQL transaction isolation using FOR UPDATE prevents concurrent over-allocation of room blocks.  Tamper-Proof Gate Passes: Pass payloads contain student identity data, timestamp, and an HMAC-SHA256 signature.  🛠️ Tech StackFrontend: React 18, TypeScript, Vite, React Router DOM  Backend: Node.js, Express.js, TypeScript  Database: PostgreSQL (pg pool)  Security & Auth: Cryptographic HMAC-SHA256 hashing, JSON Web Tokens (jsonwebtoken)  📄 License & RoadmapLicense: Distributed under the MIT License.Roadmap (Sprint 4):Single-use pass invalidation (Anti-Replay protection).  Shared HMAC Visitor Pass extension.  Modules for expanded Complaints & Holiday management. 
