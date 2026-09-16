@@ -1,0 +1,501 @@
+\documentclass[12pt]{report}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, arrows.meta, positioning, calc}
+
+\tikzset{
+    startstop/.style={circle, fill=black, minimum size=0.35cm, inner sep=0},
+    process/.style={rectangle, rounded corners, draw, fill=blue!12, minimum width=3.2cm, minimum height=0.9cm, align=center, font=\small},
+    sysprocess/.style={rectangle, rounded corners, draw, fill=green!12, minimum width=3.2cm, minimum height=0.9cm, align=center, font=\small},
+    adminprocess/.style={rectangle, rounded corners, draw, fill=purple!10, minimum width=3.2cm, minimum height=0.9cm, align=center, font=\small},
+    guardprocess/.style={rectangle, rounded corners, draw, fill=orange!14, minimum width=3.2cm, minimum height=0.9cm, align=center, font=\small},
+    decision/.style={diamond, draw, fill=orange!18, minimum width=2.4cm, minimum height=1.3cm, align=center, font=\small, inner sep=1pt},
+    flowarrow/.style={thick, -{Stealth[length=2.2mm]}},
+    usecase/.style={ellipse, draw, fill=blue!10, minimum width=3cm, minimum height=1cm, align=center, font=\small},
+    usecaseA/.style={ellipse, draw, fill=purple!10, minimum width=3cm, minimum height=1cm, align=center, font=\small},
+    usecaseC/.style={ellipse, draw, fill=green!10, minimum width=3cm, minimum height=1cm, align=center, font=\small},
+    usecaseG/.style={ellipse, draw, fill=orange!12, minimum width=3cm, minimum height=1cm, align=center, font=\small},
+    includecase/.style={ellipse, draw, fill=orange!15, minimum width=2.8cm, minimum height=0.9cm, align=center, font=\small},
+    classbox/.style={rectangle split, rectangle split parts=2, draw, rectangle split part fill={blue!20,white}, text width=4.3cm, align=left, font=\small},
+    inherit/.style={thick, -{Triangle[open, length=3mm, width=2.6mm]}},
+    assoc/.style={thick, -{Stealth[length=2mm]}},
+    lifeline/.style={dashed, thick},
+    actorbox/.style={rectangle, draw, fill=gray!10, minimum width=2.2cm, minimum height=0.7cm, font=\small\bfseries}
+}
+\newcommand{\stickactor}[3]{
+    % #1 = x, #2 = y, #3 = label
+    \draw[thick] (#1,#2+0.9) circle (0.25);
+    \draw[thick] (#1,#2+0.65) -- (#1,#2);
+    \draw[thick] (#1-0.3,#2+0.5) -- (#1+0.3,#2+0.5);
+    \draw[thick] (#1,#2) -- (#1-0.25,#2-0.4);
+    \draw[thick] (#1,#2) -- (#1+0.25,#2-0.4);
+    \node[font=\small\bfseries] at (#1,#2-0.7) {#3};
+}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Software Engineering -- Project Report}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{\thechapter}{20pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{0pt}{20pt}
+
+\newtcolorbox{diagrambox}[1]{
+    colback=gray!5,
+    colframe=gray!60,
+    fonttitle=\bfseries,
+    title={#1}
+}
+
+\begin{document}
+
+% ---------------- TITLE PAGE ----------------
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    {\large Software Engineering -- Project Report\par}
+    \vspace{1cm}
+    {\Large\bfseries SOFTWARE ENGINEERING\par}
+    \vspace{2cm}
+    {\Huge\bfseries CAMPUSEDGE\par}
+    \vspace{0.5cm}
+    {\Large Hostel Management \& Room Allotment System with Dynamic Gate Security\par}
+    \vspace{3cm}
+
+    {\large Submitted by:\par}
+    \vspace{0.3cm}
+    {\large
+    Ehsen\\
+    Anhad\\
+    Naman\\
+    Bhavya\par
+    }
+
+    \vspace{2cm}
+    {\large Submitted to:\par}
+    \vspace{0.2cm}
+    {\large [Insert Professor's Name]\par}
+
+    \vfill
+
+    {\large Sprint 3 Evaluation\par}
+    \vspace{0.3cm}
+    {\large Computer Science and Engineering Department\par}
+
+\end{titlepage}
+
+% ---------------- TABLE OF CONTENTS ----------------
+\tableofcontents
+
+% ==================================================
+\chapter{Introduction}
+
+\section{Background and Context}
+Hostel administration across most campuses still runs on spreadsheets, paper gate-pass registers, and word-of-mouth notices. Room allotment is manual and disconnected from academic standing, gate passes are trivially forged or reused, and maintenance complaints have no single source of truth. CampusEdge addresses this gap with a unified fullstack platform that gives students, caretakers, administrators, and security guards a single, auditable system for the entire hostel lifecycle.
+
+\subsection{Problem Statement}
+Students and administrators face recurring friction from fragmented tools: CGPA is not consistently used to arbitrate room preferences, paper gate passes cannot be verified at the point of scan, and complaints, notices, and fee receipts live across disconnected channels. A comprehensive platform is needed that enforces fairness in allotment, cryptographically secures gate movement, and centralizes daily hostel-life operations behind role-appropriate views.
+
+\section{Project Objectives}
+\begin{enumerate}
+    \item \textbf{Objective 1:} Build a two-tier MERN-style architecture (React/Vite frontend, Node.js/Express backend) with JWT-based authentication and role-based routing for Students, Caretakers, Admins, and Security Guards.
+    \item \textbf{Objective 2:} Implement a CGPA-weighted Room Allotment Engine that lets groups of up to four students rank hostel and room-type preferences, with backend concurrency controls (\texttt{SELECT ... FOR UPDATE}) to prevent double-booking.
+    \item \textbf{Objective 3:} Develop a Dynamic Gate Movement Pass secured with an HMAC-SHA256 signature and a short validity window, verified by a public Mobile Verification Card page and enforced against an 8:30 PM curfew.
+    \item \textbf{Objective 4:} Build a Daily Hostel Life Helper covering notices, maintenance complaints, a mess credit wallet, fee receipts, and a past-resident room review system with photos and ratings.
+\end{enumerate}
+
+% ==================================================
+\chapter{Methodology and Design}
+
+\section{System Architecture}
+The CampusEdge architecture is organized around four actors: Students, Caretakers, Super Admins, and Security Guards. The workflow spans authentication, CGPA-based room allotment, and HMAC-secured gate movement, as modeled in the diagrams below.
+
+\subsection{High-Level Design}
+The system uses a modular two-tier architecture. The React + Vite single-page frontend communicates over a REST API with a Node.js/Express backend, which persists data in a normalized MySQL schema (Users, Rooms, Applications, GatePasses, MovementLogs) via a pooled \texttt{mysql2} connection. Students submit ranked room preferences as a group; the backend allocation engine computes the average group CGPA and matches groups to rooms while holding a row-level lock on the allocation transaction to eliminate race conditions. Separately, the Gate Pass service signs a payload (Roll No, Name, Email, Timestamp) with HMAC-SHA256 and a five-minute validity window; a Security Guard scans the resulting QR code on a public Mobile Verification Card page, which validates the signature and records the event with a curfew check before writing to the MovementLogs table.
+
+\subsection{Technical Stack}
+\begin{itemize}
+    \item \textbf{Frontend / UI:} React 18, Vite, react-router-dom, Tailwind CSS (custom navy/accent design system).
+    \item \textbf{Backend / API:} Node.js, Express.js, RESTful API architecture, JSON middleware, CORS, dotenv.
+    \item \textbf{Database:} MySQL (relational) with \texttt{mysql2} async connection pooling.
+    \item \textbf{Authentication \& Security:} JWT (short-lived access + refresh tokens), HMAC-SHA256-signed gate passes.
+    \item \textbf{External Libraries:} \texttt{qrcode.react} for dynamic QR rendering; Jest/Supertest for automated testing of authentication middleware.
+\end{itemize}
+
+\section{Implementation Details}
+
+\subsection{Module 1: Core Functionality (Auth \& Allocation)}
+Authentication and role-based access are handled by JWT middleware, exposing login, signup, and token-refresh endpoints and gating protected routes on both the frontend and backend. The Room Allotment module lets student groups rank hostel-block and room-type preferences (1S/2S, AC/Non-AC); the allocation controller applies the CGPA-weighted matching heuristic and enforces \texttt{SELECT ... FOR UPDATE} locking on the allocation transaction to prevent two groups from being awarded the same room concurrently.
+
+\subsection{Module 2: Secondary Features (Gate Pass \& Daily Life)}
+The Gate Pass module issues an HMAC-SHA256-signed, time-limited token encoding the student's identity and an exit/re-entry state, rendered as a QR code with a live countdown badge and a one-click refresh control. The companion verification endpoint checks the signature and expiry on every scan and logs the scanning guard's name and ID against an 8:30 PM curfew rule. The Daily Life Helper module serves the notice board, maintenance complaints, mess credit wallet, and fee receipts, plus a review system where outgoing residents upload room photos and a 1--5 star rating for the benefit of incoming students.
+
+\subsection{System Overview}
+
+\subsubsection{Activity Diagram}
+
+\textbf{Student -- Room Allotment Flow}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+% Lane backgrounds
+\fill[gray!8] (0,-1.2) rectangle (4.5,15.2);
+\fill[blue!4] (4.5,-1.2) rectangle (9,15.2);
+\fill[purple!5] (9,-1.2) rectangle (13.5,15.2);
+\draw (0,-1.2) rectangle (13.5,15.2);
+\draw (4.5,-1.2) -- (4.5,15.2);
+\draw (9,-1.2) -- (9,15.2);
+\node[font=\bfseries] at (2.25,14.85) {Student Group};
+\node[font=\bfseries] at (6.75,14.85) {System};
+\node[font=\bfseries] at (11.25,14.85) {Super Admin};
+
+% Nodes
+\node[startstop] (start) at (2.25,14) {};
+\node[process] (rank) at (2.25,12.7) {Rank Preferences};
+\node[sysprocess] (computecgpa) at (6.75,12.7) {Compute Avg CGPA};
+\node[process] (submit) at (2.25,11) {Submit Application};
+\node[process] (viewstatus) at (2.25,9.3) {View Status};
+\node[sysprocess] (checklock) at (6.75,9.3) {Lock Allocation};
+\node[decision] (roomfree) at (6.75,7.5) {Room\\Available?};
+\node[sysprocess] (waitlist) at (9.9,7.5) {Add to Waitlist};
+\node[sysprocess] (allot) at (6.75,5.7) {Allot Room};
+\node[sysprocess] (notifygroup) at (6.75,4) {Notify Group};
+\node[decision] (adminapprove) at (11.25,4) {Admin\\Approves?};
+\node[sysprocess] (notifyreject) at (6.75,2.3) {Notify Rejection};
+\node[adminprocess] (confirmallot) at (11.25,2.3) {Confirm Allotment};
+\node[startstop] (endwait) at (6.75,0.2) {};
+\node[font=\small,align=center] at (6.75,-0.3) {Waitlisted};
+\node[startstop] (endalloc) at (11.25,0.2) {};
+\node[font=\small,align=center] at (11.25,-0.3) {Allotted};
+
+% Arrows
+\draw[flowarrow] (start) -- (rank);
+\draw[flowarrow] (rank) -- (computecgpa);
+\draw[flowarrow] (rank) -- (submit);
+\draw[flowarrow] (submit) -- (viewstatus);
+\draw[flowarrow] (submit) -- (checklock);
+\draw[flowarrow] (checklock) -- (roomfree);
+\draw[flowarrow] (roomfree) -- node[above,font=\tiny]{Yes} (allot);
+\draw[flowarrow] (roomfree) -- node[right,font=\tiny]{No} (waitlist);
+\draw[flowarrow] (waitlist) |- (endwait);
+\draw[flowarrow] (allot) -- (notifygroup);
+\draw[flowarrow] (notifygroup) -- (adminapprove);
+\draw[flowarrow] (adminapprove) -- node[above,font=\tiny]{Reject} (notifyreject);
+\draw[flowarrow] (adminapprove) -- node[right,font=\tiny]{Approve} (confirmallot);
+\draw[flowarrow] (notifyreject) -- (endwait);
+\draw[flowarrow] (confirmallot) -- (endalloc);
+\end{tikzpicture}%
+}
+\caption{Activity Diagram -- Student Room Allotment Flow}
+\end{figure}
+
+\textbf{Guard -- Gate Pass Verification Flow}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\fill[gray!8] (0,-1.2) rectangle (4.5,11.2);
+\fill[blue!4] (4.5,-1.2) rectangle (9,11.2);
+\fill[orange!6] (9,-1.2) rectangle (13.5,11.2);
+\draw (0,-1.2) rectangle (13.5,11.2);
+\draw (4.5,-1.2) -- (4.5,11.2);
+\draw (9,-1.2) -- (9,11.2);
+\node[font=\bfseries] at (2.25,10.85) {Student};
+\node[font=\bfseries] at (6.75,10.85) {System};
+\node[font=\bfseries] at (11.25,10.85) {Security Guard};
+
+\node[startstop] (start) at (2.25,10) {};
+\node[process] (request) at (2.25,8.7) {Request Pass};
+\node[sysprocess] (sign) at (6.75,8.7) {Sign Payload};
+\node[sysprocess] (renderqr) at (6.75,7) {Render QR};
+\node[process] (showqr) at (2.25,7) {Show QR};
+\node[guardprocess] (scan) at (11.25,7) {Scan QR};
+\node[sysprocess] (verifysig) at (6.75,5.2) {Verify Signature};
+\node[decision] (validq) at (6.75,3.4) {Valid \&\\In Curfew?};
+\node[guardprocess] (denyentry) at (11.25,3.4) {Deny Entry};
+\node[sysprocess] (logmovement) at (6.75,1.6) {Log Movement};
+\node[guardprocess] (allowentry) at (11.25,1.6) {Allow Entry};
+\node[startstop] (enddeny) at (11.25,-0.1) {};
+\node[font=\small,align=center] at (11.25,-0.6) {Denied};
+\node[startstop] (endok) at (6.75,-0.1) {};
+\node[font=\small,align=center] at (6.75,-0.6) {Logged};
+
+\draw[flowarrow] (start) -- (request);
+\draw[flowarrow] (request) -- (sign);
+\draw[flowarrow] (sign) -- (renderqr);
+\draw[flowarrow] (renderqr) -- (showqr);
+\draw[flowarrow] (showqr) -- (scan);
+\draw[flowarrow] (scan) -- (verifysig);
+\draw[flowarrow] (verifysig) -- (validq);
+\draw[flowarrow] (validq) -- node[left,font=\tiny]{Yes} (logmovement);
+\draw[flowarrow] (validq) -- node[above,font=\tiny]{No} (denyentry);
+\draw[flowarrow] (denyentry) -- (enddeny);
+\draw[flowarrow] (logmovement) -- (endok);
+\draw[flowarrow] (logmovement) -- (allowentry);
+\end{tikzpicture}%
+}
+\caption{Activity Diagram -- Guard Gate Pass Verification Flow}
+\end{figure}
+
+\subsubsection{Use Case Diagram}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+% System boundary
+\draw (3.2,-1.4) rectangle (12.9,11.4);
+\node[font=\bfseries] at (8.05,11) {CampusEdge System};
+
+% Actors
+\stickactor{0.8}{6}{Student}
+\stickactor{15.2}{9.2}{Caretaker}
+\stickactor{15.2}{4.6}{Super Admin}
+\stickactor{15.2}{0}{Security Guard}
+
+% Shared
+\node[usecase] (reglogin) at (5.5,10.2) {Register / Login};
+
+% Student use cases
+\node[usecase] (rankpref) at (5.3,8.6) {Rank Room Preferences};
+\node[usecase] (viewpass) at (5.5,7) {Generate Gate Pass};
+\node[usecase] (complaint) at (5.5,5.6) {Raise Complaint};
+\node[usecase] (reviewroom) at (5.5,4.2) {Rate \& Review Room};
+\node[includecase] (overlap) at (9.9,9.3) {Check Overlap};
+
+% Caretaker use cases
+\node[usecaseC] (approvepermit) at (10.8,10.2) {Approve Late-Night Permit};
+\node[usecaseC] (approvepass) at (11.1,8.4) {Approve Gate Pass};
+
+% Admin use cases
+\node[usecaseA] (allot) at (10.8,6.2) {Run Allotment Engine};
+\node[usecaseA] (reviewapp) at (10.8,4.8) {Review Applications};
+\node[usecaseA] (manageusers) at (10.8,3.4) {Manage Users \& Rooms};
+
+% Guard use cases
+\node[usecaseG] (scanqr) at (10.8,1.8) {Scan QR at Gate};
+\node[usecaseG] (enforcecurfew) at (10.8,0.2) {Enforce Curfew};
+\node[includecase] (verifyhmac) at (6.5,-0.8) {Verify HMAC Signature};
+
+% Actor associations
+\draw (0.8,6.9) -- (reglogin.west);
+\draw (0.8,6.9) -- (rankpref.west);
+\draw (0.8,6.9) -- (viewpass.west);
+\draw (0.8,6.9) -- (complaint.west);
+\draw (0.8,6.9) -- (reviewroom.west);
+
+\draw (15.2,10.1) -- (approvepermit.east);
+\draw (15.2,10.1) -- (approvepass.east);
+
+\draw (15.2,5.5) -- (allot.east);
+\draw (15.2,5.5) -- (reviewapp.east);
+\draw (15.2,5.5) -- (manageusers.east);
+
+\draw (15.2,0.9) -- (scanqr.east);
+\draw (15.2,0.9) -- (enforcecurfew.east);
+
+% Include relationships
+\draw[dashed, -{Triangle[open, length=2.5mm]}] (rankpref.north east) -- node[midway, font=\tiny, fill=white]{<<include>>} (overlap.south west);
+\draw[dashed, -{Triangle[open, length=2.5mm]}] (scanqr.south) -- ++(0,-0.5) -| node[midway, above, font=\tiny, fill=white]{<<include>>} (verifyhmac.north);
+\end{tikzpicture}%
+}
+\caption{Use Case Diagram -- CampusEdge}
+\end{figure}
+
+\subsubsection{Class Diagram}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}
+\node[classbox] (User) at (7,10) {
+    \textbf{User} \small{\textit{(Base)}}
+    \nodepart{two}
+    + id: int\\
+    + name: str\\
+    + email: str\\
+    + password: hash\\
+    + role: enum
+};
+
+\node[classbox] (Student) at (1.5,5) {
+    \textbf{Student}
+    \nodepart{two}
+    + rollNo: str\\
+    + cgpa: float\\
+    + hostelBlock: str\\
+    + groupId: ref(Group)
+};
+
+\node[classbox] (Caretaker) at (7,5) {
+    \textbf{Caretaker}
+    \nodepart{two}
+    + assignedBlock: str
+};
+
+\node[classbox] (Guard) at (12.5,5) {
+    \textbf{Guard}
+    \nodepart{two}
+    + guardId: str\\
+    + post: str
+};
+
+\node[classbox] (Room) at (1.5,0) {
+    \textbf{Room}
+    \nodepart{two}
+    + id: int\\
+    + block: str\\
+    + type: enum\\
+    + capacity: int\\
+    + rating: float
+};
+
+\node[classbox] (GatePass) at (7,0) {
+    \textbf{GatePass}
+    \nodepart{two}
+    + id: int\\
+    + student: ref(Stud.)\\
+    + signature: hash\\
+    + issuedAt: datetime\\
+    + expiresAt: datetime\\
+    + state: enum
+};
+
+\node[classbox] (MovementLog) at (12.5,0) {
+    \textbf{MovementLog}
+    \nodepart{two}
+    + id: int\\
+    + pass: ref(GatePass)\\
+    + guard: ref(Guard)\\
+    + scanTime: datetime\\
+    + direction: enum
+};
+
+% Inheritance
+\draw[inherit] (Student.north) -- (User.200);
+\draw[inherit] (Caretaker.north) -- (User.south);
+\draw[inherit] (Guard.north) -- (User.340);
+
+% Associations
+\draw[assoc] (Student.south) -- (Room.north) node[midway, above, sloped, font=\tiny, fill=white]{allotted (0..1)};
+\draw[assoc] (Student.south) -- (GatePass.150) node[midway, above, sloped, font=\tiny, fill=white]{holds (0..*)};
+\draw[assoc] (GatePass.north east) -- ++(0.5,0.6) -| node[near start, above, font=\tiny, fill=white]{scanned into (0..*)} (MovementLog.north);
+\draw[assoc] (Guard.south) -- (MovementLog.30) node[midway, above, sloped, font=\tiny, fill=white]{records (0..*)};
+\end{tikzpicture}%
+}
+\caption{Class Diagram -- CampusEdge}
+\end{figure}
+
+\subsubsection{Sequence Diagram}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+% Actor / object headers
+\node[actorbox] (student) at (0.5,10) {Student};
+\node[actorbox] (frontend) at (4.5,10) {Frontend};
+\node[actorbox] (backend) at (8.5,10) {Backend API};
+\node[actorbox] (db) at (12,10) {Database};
+\node[actorbox] (guard) at (15,10) {Security Guard};
+
+% Lifelines
+\draw[lifeline] (student) -- (0.5,-1);
+\draw[lifeline] (frontend) -- (4.5,-1);
+\draw[lifeline] (backend) -- (8.5,-1);
+\draw[lifeline] (db) -- (12,-1);
+\draw[lifeline] (guard) -- (15,-1);
+
+% Activation bars
+\fill[yellow!30] (4.3,9.4) rectangle (4.7,0.4);
+\draw (4.3,9.4) rectangle (4.7,0.4);
+\fill[yellow!30] (8.3,9) rectangle (8.7,1);
+\draw (8.3,9) rectangle (8.7,1);
+
+% Messages
+\draw[flowarrow] (0.5,9.3) -- node[above, font=\scriptsize]{1: Request Gate Pass} (4.3,9.3);
+\draw[flowarrow] (4.7,8.6) -- node[above, font=\scriptsize]{2: POST /api/gatepass} (8.3,8.6);
+\draw[flowarrow] (8.7,7.6) -- node[above, font=\scriptsize]{3: sign payload (HMAC-SHA256)} (11.8,7.6);
+\draw[flowarrow, dashed] (11.8,6.6) -- node[above, font=\scriptsize]{4: persist GatePass row} (8.7,6.6);
+\draw[flowarrow, dashed] (8.3,5.6) -- node[above, font=\scriptsize]{5: signed QR token} (4.7,5.6);
+\draw[flowarrow, dashed] (4.3,4.6) -- node[above, font=\scriptsize]{6: render QR + countdown} (0.5,4.6);
+\draw[flowarrow] (0.5,3.6) -- node[above, font=\scriptsize]{7: show QR at gate} (15,3.6);
+\draw[flowarrow] (15,2.6) -- node[above, font=\scriptsize]{8: POST /api/verify (scan)} (8.7,2.6);
+\draw[flowarrow] (8.7,1.6) -- node[above, font=\scriptsize]{9: verify signature + curfew} (11.8,1.6);
+\draw[flowarrow, dashed] (11.8,0.6) -- node[above, font=\scriptsize]{10: log MovementLog + confirm} (8.3,0.6);
+\end{tikzpicture}%
+}
+\caption{Sequence Diagram -- Gate Pass Issuance \& Verification}
+\end{figure}
+
+% ==================================================
+\chapter{Results and Evaluation}
+
+\section{Testing Methodology}
+\begin{itemize}
+    \item \textbf{Unit Testing:} Individual controllers and schemas (Users, Rooms, Applications, GatePasses) were tested to validate required fields, enum constraints, and default statuses.
+    \item \textbf{Integration Testing:} Authentication middleware was covered with Jest/Supertest, exercising login, signup, and protected-route flows to confirm JWTs are issued and verified correctly across Student, Admin, Caretaker, and Guard roles.
+\end{itemize}
+
+\section{Progress Summary}
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Sprint} & \textbf{Focus} & \textbf{Tasks} & \textbf{Status} \\
+\midrule
+Sprint 1 & Foundation \& Scaffolding & 8 & 6 Done, 2 In Progress \\
+Sprint 2 & Authentication \& Allocation & 10 & 6 Done, 4 In Progress \\
+Sprint 3 & Gate Pass System & 8 & 5 Done, 3 In Progress \\
+\bottomrule
+\end{tabular}
+\caption{Sprint-wise task completion summary}
+\end{table}
+
+\section{Analysis}
+The prototype meets its objectives through Sprint 3. JWT-based route protection functions correctly across all four roles, the CGPA-weighted allocation heuristic produces correct matches against test data, and \texttt{SELECT ... FOR UPDATE} locking has eliminated observed double-booking during concurrent allocation attempts. The Gate Pass module renders and verifies HMAC-signed QR codes end-to-end, though server-side replay protection and the Visitor Pass extension remain in progress.
+
+% ==================================================
+\chapter{Conclusion}
+
+\section{Summary of Work}
+We developed the CampusEdge prototype end-to-end: a React/Vite frontend, an Express/Node.js backend, a normalized MySQL schema, JWT-based role authentication, a CGPA-weighted room allotment engine, and an HMAC-signed dynamic gate pass system with mobile scan verification.
+
+\section{Key Findings}
+\begin{itemize}
+    \item \textbf{Finding 1:} Enforcing row-level locking (\texttt{SELECT ... FOR UPDATE}) at the database layer, rather than only at the application layer, was necessary to reliably prevent double-booking under concurrent allocation requests.
+    \item \textbf{Finding 2:} Short validity windows on HMAC-signed gate passes meaningfully reduce the practical risk of screenshot or replay-based spoofing, even before single-use invalidation is implemented.
+    \item \textbf{Finding 3:} Centralizing notices, complaints, fee receipts, and reviews behind one Student Portal reduced reliance on ad hoc channels such as WhatsApp groups and paper registers.
+\end{itemize}
+
+\section{Future Work and Recommendations}
+\begin{enumerate}
+    \item Implement single-use invalidation for gate passes to fully close the replay/spoofing risk identified in Sprint 3 (Scheduled for Sprint 4).
+    \item Extend the shared HMAC/QR infrastructure to a dedicated Visitor Pass module for guest check-ins (Scheduled for Sprint 4).
+    \item Launch the Complaints and Holidays modules to complete the Daily Hostel Life Helper feature set (Scheduled for Sprint 4).
+\end{enumerate}
+
+\section{Final Remarks}
+The current working prototype demonstrates a coherent application of software engineering principles, combining a modern fullstack architecture with the concurrency-safety and cryptographic-verification requirements specific to hostel room allotment and campus gate security.
+
+\end{document}
