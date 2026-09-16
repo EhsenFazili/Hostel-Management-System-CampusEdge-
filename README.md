@@ -1,6 +1,4 @@
-Here is your **`README.md`** file, formatted as plain raw text inside a single code box. You can click the **Copy code** button in the top-right corner of the box below to grab the entire unbroken file at once:
 
-```markdown
 # 🏰 CampusEDGE – Unified Smart Hostel Management System
 
 [![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
