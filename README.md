@@ -7,7 +7,7 @@
 [![Vite](https://img.shields.io/badge/Vite-Build%20Tool-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-**CampusEDGE** is a full-stack smart hostel management platform designed to automate room allotment, gate security, maintenance tracking, and daily student life. It eliminates paper-based processing and manual errors using a **fair CGPA-weighted allotment wizard**,  dynamic QR gate passes**, **concurrency-safe PostgreSQL transaction locking**, and **multi-role access control**. Built end-to-end with **TypeScript** for robust type safety.
+**CampusEDGE** is a full-stack smart hostel management platform designed to automate room allotment, gate security, maintenance tracking, and daily student life. It eliminates paper-based processing and manual errors using a **fair CGPA-weighted allotment wizard**,  **Dynamic QR gate passes**, **concurrency-safe PostgreSQL transaction locking**, and **multi-role access control**. Built end-to-end with **TypeScript** for robust type safety.
 
 ---
 
