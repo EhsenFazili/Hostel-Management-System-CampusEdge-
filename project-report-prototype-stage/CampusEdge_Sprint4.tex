@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 4 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 4 Plan: UI Finalization, Student Directory \& Backend Migration Prep}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{\textbf{Date:} September 18, 2026 -- October 1, 2026}
+\begin{document}
+\maketitle
+
+\section*{Sprint 4 Overview}
+\textbf{Sprint 4 (Week 7)} --- Agile Methodology
+
+\section{Sprint 4 Objective}
+With authentication, allocation logic, and the Gate Pass system functional from Sprints 2 and 3, this sprint shifts focus to front-facing polish and data richness ahead of full backend integration. The primary objective is to add a Student Directory (list) view, populate hostel listings with real room and building imagery, and finalize the visual design of both the Admin Dashboard and the Student Portal. This sprint also lays the groundwork for the planned migration of the backend from a mocked/local data layer to a working PostgreSQL-backed server, to be completed in Sprint 5.
+
+\section{Sprint 4 Backlog}
+\begin{table}[h!]
+\centering
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-127 & Build Student Directory / List view with search and filter by hostel block. & Done \\
+CE-128 & Source and integrate hostel and room images across listing and detail views. & Done \\
+CE-129 & Finalize Admin Dashboard layout, spacing, and navy/accent design system. & Done \\
+CE-130 & Finalize Student Portal layout and responsive behavior across views. & Done \\
+CE-131 & Audit UI components for consistency (buttons, cards, tables, badges). & Done \\
+CE-132 & Draft PostgreSQL schema migration plan from existing MySQL schema.sql. & In Progress \\
+CE-133 & Evaluate ORM/query layer options (pg, Prisma, Sequelize) for the new server. & In Progress \\
+CE-134 & Scope remaining feature backlog for Sprint 5 (Complaints, Holidays, Visitor Pass). & In Progress \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Sprint 4 Technical Deliverables \& Architecture}
+
+\subsection{Frontend Architecture}
+The Student Portal and Admin Dashboard both received a visual finalization pass: consistent spacing, typography, and the navy/accent color system are now applied uniformly across every view. A new Student Directory component lists all registered students with search and hostel-block filtering, giving Caretakers and Admins a quick lookup view that was previously missing. Hostel and room images are now integrated into the listing and detail views, replacing placeholder graphics and giving students a realistic preview of rooms before allotment.
+
+\subsection{Backend Infrastructure}
+No functional backend endpoints were added this sprint; instead, the team focused on planning the migration from the current MySQL-oriented design to a working PostgreSQL-backed server. This included reviewing connection-pooling equivalents to \texttt{mysql2} (such as \texttt{pg} and \texttt{pg-pool}) and comparing lightweight query builders against a full ORM for the rewrite.
+
+\subsection{Database Design}
+A migration plan was drafted to port the existing normalized schema (Users, Rooms, Applications, GatePasses, MovementLogs) from MySQL syntax to PostgreSQL, including data-type mapping (e.g. \texttt{ENUM} handling, \texttt{AUTO\_INCREMENT} to \texttt{SERIAL}/\texttt{IDENTITY}) and revalidation of foreign-key constraints.
+
+\section{Sprint 4 Risk Management}
+
+\subsection{Backend Migration Risk}
+Moving from MySQL to PostgreSQL introduces the risk of subtle behavioral differences in locking semantics, since the allocation engine's concurrency safety currently depends on \texttt{SELECT ... FOR UPDATE} row-locking.
+\noindent\textit{Mitigation:} The migration plan explicitly includes re-testing the allocation transaction's locking behavior under PostgreSQL before the new server replaces the existing one, scheduled for Sprint 5.
+
+\subsection{Image Asset Performance}
+Adding real hostel and room images across listing views risks slower page loads if assets are not optimized.
+\noindent\textit{Mitigation:} Images were compressed and sized appropriately for their display contexts ahead of integration; a dedicated CDN/storage solution is being evaluated alongside the PostgreSQL migration for Sprint 5.
+
+\section{Sprint 4 Retrospective}
+
+\subsection{Successes}
+Delivered a fully finalized visual design across the Admin Dashboard and Student Portal, ahead of backend migration work. The new Student Directory view was well received in an internal walkthrough for making student lookup significantly faster. Hostel and room images meaningfully improved the perceived quality and realism of the room-browsing experience.
+
+\subsection{Action Items for Sprint 5}
+Stand up a working backend server on PostgreSQL, migrating the schema and re-validating concurrency-safe allocation locking. Continue expanding the feature set with the Complaints module, Holidays module, and Visitor Pass extension carried over from the Sprint 3 backlog.
+
+\end{document}
