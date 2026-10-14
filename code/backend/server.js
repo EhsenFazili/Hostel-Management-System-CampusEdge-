@@ -49,7 +49,7 @@ const db = {
     { id: 2, student_id: 1, roll_no: '1024170407', movement_type: 'ENTRY', gate_location: 'Main Gate 1', scanned_at: new Date(Date.now() - 7200000).toISOString(), scanned_by_guard: 'Guard Suresh', is_late: true, late_minutes: 35, qr_token_id: 'pass-init-2' }
   ],
   mess_wallets: [
-    { id: 1, student_id: 1, total_semester_fee: 20000.00, min_required_deposit: 10000.00, total_recharged: 12000.00, current_points: 11450.00, is_activated: true, updated_at: new Date().toISOString() }
+    { id: 1, student_id: 1, total_semester_fee: 20000.00, min_required_deposit: 10000.00, total_recharged: 12000.00, current_points: 12000.00, is_activated: true, updated_at: new Date().toISOString() }
   ],
   mess_recharges: [
     { id: 1, wallet_id: 1, student_id: 1, amount_paid: 12000.00, points_credited: 12000.00, payment_method: 'UPI / Online Banking', transaction_ref: 'TXN_INIT_12000_SEMESTER', recharged_at: new Date(Date.now() - 86400000 * 5).toISOString() }
@@ -60,9 +60,7 @@ const db = {
     { id: 3, item_name: 'Evening Tea & Snacks (Samosa / Puff + Milk Tea)', category: 'Snacks', points_cost: 25.00, is_available: true, description: 'Hot evening refreshments' },
     { id: 4, item_name: 'Special Dinner Thali (Paneer Butter Masala, Naan, Sweet)', category: 'Dinner', points_cost: 60.00, is_available: true, description: 'Deluxe dinner meal' }
   ],
-  mess_transactions: [
-    { id: 1, wallet_id: 1, student_id: 1, item_id: 1, item_name: 'Standard Breakfast Thali', points_deducted: 30.00, balance_after: 11970.00, scanned_at: new Date(Date.now() - 86400000).toISOString(), qr_token_id: 'mess-init-1' }
-  ],
+  mess_transactions: [],
   complaints: [
     { id: 1, student_id: 1, roll_no: '1024170407', category: 'Electricity', title: 'Study lamp socket malfunctioning', description: 'Socket near Bed 1 has no power supply.', status: 'in_progress', created_at: new Date(Date.now() - 172800000).toISOString() }
   ],
