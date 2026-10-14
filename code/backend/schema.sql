@@ -39,3 +39,47 @@ CREATE TABLE IF NOT EXISTS Applications (
     FOREIGN KEY (student_id) REFERENCES Users(id) ON DELETE CASCADE,
     FOREIGN KEY (preferred_room_id) REFERENCES Rooms(id)
 );
+
+CREATE TABLE IF NOT EXISTS GatePasses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    destination VARCHAR(150) NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    leave_at DATETIME NOT NULL,
+    return_by DATETIME NOT NULL,
+    status ENUM('PENDING', 'APPROVED', 'REJECTED') DEFAULT 'PENDING',
+    reject_reason VARCHAR(255),
+    reviewed_by INT,
+    reviewed_at DATETIME,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES Users(id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewed_by) REFERENCES Users(id)
+);
+
+CREATE TABLE IF NOT EXISTS Messes (
+    id VARCHAR(20) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS MessMenu (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    day_of_week TINYINT NOT NULL,
+    meal ENUM('breakfast', 'lunch', 'dinner') NOT NULL,
+    items TEXT NOT NULL,
+    is_special BOOLEAN DEFAULT FALSE,
+    UNIQUE KEY uniq_day_meal (day_of_week, meal)
+);
+
+CREATE TABLE IF NOT EXISTS MessMealTransactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    mess_id VARCHAR(20) NOT NULL,
+    meal ENUM('breakfast', 'lunch', 'dinner') NOT NULL,
+    meal_date DATE NOT NULL,
+    points_deducted DECIMAL(8, 2) NOT NULL,
+    balance_after DECIMAL(10, 2) NOT NULL,
+    scanned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY one_meal_per_day (student_id, meal_date, meal),
+    FOREIGN KEY (student_id) REFERENCES Users(id) ON DELETE CASCADE,
+    FOREIGN KEY (mess_id) REFERENCES Messes(id)
+);
