@@ -1,5 +1,6 @@
-import React, { useState, useEffect, createContext, useContext } from 'react';
+import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 
 const BASE_URL = 'http://localhost:5000/api';
 
@@ -71,10 +72,10 @@ function AuthProvider({ children }) {
   );
 }
 
-function StudentLogin() {
+function StudentLogin({ title = 'Student Portal Login', defaultEmail = 'naman@campusedge.edu', defaultPassword = 'student123' }) {
   const { login } = useContext(AuthContext);
-  const [email, setEmail] = useState('naman@campusedge.edu');
-  const [password, setPassword] = useState('student123');
+  const [email, setEmail] = useState(defaultEmail);
+  const [password, setPassword] = useState(defaultPassword);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -89,7 +90,7 @@ function StudentLogin() {
 
   return (
     <div style={{ maxWidth: '380px', margin: '40px auto', padding: '20px', border: '2px solid #000000', borderRadius: '6px', background: '#FFFFFF', color: '#000000' }}>
-      <h3 style={{ marginTop: 0, color: '#000000' }}>Student Portal Login</h3>
+      <h3 style={{ marginTop: 0, color: '#000000' }}>{title}</h3>
       {error && <p style={{ color: '#000000', fontWeight: 'bold' }}>{error}</p>}
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: '10px' }}>
@@ -170,7 +171,7 @@ function StudentPortalContent() {
       )}
 
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '15px 0' }}>
-        {['dashboard', 'qr-pass', 'visitor-pass', 'mess-wallet', 'notices', 'bills', 'vacation', 'holidays', 'complaints', 'movements'].map(t => (
+        {['dashboard', 'qr-pass', 'gate-pass', 'visitor-pass', 'mess-wallet', 'notices', 'bills', 'vacation', 'holidays', 'complaints', 'movements'].map(t => (
           <button key={t} onClick={() => setActiveTab(t)} style={{ padding: '6px 12px', background: activeTab === t ? '#000000' : '#FFFFFF', color: activeTab === t ? '#FFFFFF' : '#000000', border: '2px solid #000000', cursor: 'pointer', fontWeight: 'bold' }}>
             {t.replace('-', ' ')}
           </button>
@@ -185,6 +186,10 @@ function StudentPortalContent() {
           <p style={{ color: '#000000' }}>Calculated Late Entries (Hostel Closing 8:30 PM): <b>{data?.stats?.late_entries_count || 0} Late Scans</b></p>
         </div>
       )}
+
+      {activeTab === 'gate-pass' && <GatePassTab />}
+
+      {activeTab === 'mess-wallet' && <MessWalletTab />}
 
       {activeTab === 'complaints' && (
         <div style={{ border: '2px solid #000000', padding: '15px', background: '#FFFFFF' }}>
@@ -203,6 +208,321 @@ function StudentPortalContent() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const boxStyle = { border: '2px solid #000000', padding: '15px', background: '#FFFFFF', color: '#000000' };
+const inputStyle = { width: '100%', padding: '8px', border: '2px solid #000000', background: '#FFFFFF', color: '#000000', boxSizing: 'border-box' };
+const cellStyle = { border: '1px solid #000000', padding: '6px', textAlign: 'left', verticalAlign: 'top' };
+const statusColors = { PENDING: '#000000', APPROVED: '#15803d', REJECTED: '#dc2626' };
+
+function btnStyle(dark) {
+  return { padding: '6px 12px', background: dark ? '#000000' : '#FFFFFF', color: dark ? '#FFFFFF' : '#000000', border: '2px solid #000000', cursor: 'pointer', fontWeight: 'bold' };
+}
+
+function formatDateTime(value) {
+  return value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+}
+
+function GatePassTab() {
+  const emptyForm = { destination: '', reason: '', leave_at: '', return_by: '' };
+  const [passes, setPasses] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [msg, setMsg] = useState('');
+  const [lastSync, setLastSync] = useState(null);
+
+  async function loadPasses() {
+    const res = await apiRequest('/gatepass/history');
+    if (res.success) {
+      setPasses(res.passes);
+      setLastSync(new Date());
+    }
+  }
+
+  useEffect(() => {
+    loadPasses();
+    const timer = setInterval(loadPasses, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const res = await apiRequest('/gatepass', 'POST', form);
+    setMsg(res.message);
+    if (res.success) {
+      setForm(emptyForm);
+      loadPasses();
+    }
+  }
+
+  return (
+    <div style={boxStyle}>
+      <h3 style={{ marginTop: 0 }}>Request Gate Pass</h3>
+      <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+        <div>
+          <label style={{ display: 'block', fontWeight: 'bold' }}>Destination:</label>
+          <input value={form.destination} onChange={e => setForm({ ...form, destination: e.target.value })} style={inputStyle} required />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontWeight: 'bold' }}>Reason:</label>
+          <input value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} style={inputStyle} required />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontWeight: 'bold' }}>Leaving At:</label>
+          <input type="datetime-local" value={form.leave_at} onChange={e => setForm({ ...form, leave_at: e.target.value })} style={inputStyle} required />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontWeight: 'bold' }}>Return By:</label>
+          <input type="datetime-local" value={form.return_by} onChange={e => setForm({ ...form, return_by: e.target.value })} style={inputStyle} required />
+        </div>
+        <div>
+          <button type="submit" style={btnStyle(true)}>Submit Request</button>
+        </div>
+      </form>
+      {msg && <p style={{ fontWeight: 'bold' }}>{msg}</p>}
+
+      <h3>Gate Pass History</h3>
+      <p style={{ fontSize: '12px' }}>Status auto-refreshes every 5 seconds{lastSync ? ` · last synced ${lastSync.toLocaleTimeString()}` : ''}</p>
+      {passes.length === 0 ? <p>No gate pass requests yet.</p> : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr>
+                {['#', 'Requested', 'Destination', 'Reason', 'Leaving', 'Return By', 'Status', 'Remarks'].map(h => <th key={h} style={cellStyle}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {passes.map(p => (
+                <tr key={p.id}>
+                  <td style={cellStyle}>{p.id}</td>
+                  <td style={cellStyle}>{formatDateTime(p.created_at)}</td>
+                  <td style={cellStyle}>{p.destination}</td>
+                  <td style={cellStyle}>{p.reason}</td>
+                  <td style={cellStyle}>{formatDateTime(p.leave_at)}</td>
+                  <td style={cellStyle}>{formatDateTime(p.return_by)}</td>
+                  <td style={{ ...cellStyle, fontWeight: 'bold', color: statusColors[p.status] }}>{p.status}</td>
+                  <td style={cellStyle}>{p.status === 'REJECTED' ? (p.reject_reason || 'No reason given') : p.reviewed_by ? `By ${p.reviewed_by}` : 'Awaiting warden'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MessWalletTab() {
+  const [wallet, setWallet] = useState(null);
+  const [today, setToday] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+
+  useEffect(() => {
+    apiRequest('/mess/wallet').then(res => { if (res.success) setWallet(res.wallet); });
+    apiRequest('/mess/today').then(res => { if (res.success) setToday(res); });
+    apiRequest('/mess/transactions').then(res => { if (res.success) setTransactions(res.transactions); });
+  }, []);
+
+  return (
+    <div style={boxStyle}>
+      <h3 style={{ marginTop: 0 }}>Mess Wallet</h3>
+      <p>Balance: <b>{wallet?.current_points ?? 0} Pts</b> | Total Recharged: <b>₹{wallet?.total_recharged ?? 0}</b> | Status: <b>{wallet?.is_activated ? 'Active' : 'Not Activated'}</b></p>
+      <p style={{ fontSize: '13px' }}>Scan the QR code at the mess entry with your phone camera to mark your meal. One entry per meal per day.</p>
+
+      <h3>Today's Menu {today?.date ? `(${today.date})` : ''}</h3>
+      {today && (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr>
+              {['Meal', 'Timing', 'Menu', 'Price', 'Status'].map(h => <th key={h} style={cellStyle}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {today.meals.map(m => (
+              <tr key={m.meal} style={{ background: today.current_meal === m.meal ? '#F8F9FA' : '#FFFFFF' }}>
+                <td style={{ ...cellStyle, fontWeight: 'bold', textTransform: 'capitalize' }}>{m.meal}{m.is_special ? ' ★' : ''}</td>
+                <td style={cellStyle}>{m.window}</td>
+                <td style={cellStyle}>{m.items}</td>
+                <td style={cellStyle}>{m.price} Pts</td>
+                <td style={{ ...cellStyle, fontWeight: 'bold' }}>{m.taken ? `Taken at ${new Date(m.taken_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : today.current_meal === m.meal ? 'Serving now' : '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p style={{ fontSize: '12px' }}>★ Special meal (Paneer / Egg) charged at 75 Pts</p>
+
+      <h3>Recent Mess Transactions</h3>
+      {transactions.length === 0 ? <p>No transactions yet.</p> : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr>
+              {['Date & Time', 'Meal', 'Mess', 'Deducted', 'Balance After'].map(h => <th key={h} style={cellStyle}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {transactions.map(t => (
+              <tr key={t.id}>
+                <td style={cellStyle}>{formatDateTime(t.scanned_at)}</td>
+                <td style={cellStyle}>{t.item_name}</td>
+                <td style={cellStyle}>{t.mess_name || '-'}</td>
+                <td style={cellStyle}>{t.points_deducted} Pts</td>
+                <td style={cellStyle}>{t.balance_after} Pts</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function MessScanPage() {
+  const { student, loading } = useContext(AuthContext);
+  const [result, setResult] = useState(null);
+  const scanned = useRef(false);
+
+  useEffect(() => {
+    if (!student || scanned.current) return;
+    scanned.current = true;
+    const params = new URLSearchParams(window.location.search);
+    apiRequest('/mess/scan', 'POST', { mess_id: params.get('mess'), sig: params.get('sig') }).then(setResult);
+  }, [student]);
+
+  if (loading) return <div style={{ padding: '40px', textAlign: 'center' }}>Loading...</div>;
+  if (!student) return <StudentLogin title="Login to Mark Mess Entry" />;
+  if (!result) return <div style={{ padding: '40px', textAlign: 'center' }}>Recording mess entry...</div>;
+
+  const txn = result.transaction;
+  return (
+    <div style={{ maxWidth: '460px', margin: '20px auto', padding: '20px', border: `3px solid ${result.success ? '#15803d' : '#dc2626'}`, background: '#FFFFFF', color: '#000000' }}>
+      <h2 style={{ marginTop: 0, textAlign: 'center', color: result.success ? '#15803d' : '#dc2626' }}>
+        {result.success ? '🟢 ENTRY RECORDED' : '🔴 ENTRY DENIED'}
+      </h2>
+      <p style={{ fontWeight: 'bold', textAlign: 'center' }}>{result.message}</p>
+      {txn && (
+        <div style={{ border: '2px solid #000000', padding: '10px', background: '#F8F9FA', fontSize: '14px', lineHeight: '1.6' }}>
+          <p style={{ margin: 0 }}>Student: <b>{student.name}</b> ({student.roll_no})</p>
+          <p style={{ margin: 0 }}>Mess: <b>{txn.mess_name}</b></p>
+          <p style={{ margin: 0 }}>Meal: <b>{txn.item_name}</b></p>
+          <p style={{ margin: 0 }}>Menu: {txn.items}</p>
+          <p style={{ margin: 0 }}>Time: <b>{formatDateTime(txn.scanned_at)}</b></p>
+          <p style={{ margin: 0 }}>Deducted: <b>{txn.points_deducted} Pts</b> | Balance: <b>{txn.balance_after} Pts</b></p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminGatePassTab() {
+  const [passes, setPasses] = useState([]);
+  const [filter, setFilter] = useState('PENDING');
+  const [reasons, setReasons] = useState({});
+  const [msg, setMsg] = useState('');
+  const [pendingCount, setPendingCount] = useState(0);
+
+  async function loadPasses() {
+    const res = await apiRequest(`/admin/gatepass${filter ? `?status=${filter}` : ''}`);
+    if (res.success) {
+      setPasses(res.passes);
+      setPendingCount(res.pending_count);
+    }
+  }
+
+  useEffect(() => {
+    loadPasses();
+    const timer = setInterval(loadPasses, 5000);
+    return () => clearInterval(timer);
+  }, [filter]);
+
+  async function review(id, action) {
+    const res = await apiRequest(`/admin/gatepass/${id}/${action}`, 'PATCH', action === 'reject' ? { reason: reasons[id] || '' } : null);
+    setMsg(res.message);
+    loadPasses();
+  }
+
+  return (
+    <div style={boxStyle}>
+      <h3 style={{ marginTop: 0 }}>Gate Pass Requests ({pendingCount} pending)</h3>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+        {[['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['', 'All']].map(([value, label]) => (
+          <button key={label} onClick={() => setFilter(value)} style={btnStyle(filter === value)}>{label}</button>
+        ))}
+      </div>
+      {msg && <p style={{ fontWeight: 'bold' }}>{msg}</p>}
+      <p style={{ fontSize: '12px' }}>List auto-refreshes every 5 seconds</p>
+      {passes.length === 0 ? <p>No gate passes here.</p> : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr>
+                {['#', 'Student', 'Room', 'Destination', 'Reason', 'Leaving', 'Return By', 'Status', 'Action'].map(h => <th key={h} style={cellStyle}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {passes.map(p => (
+                <tr key={p.id}>
+                  <td style={cellStyle}>{p.id}</td>
+                  <td style={cellStyle}>{p.student_name}<br />{p.roll_no}</td>
+                  <td style={cellStyle}>{p.hostel_block}, {p.room_number}</td>
+                  <td style={cellStyle}>{p.destination}</td>
+                  <td style={cellStyle}>{p.reason}</td>
+                  <td style={cellStyle}>{formatDateTime(p.leave_at)}</td>
+                  <td style={cellStyle}>{formatDateTime(p.return_by)}</td>
+                  <td style={{ ...cellStyle, fontWeight: 'bold', color: statusColors[p.status] }}>{p.status}</td>
+                  <td style={cellStyle}>
+                    {p.status === 'PENDING' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '160px' }}>
+                        <button onClick={() => review(p.id, 'approve')} style={btnStyle(true)}>Approve</button>
+                        <input placeholder="Reject reason (optional)" value={reasons[p.id] || ''} onChange={e => setReasons({ ...reasons, [p.id]: e.target.value })} style={{ ...inputStyle, padding: '4px' }} />
+                        <button onClick={() => review(p.id, 'reject')} style={{ ...btnStyle(false), color: '#dc2626', borderColor: '#dc2626' }}>Reject</button>
+                      </div>
+                    ) : p.status === 'REJECTED' ? (p.reject_reason || 'No reason given') : `By ${p.reviewed_by}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminMessQrTab() {
+  const [qr, setQr] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    apiRequest('/admin/mess/qr/AGIRA').then(res => {
+      if (res.success) setQr(res);
+      else setError(res.message);
+    });
+  }, []);
+
+  if (error) return <div style={boxStyle}><p style={{ color: '#dc2626', fontWeight: 'bold' }}>{error}</p></div>;
+  if (!qr) return <div style={boxStyle}>Loading QR...</div>;
+
+  const scanUrl = `${window.location.origin}/mess-scan?mess=${qr.mess.id}&sig=${qr.sig}`;
+
+  return (
+    <div style={{ ...boxStyle, textAlign: 'center' }}>
+      <h3 style={{ marginTop: 0 }}>Mess Entry QR: {qr.mess.name}</h3>
+      <QRCodeSVG value={scanUrl} size={260} />
+      <p style={{ fontSize: '13px' }}>Print and display at the mess entry. Students scan it with their phone camera to mark entry.</p>
+      <table style={{ margin: '10px auto', borderCollapse: 'collapse', fontSize: '13px' }}>
+        <tbody>
+          {Object.entries(qr.windows).map(([meal, w]) => (
+            <tr key={meal}>
+              <td style={{ ...cellStyle, fontWeight: 'bold', textTransform: 'capitalize' }}>{meal}</td>
+              <td style={cellStyle}>{w.label}</td>
+              <td style={cellStyle}>{meal === 'breakfast' ? `${qr.prices.breakfast} Pts` : `${qr.prices.regular} Pts (${qr.prices.special} Pts special)`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button onClick={() => window.print()} style={btnStyle(true)}>Print QR</button>
     </div>
   );
 }
@@ -277,7 +597,38 @@ function PassVerificationPage() {
 }
 
 function HomePage() { return <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}><h2 style={{ color: '#000000' }}>CampusEDGE Hostel Allotment System</h2></div>; }
-function AdminPage() { return <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}><h2 style={{ color: '#000000' }}>Admin Occupancy Tracking</h2></div>; }
+function AdminPage() {
+  const { student, loading, logout } = useContext(AuthContext);
+  const [activeTab, setActiveTab] = useState('gate-passes');
+
+  if (loading) return <div>Loading...</div>;
+  if (!student) return <StudentLogin title="Warden / Admin Login" defaultEmail="warden@campusedge.edu" defaultPassword="admin123" />;
+  if (student.role !== 'admin') {
+    return (
+      <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}>
+        <h2 style={{ marginTop: 0 }}>Admin Access Only</h2>
+        <p>You are logged in as <b>{student.name}</b> (student). Logout and sign in with a warden account.</p>
+        <button onClick={logout} style={btnStyle(true)}>Logout</button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #000000', paddingBottom: '10px' }}>
+        <h2 style={{ margin: 0 }}>Admin Dashboard: {student.name}</h2>
+        <button onClick={logout} style={btnStyle(true)}>Logout</button>
+      </div>
+      <div style={{ display: 'flex', gap: '8px', margin: '15px 0' }}>
+        {[['gate-passes', 'Gate Passes'], ['mess-qr', 'Mess QR']].map(([key, label]) => (
+          <button key={key} onClick={() => setActiveTab(key)} style={btnStyle(activeTab === key)}>{label}</button>
+        ))}
+      </div>
+      {activeTab === 'gate-passes' && <AdminGatePassTab />}
+      {activeTab === 'mess-qr' && <AdminMessQrTab />}
+    </div>
+  );
+}
 
 function App() {
   return (
@@ -295,6 +646,7 @@ function App() {
             <Route path="/student" element={<StudentPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/verify-pass" element={<PassVerificationPage />} />
+            <Route path="/mess-scan" element={<MessScanPage />} />
           </Routes>
         </div>
       </Router>
