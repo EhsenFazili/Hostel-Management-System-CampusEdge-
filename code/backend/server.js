@@ -29,6 +29,17 @@ const db = {
       address: 'Budhlada, Mansa, Punjab',
       course: 'B.Tech Computer Science & Engineering',
       year: '3rd Year (Semester 5)'
+    },
+    {
+      id: 2,
+      roll_no: 'WARDEN01',
+      name: 'Hostel Warden',
+      email: 'warden@campusedge.edu',
+      password: 'admin123',
+      role: 'admin',
+      hostel_block: 'Hostel J',
+      room_number: 'Office',
+      phone: '+91 9876500000'
     }
   ],
   tokens: {},
@@ -70,8 +81,84 @@ const db = {
   ],
   holidays: [
     { date: 'Sep 05, 2026', event: 'Teachers\' Day Celebration', type: 'Institute Event' }
-  ]
+  ],
+  gate_passes: [
+    { id: 1, student_id: 1, roll_no: '1024170407', student_name: 'Naman Bansal', hostel_block: 'Hostel J', room_number: '213', destination: 'Patiala City', reason: 'Market visit', leave_at: '2026-10-10T16:00', return_by: '2026-10-10T20:00', status: 'APPROVED', reject_reason: null, created_at: new Date(Date.now() - 86400000 * 4).toISOString(), reviewed_at: new Date(Date.now() - 86400000 * 4 + 1800000).toISOString(), reviewed_by: 'Hostel Warden' }
+  ],
+  messes: [
+    { id: 'AGIRA', name: 'Sodexo Agira Mess' }
+  ],
+  weekly_menu: {
+    0: {
+      breakfast: { items: 'Namkeen Daliya, Aloo Pyaz Paratha, Boiled Egg, Bhurji, Tea/Coffee/Milk' },
+      lunch: { items: 'Bhature, Chole, Steamed Rice, Laccha Onion, Namkeen/Sweet Lassi', is_special: false },
+      dinner: { items: 'White/Red Sauce Pasta, Dal Makhani, Plain Rice, Chapati, Corn Salad, Gulab Jamun', is_special: false }
+    },
+    1: {
+      breakfast: { items: 'Cornflakes, Paneer Paratha, Boiled Egg, Bhurji, Banana, Tea/Coffee/Milk' },
+      lunch: { items: 'Soya Keema Mutter, Rajma Raseela, Plain Rice, Chapati, OTC Raita, Aam Panna', is_special: false },
+      dinner: { items: 'Malai Kofta/Gatta Curry, Dal Punjabi, Steamed Rice, Chapati, Jalebi', is_special: false }
+    },
+    2: {
+      breakfast: { items: 'Macaroni, Aloo Paratha, Plain Curd, Boiled Egg, Omelette, Cut Fruit' },
+      lunch: { items: 'Angara Paneer, Black Masoor Dal, Jeera Rice, Chapati, OTC Raita, Orange Tang', is_special: true },
+      dinner: { items: 'Hakka Noodles/Veg Manchurian, Dal Bukhara, Veg Fried Rice, Chapati, Fruit Cake/Brownie', is_special: false }
+    },
+    3: {
+      breakfast: { items: 'Sweet Corn/Bombay Sandwich, Gobhi Paratha, Boiled Egg, Bhurji, Banana' },
+      lunch: { items: 'Pav Bhaji/Kulche Nutri, Veg Biryani/Plain Rice, Boondi Raita, Lemon Water', is_special: false },
+      dinner: { items: 'Veg Kolhapuri, Dal Makhni, Masala Pulao, Chapati, Shahi Tukda/Moong Dal Halwa', is_special: false }
+    },
+    4: {
+      breakfast: { items: 'Vermicelli, Ajwaini Paratha, Bhaji, Boiled Egg, Bhurji, Cut Fruit' },
+      lunch: { items: 'Aloo Beans, Kadhi Pakoda, Plain Rice, Chapati, Fryums, Mango Tang', is_special: false },
+      dinner: { items: 'Nargisi Kofta, Black Masoor Dal, Veg Pulao, Chapati, Sprout Salad, Fruit Custard', is_special: false }
+    },
+    5: {
+      breakfast: { items: 'Peanut Poha, Mix Veg Paratha, Coconut Chutney, Boiled Egg, Omelette, Banana' },
+      lunch: { items: 'Soya Keema, Black Chana, Mix Veg Raita, Chapati, Steamed Rice, Rose Water', is_special: false },
+      dinner: { items: 'Achari Paneer, Egg Curry/Papdi Chaat, Dal Panchmel, Onion Pulao, Tandoori Roti, Ice Cream', is_special: true }
+    },
+    6: {
+      breakfast: { items: 'Idli/Uttapam, Sambhar, Upma, Boiled Egg, Omelette, Tea/Coffee/Milk' },
+      lunch: { items: 'Aloo Gobhi Adraki, Dal Makhni, Plain Rice, Chapati, Boondi Raita, Iced Tea', is_special: false },
+      dinner: { items: 'Kadhai Soya/Chilli Soya, Maa Ki Dal, Jeera Rice, Chapati, Three Bean Salad, Rice/Seviyan Kheer', is_special: false }
+    }
+  }
 };
+
+const MEAL_WINDOWS = {
+  breakfast: { start: 7 * 60, end: 9 * 60, label: '7:00 AM - 9:00 AM' },
+  lunch: { start: 12 * 60, end: 15 * 60, label: '12:00 PM - 3:00 PM' },
+  dinner: { start: 19 * 60, end: 21 * 60, label: '7:00 PM - 9:00 PM' }
+};
+const MEAL_PRICES = { breakfast: 30, regular: 50, special: 75 };
+
+function getIstNow() {
+  const ist = new Date(Date.now() + 330 * 60000);
+  return { day: ist.getUTCDay(), minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes(), date: ist.toISOString().split('T')[0] };
+}
+
+function getCurrentMeal(minutes) {
+  return Object.keys(MEAL_WINDOWS).find(m => minutes >= MEAL_WINDOWS[m].start && minutes < MEAL_WINDOWS[m].end) || null;
+}
+
+function getMealPrice(day, meal) {
+  if (meal === 'breakfast') return MEAL_PRICES.breakfast;
+  return db.weekly_menu[day][meal].is_special ? MEAL_PRICES.special : MEAL_PRICES.regular;
+}
+
+function signMessQr(messId) {
+  return crypto.createHmac('sha256', QR_SECRET).update(`MESS:${messId}`).digest('hex');
+}
+
+function isAdmin(user) {
+  return user && user.role === 'admin';
+}
+
+function formatIstTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+}
 
 function generateToken(user) {
   const payload = { id: user.id, roll_no: user.roll_no, email: user.email, name: user.name, role: user.role, exp: Date.now() + 86400000 };
@@ -342,6 +429,103 @@ app.get('/api/movements', (req, res) => {
   const user = verifyAuthToken(req);
   if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
   res.json({ success: true, movements: db.hostel_movements.filter(m => m.student_id === user.id).reverse() });
+});
+
+app.post('/api/gatepass', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  const { destination, reason, leave_at, return_by } = req.body || {};
+  if (!destination || !reason || !leave_at || !return_by) return res.status(400).json({ success: false, message: 'All fields are required.' });
+  if (new Date(return_by) <= new Date(leave_at)) return res.status(400).json({ success: false, message: 'Return time must be after leaving time.' });
+  const pass = { id: db.gate_passes.length + 1, student_id: user.id, roll_no: user.roll_no, student_name: user.name, hostel_block: user.hostel_block, room_number: user.room_number, destination, reason, leave_at, return_by, status: 'PENDING', reject_reason: null, created_at: new Date().toISOString(), reviewed_at: null, reviewed_by: null };
+  db.gate_passes.push(pass);
+  res.json({ success: true, message: 'Gate pass request submitted. Waiting for warden approval.', pass });
+});
+
+app.get('/api/gatepass/history', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  res.json({ success: true, passes: db.gate_passes.filter(p => p.student_id === user.id).sort((a, b) => b.id - a.id) });
+});
+
+app.get('/api/admin/gatepass', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  if (!isAdmin(user)) return res.status(403).json({ success: false, message: 'Admin access required.' });
+  const status = (req.query.status || '').toUpperCase();
+  const passes = db.gate_passes.filter(p => !status || p.status === status).sort((a, b) => b.id - a.id);
+  res.json({ success: true, passes, pending_count: db.gate_passes.filter(p => p.status === 'PENDING').length });
+});
+
+function reviewGatePass(req, res, status) {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  if (!isAdmin(user)) return res.status(403).json({ success: false, message: 'Admin access required.' });
+  const pass = db.gate_passes.find(p => p.id === parseInt(req.params.id));
+  if (!pass) return res.status(404).json({ success: false, message: 'Gate pass not found.' });
+  if (pass.status !== 'PENDING') return res.status(400).json({ success: false, message: `Gate pass already ${pass.status.toLowerCase()}.` });
+  pass.status = status;
+  pass.reviewed_at = new Date().toISOString();
+  pass.reviewed_by = user.name;
+  if (status === 'REJECTED') pass.reject_reason = ((req.body && req.body.reason) || '').trim() || null;
+  res.json({ success: true, message: `Gate pass #${pass.id} ${status.toLowerCase()}.`, pass });
+}
+
+app.patch('/api/admin/gatepass/:id/approve', (req, res) => reviewGatePass(req, res, 'APPROVED'));
+app.patch('/api/admin/gatepass/:id/reject', (req, res) => reviewGatePass(req, res, 'REJECTED'));
+
+app.get('/api/mess/today', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  const now = getIstNow();
+  const menu = db.weekly_menu[now.day];
+  const taken = db.mess_transactions.filter(t => t.student_id === user.id && t.meal_date === now.date);
+  const meals = Object.keys(MEAL_WINDOWS).map(m => {
+    const txn = taken.find(t => t.meal === m);
+    return { meal: m, items: menu[m].items, is_special: !!menu[m].is_special, price: getMealPrice(now.day, m), window: MEAL_WINDOWS[m].label, taken: !!txn, taken_at: txn ? txn.scanned_at : null };
+  });
+  res.json({ success: true, date: now.date, current_meal: getCurrentMeal(now.minutes), meals });
+});
+
+app.get('/api/mess/weekly-menu', (req, res) => res.json({ success: true, menu: db.weekly_menu, windows: MEAL_WINDOWS, prices: MEAL_PRICES }));
+
+app.get('/api/admin/mess/qr/:messId', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  if (!isAdmin(user)) return res.status(403).json({ success: false, message: 'Admin access required.' });
+  const mess = db.messes.find(m => m.id === req.params.messId);
+  if (!mess) return res.status(404).json({ success: false, message: 'Mess not found.' });
+  res.json({ success: true, mess, sig: signMessQr(mess.id), windows: MEAL_WINDOWS, prices: MEAL_PRICES });
+});
+
+app.post('/api/mess/scan', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  const { mess_id, sig } = req.body || {};
+  const mess = db.messes.find(m => m.id === mess_id);
+  if (!mess || sig !== signMessQr(mess_id)) return res.status(400).json({ success: false, message: 'Invalid mess QR code.' });
+  if (user.role !== 'student') return res.status(403).json({ success: false, message: 'Only students can mark mess entry.' });
+
+  const now = getIstNow();
+  const meal = getCurrentMeal(now.minutes);
+  if (!meal) return res.status(400).json({ success: false, message: 'No meal is being served right now. Breakfast 7-9 AM, Lunch 12-3 PM, Dinner 7-9 PM.' });
+
+  const mealName = meal.charAt(0).toUpperCase() + meal.slice(1);
+  const already = db.mess_transactions.find(t => t.student_id === user.id && t.meal_date === now.date && t.meal === meal);
+  if (already) return res.status(409).json({ success: false, message: `${mealName} already taken today at ${formatIstTime(already.scanned_at)} (${already.mess_name}).` });
+
+  const wallet = db.mess_wallets.find(w => w.student_id === user.id);
+  if (!wallet || !wallet.is_activated) return res.status(400).json({ success: false, message: 'Mess wallet is not activated. Please recharge first.' });
+
+  const price = getMealPrice(now.day, meal);
+  if (wallet.current_points < price) return res.status(400).json({ success: false, message: `Insufficient balance. ${price} Pts required, you have ${wallet.current_points} Pts.` });
+
+  wallet.current_points -= price;
+  wallet.updated_at = new Date().toISOString();
+  const menu = db.weekly_menu[now.day][meal];
+  const txn = { id: db.mess_transactions.length + 1, wallet_id: wallet.id, student_id: user.id, item_id: null, item_name: `${mealName}${menu.is_special ? ' (Special)' : ''}`, items: menu.items, meal, meal_date: now.date, mess_id: mess.id, mess_name: mess.name, points_deducted: price, balance_after: wallet.current_points, scanned_at: new Date().toISOString(), qr_token_id: `mess-${mess.id}-${user.id}-${Date.now()}` };
+  db.mess_transactions.push(txn);
+  res.json({ success: true, message: `${mealName} entry recorded at ${mess.name}. ${price} Pts deducted.`, transaction: txn, wallet });
 });
 
 // Serve frontend static files and fallback to index.html for SPA routes
