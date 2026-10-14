@@ -69,9 +69,9 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useContext, createContext } = React;
+    const { useState, useEffect, useContext, useRef, createContext } = React;
 
-    const BASE_URL = 'http://localhost:5000/api';
+    const BASE_URL = `http://${window.location.hostname}:5000/api`;
 
     async function apiRequest(endpoint, method = 'GET', body = null) {
       const token = localStorage.getItem('campusedge_token');
@@ -171,21 +171,47 @@
     }
 
     function AdminPage() {
-      return (
-        <div style={{ maxWidth: '800px', margin: '40px auto', padding: '0 20px', textAlign: 'center' }}>
-          <div className="card" style={{ padding: '40px' }}>
-            <i className="fa-solid fa-user-shield fa-3x" style={{ marginBottom: '15px' }}></i>
-            <h2>Admin Occupancy Tracking</h2>
-            <p style={{ fontSize: '14px', marginTop: '8px' }}>Administrator console for managing hostel occupancy and room allotments.</p>
+      const { student, logout } = useContext(AuthContext);
+      const [activeTab, setActiveTab] = useState('gate-passes');
+
+      if (!student) return <LoginPage title="Warden / Admin Login" defaultEmail="warden@campusedge.edu" defaultPassword="admin123" />;
+
+      if (student.role !== 'admin') {
+        return (
+          <div style={{ maxWidth: '500px', margin: '40px auto', padding: '0 20px', textAlign: 'center' }}>
+            <div className="card" style={{ padding: '30px' }}>
+              <i className="fa-solid fa-user-shield fa-3x" style={{ marginBottom: '15px' }}></i>
+              <h2>Admin Access Only</h2>
+              <p style={{ fontSize: '13px', margin: '8px 0 15px' }}>You are logged in as <b>{student.name}</b> (student). Logout and sign in with a warden account.</p>
+              <button className="btn" onClick={logout}>Logout</button>
+            </div>
           </div>
+        );
+      }
+
+      return (
+        <div style={{ maxWidth: '1200px', margin: '20px auto', padding: '0 20px' }}>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2><i className="fa-solid fa-user-shield"></i> Admin Dashboard</h2>
+              <p style={{ fontSize: '13px', marginTop: '4px' }}>Logged in as <b>{student.name}</b></p>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+            {[['gate-passes', 'Gate Pass Requests'], ['mess-qr', 'Mess QR']].map(([id, label]) => (
+              <button key={id} className={`nav-btn ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
+            ))}
+          </div>
+          {activeTab === 'gate-passes' && <AdminGatePassModule />}
+          {activeTab === 'mess-qr' && <AdminMessQrModule />}
         </div>
       );
     }
 
-    function LoginPage() {
+    function LoginPage({ title = 'Student Portal Login', defaultEmail = 'naman@campusedge.edu', defaultPassword = 'student123' }) {
       const { login } = useContext(AuthContext);
-      const [email, setEmail] = useState('naman@campusedge.edu');
-      const [password, setPassword] = useState('student123');
+      const [email, setEmail] = useState(defaultEmail);
+      const [password, setPassword] = useState(defaultPassword);
       const [showPassword, setShowPassword] = useState(false);
       const [error, setError] = useState('');
       const [submitting, setSubmitting] = useState(false);
@@ -201,7 +227,7 @@
       return (
         <div style={{ maxWidth: '380px', margin: '60px auto', padding: '0 20px' }}>
           <div className="card">
-            <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>Student Portal Login</h3>
+            <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>{title}</h3>
             {error && <p style={{ color: '#000000', fontWeight: 'bold', fontSize: '12px', marginBottom: '10px' }}>{error}</p>}
             <form onSubmit={handleSubmit}>
               <div className="form-group">
@@ -243,7 +269,7 @@
               </button>
             </form>
             <p style={{ fontSize: '11px', textAlign: 'center', marginTop: '15px' }}>
-              Demo: <b>102417B040</b> / <b>naman@campusedge.edu</b> | <b>student123</b>
+              Demo: <b>{defaultEmail}</b> | <b>{defaultPassword}</b>
             </p>
           </div>
         </div>
@@ -552,15 +578,17 @@
 
     function MessWalletModule() {
       const [wallet, setWallet] = useState(null);
-      const [menu, setMenu] = useState([]);
+      const [today, setToday] = useState(null);
+      const [transactions, setTransactions] = useState([]);
       const [rechargeAmt, setRechargeAmt] = useState('10000');
 
       useEffect(() => { loadData(); }, []);
 
       async function loadData() {
-        const [w, m] = await Promise.all([apiRequest('/mess/wallet'), apiRequest('/mess/menu')]);
+        const [w, t, tx] = await Promise.all([apiRequest('/mess/wallet'), apiRequest('/mess/today'), apiRequest('/mess/transactions')]);
         if (w.success) setWallet(w.wallet);
-        if (m.success) setMenu(m.items);
+        if (t.success) setToday(t);
+        if (tx.success) setTransactions(tx.transactions);
       }
 
       async function handleRecharge(e) {
@@ -584,20 +612,287 @@
           </div>
 
           <div className="card">
-            <h3>Food Menu Catalog</h3>
+            <h3>Today's Mess Menu {today?.date ? `(${today.date})` : ''}</h3>
+            <p style={{ fontSize: '12px', margin: '4px 0 12px' }}>Scan the QR at the mess entry with your phone camera to mark your meal. One entry per meal per day. ★ = Paneer/Egg special (75 Pts)</p>
             <table>
-              <thead><tr><th>Item Name</th><th>Category</th><th>Points Cost</th></tr></thead>
+              <thead><tr><th>Meal</th><th>Timing</th><th>Menu</th><th>Price</th><th>Status</th></tr></thead>
               <tbody>
-                {menu.map(item => (
-                  <tr key={item.id}>
-                    <td><b>{item.item_name}</b></td>
-                    <td>{item.category}</td>
-                    <td><b>{item.points_cost} Pts</b></td>
+                {(today?.meals || []).map(m => (
+                  <tr key={m.meal} style={{ background: today.current_meal === m.meal ? '#F8F9FA' : '#FFFFFF' }}>
+                    <td style={{ textTransform: 'capitalize' }}><b>{m.meal}{m.is_special ? ' ★' : ''}</b></td>
+                    <td>{m.window}</td>
+                    <td>{m.items}</td>
+                    <td><b>{m.price} Pts</b></td>
+                    <td>{m.taken ? <span className="badge" style={statusStyles.APPROVED}>TAKEN {new Date(m.taken_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> : today.current_meal === m.meal ? <span className="badge">SERVING NOW</span> : '-'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          <div className="card">
+            <h3 style={{ marginBottom: '12px' }}>Mess Transactions</h3>
+            {transactions.length === 0 ? <p style={{ fontSize: '13px' }}>No transactions yet.</p> : (
+              <table>
+                <thead><tr><th>Date & Time</th><th>Meal</th><th>Mess</th><th>Deducted</th><th>Balance After</th></tr></thead>
+                <tbody>
+                  {transactions.map(t => (
+                    <tr key={t.id}>
+                      <td>{new Date(t.scanned_at).toLocaleString()}</td>
+                      <td><b>{t.item_name}</b></td>
+                      <td>{t.mess_name || '-'}</td>
+                      <td><b>{t.points_deducted} Pts</b></td>
+                      <td>{t.balance_after} Pts</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const statusStyles = {
+      PENDING: { background: '#FFFFFF', borderColor: '#000000' },
+      APPROVED: { background: '#DCFCE7', borderColor: '#15803d' },
+      REJECTED: { background: '#FEE2E2', borderColor: '#dc2626' }
+    };
+
+    function StatusBadge({ status }) {
+      return <span className="badge" style={statusStyles[status]}>{status}</span>;
+    }
+
+    function GatePassRequestModule() {
+      const emptyForm = { destination: '', reason: '', leave_at: '', return_by: '' };
+      const [passes, setPasses] = useState([]);
+      const [form, setForm] = useState(emptyForm);
+      const [msg, setMsg] = useState('');
+      const [lastSync, setLastSync] = useState(null);
+
+      async function loadPasses() {
+        const res = await apiRequest('/gatepass/history');
+        if (res.success) { setPasses(res.passes); setLastSync(new Date()); }
+      }
+
+      useEffect(() => {
+        loadPasses();
+        const timer = setInterval(loadPasses, 5000);
+        return () => clearInterval(timer);
+      }, []);
+
+      async function handleSubmit(e) {
+        e.preventDefault();
+        const res = await apiRequest('/gatepass', 'POST', form);
+        setMsg(res.message);
+        if (res.success) { setForm(emptyForm); loadPasses(); }
+      }
+
+      return (
+        <div>
+          <div className="card">
+            <h3>Request Gate Pass</h3>
+            <form onSubmit={handleSubmit} style={{ marginTop: '12px' }}>
+              <div className="grid-2" style={{ gap: '12px' }}>
+                <div className="form-group"><label>Destination</label><input className="input" value={form.destination} onChange={e => setForm({ ...form, destination: e.target.value })} required /></div>
+                <div className="form-group"><label>Reason</label><input className="input" value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} required /></div>
+                <div className="form-group"><label>Leaving At</label><input type="datetime-local" className="input" value={form.leave_at} onChange={e => setForm({ ...form, leave_at: e.target.value })} required /></div>
+                <div className="form-group"><label>Return By</label><input type="datetime-local" className="input" value={form.return_by} onChange={e => setForm({ ...form, return_by: e.target.value })} required /></div>
+              </div>
+              <button type="submit" className="btn"><i className="fa-solid fa-paper-plane"></i> Submit Request</button>
+            </form>
+            {msg && <p style={{ fontWeight: 'bold', fontSize: '13px', marginTop: '10px' }}>{msg}</p>}
+          </div>
+
+          <div className="card">
+            <h3>Gate Pass History</h3>
+            <p style={{ fontSize: '11px', margin: '4px 0 12px' }}><i className="fa-solid fa-rotate"></i> Status auto-refreshes every 5 seconds{lastSync ? ` • last synced ${lastSync.toLocaleTimeString()}` : ''}</p>
+            {passes.length === 0 ? <p style={{ fontSize: '13px' }}>No gate pass requests yet.</p> : (
+              <table>
+                <thead><tr><th>#</th><th>Requested</th><th>Destination</th><th>Reason</th><th>Leaving</th><th>Return By</th><th>Status</th><th>Remarks</th></tr></thead>
+                <tbody>
+                  {passes.map(p => (
+                    <tr key={p.id}>
+                      <td>{p.id}</td>
+                      <td>{new Date(p.created_at).toLocaleString()}</td>
+                      <td><b>{p.destination}</b></td>
+                      <td>{p.reason}</td>
+                      <td>{new Date(p.leave_at).toLocaleString()}</td>
+                      <td>{new Date(p.return_by).toLocaleString()}</td>
+                      <td><StatusBadge status={p.status} /></td>
+                      <td>{p.status === 'REJECTED' ? (p.reject_reason || 'No reason given') : p.reviewed_by ? `By ${p.reviewed_by}` : 'Awaiting warden'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function MessScanPage() {
+      const { student } = useContext(AuthContext);
+      const [result, setResult] = useState(null);
+      const scanned = useRef(false);
+
+      useEffect(() => {
+        if (!student || scanned.current) return;
+        scanned.current = true;
+        const params = new URLSearchParams(window.location.search);
+        apiRequest('/mess/scan', 'POST', { mess_id: params.get('mess'), sig: params.get('sig') }).then(setResult);
+      }, [student]);
+
+      if (!student) return <LoginPage title="Login to Mark Mess Entry" />;
+      if (!result) {
+        return (
+          <div style={{ maxWidth: '440px', margin: '40px auto', padding: '20px', textAlign: 'center' }}>
+            <i className="fa-solid fa-spinner fa-spin fa-2x"></i>
+            <p style={{ marginTop: '10px' }}>Recording mess entry...</p>
+          </div>
+        );
+      }
+
+      const txn = result.transaction;
+      const color = result.success ? '#15803d' : '#dc2626';
+      return (
+        <div style={{ maxWidth: '460px', margin: '30px auto', padding: '0 15px' }}>
+          <div className="card" style={{ border: `3px solid ${color}`, padding: '24px' }}>
+            <div style={{ textAlign: 'center', borderBottom: '2px solid #000', paddingBottom: '12px', marginBottom: '15px' }}>
+              <div style={{ fontSize: '36px', marginBottom: '6px' }}>{result.success ? '🟢' : '🔴'}</div>
+              <h2>{result.success ? 'MESS ENTRY RECORDED' : 'MESS ENTRY DENIED'}</h2>
+              <p style={{ fontSize: '13px', marginTop: '6px', fontWeight: 'bold' }}>{result.message}</p>
+            </div>
+            {txn && (
+              <div style={{ background: '#F8F9FA', padding: '14px', borderRadius: '6px', border: '2px solid #000', fontSize: '14px', lineHeight: '1.6' }}>
+                <p>Student: <b>{student.name}</b> ({student.roll_no})</p>
+                <p>Mess: <b>{txn.mess_name}</b></p>
+                <p>Meal: <b>{txn.item_name}</b></p>
+                <p>Menu: {txn.items}</p>
+                <p>Time: <b>{new Date(txn.scanned_at).toLocaleString()}</b></p>
+                <p>Deducted: <b>{txn.points_deducted} Pts</b> • Balance: <b>{txn.balance_after} Pts</b></p>
+              </div>
+            )}
+            <div style={{ marginTop: '20px', textAlign: 'center' }}>
+              <button onClick={() => window.location.href = '/'} className="btn" style={{ width: '100%', justifyContent: 'center' }}>Return to Student Portal</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function AdminGatePassModule() {
+      const [passes, setPasses] = useState([]);
+      const [filter, setFilter] = useState('PENDING');
+      const [reasons, setReasons] = useState({});
+      const [msg, setMsg] = useState('');
+      const [pendingCount, setPendingCount] = useState(0);
+
+      async function loadPasses() {
+        const res = await apiRequest(`/admin/gatepass${filter ? `?status=${filter}` : ''}`);
+        if (res.success) { setPasses(res.passes); setPendingCount(res.pending_count); }
+      }
+
+      useEffect(() => {
+        loadPasses();
+        const timer = setInterval(loadPasses, 5000);
+        return () => clearInterval(timer);
+      }, [filter]);
+
+      async function review(id, action) {
+        const res = await apiRequest(`/admin/gatepass/${id}/${action}`, 'PATCH', action === 'reject' ? { reason: reasons[id] || '' } : null);
+        setMsg(res.message);
+        loadPasses();
+      }
+
+      return (
+        <div className="card">
+          <h3>Gate Pass Requests <span className="badge">{pendingCount} PENDING</span></h3>
+          <div style={{ display: 'flex', gap: '6px', margin: '12px 0' }}>
+            {[['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['', 'All']].map(([value, label]) => (
+              <button key={label} className={`nav-btn ${filter === value ? 'active' : ''}`} onClick={() => setFilter(value)}>{label}</button>
+            ))}
+          </div>
+          {msg && <p style={{ fontWeight: 'bold', fontSize: '13px', marginBottom: '8px' }}>{msg}</p>}
+          <p style={{ fontSize: '11px', marginBottom: '10px' }}><i className="fa-solid fa-rotate"></i> List auto-refreshes every 5 seconds</p>
+          {passes.length === 0 ? <p style={{ fontSize: '13px' }}>No gate passes here.</p> : (
+            <table>
+              <thead><tr><th>#</th><th>Student</th><th>Room</th><th>Destination</th><th>Reason</th><th>Leaving</th><th>Return By</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {passes.map(p => (
+                  <tr key={p.id}>
+                    <td>{p.id}</td>
+                    <td><b>{p.student_name}</b><br />{p.roll_no}</td>
+                    <td>{p.hostel_block}, {p.room_number}</td>
+                    <td>{p.destination}</td>
+                    <td>{p.reason}</td>
+                    <td>{new Date(p.leave_at).toLocaleString()}</td>
+                    <td>{new Date(p.return_by).toLocaleString()}</td>
+                    <td><StatusBadge status={p.status} /></td>
+                    <td>
+                      {p.status === 'PENDING' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '170px' }}>
+                          <button className="btn" style={{ justifyContent: 'center' }} onClick={() => review(p.id, 'approve')}><i className="fa-solid fa-check"></i> Approve</button>
+                          <input className="input" style={{ padding: '4px 8px' }} placeholder="Reject reason (optional)" value={reasons[p.id] || ''} onChange={e => setReasons({ ...reasons, [p.id]: e.target.value })} />
+                          <button className="btn-outline" style={{ borderColor: '#dc2626', background: '#FEE2E2' }} onClick={() => review(p.id, 'reject')}><i className="fa-solid fa-xmark"></i> Reject</button>
+                        </div>
+                      ) : p.status === 'REJECTED' ? (p.reject_reason || 'No reason given') : `By ${p.reviewed_by}`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      );
+    }
+
+    function AdminMessQrModule() {
+      const [qr, setQr] = useState(null);
+      const [error, setError] = useState('');
+      const qrRef = useRef(null);
+
+      useEffect(() => {
+        apiRequest('/admin/mess/qr/AGIRA').then(res => {
+          if (res.success) setQr(res);
+          else setError(res.message);
+        });
+      }, []);
+
+      const scanUrl = qr ? `${window.location.origin}/mess-scan?mess=${qr.mess.id}&sig=${qr.sig}` : '';
+
+      useEffect(() => {
+        if (!qr || !qrRef.current) return;
+        qrRef.current.innerHTML = '';
+        new QRCode(qrRef.current, { text: scanUrl, width: 240, height: 240 });
+      }, [qr]);
+
+      if (error) return <div className="card"><p style={{ fontWeight: 'bold' }}>{error}</p></div>;
+      if (!qr) return <div className="card">Loading QR...</div>;
+
+      return (
+        <div className="card" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
+          <h3>Mess Entry QR: {qr.mess.name}</h3>
+          <p style={{ fontSize: '12px', marginTop: '4px' }}>Print and display at the mess entry. Students scan it with their phone camera to mark entry.</p>
+          <div className="qr-box" style={{ width: '270px' }}><div ref={qrRef}></div></div>
+          <table style={{ marginTop: '10px' }}>
+            <thead><tr><th>Meal</th><th>Timing</th><th>Price</th></tr></thead>
+            <tbody>
+              {Object.entries(qr.windows).map(([meal, w]) => (
+                <tr key={meal}>
+                  <td style={{ textTransform: 'capitalize' }}><b>{meal}</b></td>
+                  <td>{w.label}</td>
+                  <td>{meal === 'breakfast' ? `${qr.prices.breakfast} Pts` : `${qr.prices.regular} Pts (${qr.prices.special} Pts special)`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ marginTop: '12px', padding: '10px', background: '#F8F9FA', border: '1px dashed #000', borderRadius: '6px' }}>
+            <a href={scanUrl} target="_blank" rel="noreferrer" className="btn-outline" style={{ fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}>
+              <i className="fa-solid fa-up-right-from-square"></i> Test / Open Mess Scan Page
+            </a>
+          </div>
+          <button className="btn" style={{ marginTop: '15px' }} onClick={() => window.print()}><i className="fa-solid fa-print"></i> Print QR</button>
         </div>
       );
     }
@@ -806,7 +1101,8 @@
 
       const tabs = [
         { id: 'dashboard', label: 'Dashboard' },
-        { id: 'qr-pass', label: 'Gate Pass' },
+        { id: 'gate-request', label: 'Gate Pass Request' },
+        { id: 'qr-pass', label: 'Exit / Entry QR' },
         { id: 'visitor-pass', label: 'Visitor Pass' },
         { id: 'mess-wallet', label: 'Mess Points' },
         { id: 'notices', label: 'Notices' },
@@ -820,6 +1116,7 @@
       function renderTab() {
         switch (activeTab) {
           case 'dashboard': return <StudentDashboard />;
+          case 'gate-request': return <GatePassRequestModule />;
           case 'qr-pass': return <QrPassGenerator />;
           case 'visitor-pass': return <VisitorPassModule />;
           case 'mess-wallet': return <MessWalletModule />;
@@ -849,6 +1146,7 @@
 
     function App() {
       const [currentView, setCurrentView] = useState(() => {
+        if (window.location.pathname.includes('mess-scan')) return 'mess-scan';
         if (window.location.search.includes('data=') || window.location.pathname.includes('verify-pass')) {
           return 'verify';
         }
@@ -862,6 +1160,7 @@
         <div>
           <Navbar currentView={currentView} setCurrentView={setCurrentView} />
           {currentView === 'verify' && <PassVerificationPage />}
+          {currentView === 'mess-scan' && <MessScanPage />}
           {currentView === 'home' && <HomePage />}
           {currentView === 'student' && <StudentPortalShell />}
           {currentView === 'admin' && <AdminPage />}
