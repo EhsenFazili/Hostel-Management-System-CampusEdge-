@@ -8,8 +8,8 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -22,47 +22,118 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
-    /* High-Contrast White Background + Black Boundaries + Black Text */
     :root {
-      --bg: #FFFFFF;
-      --card-bg: #FFFFFF;
-      --card-border: #000000;
-      --text: #000000;
-      --radius: 6px;
+      --blue-50: #f0f9ff; --blue-100: #e0f2fe; --blue-200: #bae6fd; --blue-300: #7dd3fc;
+      --blue-500: #0ea5e9; --blue-600: #0284c7; --blue-700: #0369a1; --blue-900: #0c4a6e;
+      --gold-50: #fffdf5; --gold-100: #fef9c3; --gold-200: #fef08a; --gold-400: #facc15;
+      --gold-500: #f59e0b; --gold-600: #d97706; --gold-700: #b45309;
+      --green-50: #f0fdf4; --green-200: #bbf7d0; --green-700: #15803d;
+      --red-50: #fef2f2; --red-200: #fecaca; --red-600: #dc2626; --red-700: #b91c1c;
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --border-color: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --primary-gradient: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
+      --gold-gradient: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      --brand-gradient: linear-gradient(135deg, #0284C7 0%, #0EA5E9 50%, #F59E0B 100%);
+      --font-ui: 'Outfit', 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --radius: 20px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background-color: #FFFFFF; color: #000000; font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; }
-    h1, h2, h3, h4, h5, h6, p, span, div, td, th, label, input, select, textarea, button, i { color: #000000 !important; }
+    html { background-color: #F8FAFC; }
+    body {
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(at 10% 10%, rgba(14, 165, 233, 0.09) 0px, transparent 45%),
+        radial-gradient(at 90% 90%, rgba(245, 158, 11, 0.08) 0px, transparent 45%),
+        radial-gradient(at 50% 50%, rgba(56, 189, 248, 0.05) 0px, transparent 60%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    h1, h2, h3, h4, h5, h6 { color: var(--text-main); font-weight: 700; letter-spacing: -0.01em; }
+    p { color: var(--text-main); }
+    a { color: var(--blue-600); }
+    .mono { font-family: var(--font-mono); }
+    .muted { color: var(--text-muted); }
 
-    .header-nav { height: 60px; background: #FFFFFF; border-bottom: 2px solid #000000; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
-    .nav-btn { background: #FFFFFF; color: #000000 !important; border: 1px solid #000000; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px; margin-right: 4px; }
-    .nav-btn.active, .nav-btn:hover { background: #000000; color: #FFFFFF !important; }
-    .nav-btn.active i, .nav-btn:hover i { color: #FFFFFF !important; }
+    .header-nav { height: 64px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+    .brand-text { font-weight: 800; font-size: 20px; letter-spacing: 1px; background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .brand-icon { color: var(--blue-600); }
 
-    .card { background: #FFFFFF; border: 2px solid #000000; border-radius: var(--radius); padding: 20px; margin-bottom: 20px; box-shadow: 2px 2px 0px #000000; }
+    .nav-btn { background: #FFFFFF; color: var(--text-main); border: 1px solid var(--border-color); padding: 7px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: var(--font-ui); transition: all 0.2s ease; }
+    .nav-btn:hover { border-color: var(--blue-300); background: var(--blue-50); color: var(--blue-700); }
+    .nav-btn.active { background: var(--primary-gradient); color: #FFFFFF; border-color: transparent; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25); }
+    .nav-btn.active i { color: #FFFFFF; }
+
+    .card, .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(14, 165, 233, 0.04);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card:hover, .glass-card:hover {
+      border-color: rgba(14, 165, 233, 0.35);
+      box-shadow: 0 12px 30px -8px rgba(14, 165, 233, 0.12), 0 4px 10px -2px rgba(245, 158, 11, 0.08);
+    }
+    .card-gold, .glass-card-gold { background: #FFFFFF; border: 1.5px solid rgba(245, 158, 11, 0.45); box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.08); }
+    .card-gold:hover { border-color: rgba(245, 158, 11, 0.7); }
+    .card-success { border: 1.5px solid var(--green-200); background: var(--green-50); }
+    .card-danger { border: 1.5px solid var(--red-200); background: var(--red-50); }
+    .panel { background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 14px; padding: 14px; }
+    .panel-dashed { background: var(--bg-main); border: 1px dashed var(--blue-300); border-radius: 14px; padding: 12px; }
+
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 
-    .btn { background: #000000; color: #FFFFFF !important; border: 2px solid #000000; padding: 8px 16px; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-    .btn i { color: #FFFFFF !important; }
-    .btn:hover { background: #333333; }
-    .btn-outline { background: #FFFFFF; color: #000000 !important; border: 2px solid #000000; padding: 6px 12px; font-weight: 600; cursor: pointer; }
-    .btn-outline i { color: #000000 !important; }
-    .btn-outline:hover { background: #E0E0E0; }
+    .btn, .btn-primary { background: var(--primary-gradient); color: #FFFFFF; border: none; padding: 10px 22px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25); transition: all 0.2s ease; }
+    .btn i, .btn-primary i, .btn-gold i { color: #FFFFFF; }
+    .btn:hover, .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-gold { background: var(--gold-gradient); color: #FFFFFF; border: none; padding: 10px 22px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28); transition: all 0.2s ease; }
+    .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4); }
+    .btn-outline { background: #FFFFFF; color: var(--blue-700); border: 1px solid var(--blue-200); padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-outline i { color: var(--blue-600); }
+    .btn-outline:hover { background: var(--blue-50); border-color: var(--blue-300); }
+    .btn-danger { background: var(--red-50); color: var(--red-700); border: 1px solid var(--red-200); padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-danger i { color: var(--red-600); }
+    .btn-danger:hover { background: #fee2e2; border-color: #fca5a5; }
 
-    .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; border: 2px solid #000000; display: inline-block; background: #FFFFFF; color: #000000 !important; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; border: 1px solid var(--blue-200); display: inline-block; background: var(--blue-100); color: var(--blue-700); }
+    .badge-gold { background: var(--gold-100); border-color: var(--gold-200); color: var(--gold-700); }
+    .badge-success { background: var(--green-50); border-color: var(--green-200); color: var(--green-700); }
+    .badge-danger { background: var(--red-50); border-color: var(--red-200); color: var(--red-700); }
+    .badge-neutral { background: #F1F5F9; border-color: var(--border-color); color: var(--text-muted); }
 
     .form-group { margin-bottom: 14px; text-align: left; }
-    .form-group label { display: block; font-size: 12px; color: #000000; font-weight: 700; margin-bottom: 4px; }
-    .input { width: 100%; background: #FFFFFF; border: 2px solid #000000; color: #000000 !important; padding: 8px 12px; border-radius: 4px; font-size: 13px; outline: none; font-weight: 500; }
-    .input:focus { border-color: #000000; box-shadow: 0 0 0 1px #000000; }
+    .form-group label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+    .input, .glass-input { width: 100%; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px 14px; color: var(--text-main); font-size: 14px; font-family: var(--font-ui); outline: none; transition: all 0.2s ease; }
+    .input:focus, .glass-input:focus { border-color: var(--blue-600); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15); }
 
-    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; border: 2px solid #000000; }
-    th { padding: 10px; color: #000000 !important; border: 1px solid #000000; background: #F0F0F0; font-weight: 800; text-transform: uppercase; font-size: 11px; }
-    td { padding: 10px; border: 1px solid #000000; color: #000000 !important; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 13px; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; }
+    th { padding: 11px 12px; color: var(--blue-900); background: var(--blue-50); border-bottom: 1px solid var(--border-color); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-main); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #FBFDFF; }
+    tr.row-highlight td { background: var(--gold-50); }
 
-    .qr-box { background: #FFFFFF; border: 2px solid #000000; padding: 15px; border-radius: 6px; width: 220px; margin: 15px auto; display: flex; justify-content: center; }
+    .qr-box { background: #FFFFFF; border: 1px solid var(--blue-200); padding: 15px; border-radius: 16px; width: 230px; margin: 15px auto; display: flex; justify-content: center; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.12); }
+    .stat-value { font-family: var(--font-mono); font-size: 28px; font-weight: 600; margin-top: 6px; color: var(--blue-900); }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+
+    @media print {
+      body { background: #FFFFFF; }
+      .header-nav, .no-print { display: none !important; }
+      .card { box-shadow: none; border: none; }
+    }
   </style>
 </head>
 <body>
@@ -134,8 +205,8 @@
       return (
         <header className="header-nav">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={() => setCurrentView('home')}>
-            <i className="fa-solid fa-building-user fa-lg"></i>
-            <span style={{ fontWeight: '800', fontSize: '18px', letterSpacing: '1px' }}>CAMPUSEDGE</span>
+            <i className="fa-solid fa-building-user fa-lg brand-icon"></i>
+            <span className="brand-text">CAMPUSEDGE</span>
           </div>
 
           <div style={{ display: 'flex', gap: '6px' }}>
@@ -147,10 +218,10 @@
           <div>
             {student ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
-                <span><b>{student.name}</b> ({student.roll_no})</span>
-                <button onClick={logout} className="btn-outline" style={{ padding: '4px 8px', fontSize: '11px' }}>Logout</button>
+                <span><b>{student.name}</b> <span className="mono muted">({student.roll_no})</span></span>
+                <button onClick={logout} className="btn-outline" style={{ padding: '5px 12px', fontSize: '12px' }}>Logout</button>
               </div>
-            ) : <button onClick={() => setCurrentView('student')} className="btn" style={{ padding: '4px 12px', fontSize: '12px' }}>Login</button>}
+            ) : <button onClick={() => setCurrentView('student')} className="btn" style={{ padding: '7px 16px', fontSize: '13px' }}>Login</button>}
           </div>
         </header>
       );
@@ -160,7 +231,7 @@
       return (
         <div style={{ maxWidth: '900px', margin: '40px auto', padding: '0 20px' }}>
           <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
-            <span className="badge">MODULE 1 • ALLOTMENT SYSTEM</span>
+            <span className="badge badge-gold">MODULE 1 • ALLOTMENT SYSTEM</span>
             <h1 style={{ fontSize: '28px', margin: '12px 0' }}>Welcome to CampusEDGE Hostel Allotment</h1>
             <p style={{ fontSize: '14px', marginBottom: '20px' }}>
               Central university portal for hostel room applications, document uploads, AI-driven room matching, and occupancy tracking.
@@ -228,7 +299,7 @@
         <div style={{ maxWidth: '380px', margin: '60px auto', padding: '0 20px' }}>
           <div className="card">
             <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>{title}</h3>
-            {error && <p style={{ color: '#000000', fontWeight: 'bold', fontSize: '12px', marginBottom: '10px' }}>{error}</p>}
+            {error && <p className="badge-danger" style={{ fontWeight: 600, fontSize: '12px', marginBottom: '12px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--red-200)' }}>{error}</p>}
             <form onSubmit={handleSubmit}>
               <div className="form-group">
                 <label>Roll Number / Institutional Email</label>
@@ -253,7 +324,7 @@
                       right: '8px',
                       background: 'none',
                       border: 'none',
-                      color: '#000000',
+                      color: 'var(--text-muted)',
                       cursor: 'pointer',
                       fontSize: '15px',
                       padding: '4px'
@@ -294,11 +365,11 @@
             <div>
               <h2>Welcome, {student?.name}!</h2>
               <p style={{ fontSize: '13px', marginTop: '4px' }}>
-                Numeric Roll No: <b>{student?.roll_no}</b> • {student?.hostel_block}, Room <b>{student?.room_number}</b>
+                Numeric Roll No: <b className="mono">{student?.roll_no}</b> • {student?.hostel_block}, Room <b>{student?.room_number}</b>
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="badge">STATUS: {current_movement_status}</span>
+              <span className={`badge ${current_movement_status === 'INSIDE_HOSTEL' ? 'badge-success' : 'badge-gold'}`}>STATUS: {current_movement_status}</span>
               <button className="btn-outline" onClick={() => setShowProfile(!showProfile)}>
                 <i className="fa-solid fa-id-card"></i> {showProfile ? 'Hide Profile' : 'View Profile'}
               </button>
@@ -307,12 +378,12 @@
 
           {/* Profile Card Section (Calculated Late Entries @ 8:30 PM Curfew & Visitor Pass Details) */}
           {showProfile && (
-            <div className="card" style={{ background: '#FDFDFD' }}>
+            <div className="card card-gold">
               <h3>Student Profile & Hostel Details</h3>
               <div className="grid-2" style={{ marginTop: '15px' }}>
                 <div>
                   <p>Name: <b>{student?.name}</b></p>
-                  <p>Numeric Roll Number: <b>{student?.roll_no}</b></p>
+                  <p>Numeric Roll Number: <b className="mono">{student?.roll_no}</b></p>
                   <p>Email Address: <b>{student?.email}</b></p>
                   <p>Course: <b>{student?.course}</b></p>
                   <p>Hostel & Room: <b>{student?.hostel_block}, Room {student?.room_number}</b></p>
@@ -339,7 +410,7 @@
                         <td>{v.target_hostel}, Room {v.target_room}</td>
                         <td>{v.purpose}</td>
                         <td>{v.visit_date}</td>
-                        <td><span className="badge">{v.status}</span></td>
+                        <td><span className={`badge ${v.status === 'APPROVED' ? 'badge-success' : 'badge-neutral'}`}>{v.status}</span></td>
                       </tr>
                     ))}
                   </tbody>
@@ -351,16 +422,16 @@
           {/* Stat Cards */}
           <div className="grid-3">
             <div className="card">
-              <span style={{ fontSize: '12px', fontWeight: '700' }}>Mess Points Balance</span>
-              <h2 style={{ fontSize: '28px', marginTop: '6px' }}>{mess_wallet?.current_points?.toFixed(0)} <span style={{ fontSize: '14px' }}>Pts</span></h2>
+              <span className="stat-label"><i className="fa-solid fa-utensils" style={{ color: 'var(--blue-500)' }}></i> Mess Points Balance</span>
+              <div className="stat-value">{mess_wallet?.current_points?.toFixed(0)} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Pts</span></div>
             </div>
             <div className="card">
-              <span style={{ fontSize: '12px', fontWeight: '700' }}>Calculated Late Entries (Closing 8:30 PM)</span>
-              <h2 style={{ fontSize: '28px', marginTop: '6px' }}>{stats?.late_entries_count || 0} <span style={{ fontSize: '14px' }}>Scans</span></h2>
+              <span className="stat-label"><i className="fa-solid fa-clock" style={{ color: 'var(--gold-500)' }}></i> Late Entries (Closing 8:30 PM)</span>
+              <div className="stat-value" style={{ color: 'var(--gold-700)' }}>{stats?.late_entries_count || 0} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Scans</span></div>
             </div>
             <div className="card">
-              <span style={{ fontSize: '12px', fontWeight: '700' }}>Pending Fee Bills</span>
-              <h2 style={{ fontSize: '28px', marginTop: '6px' }}>{stats?.unpaid_bills_count || 0} <span style={{ fontSize: '14px' }}>Unpaid</span></h2>
+              <span className="stat-label"><i className="fa-solid fa-file-invoice" style={{ color: 'var(--blue-500)' }}></i> Pending Fee Bills</span>
+              <div className="stat-value">{stats?.unpaid_bills_count || 0} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Unpaid</span></div>
             </div>
           </div>
         </div>
@@ -409,26 +480,26 @@
 
       return (
         <div style={{ maxWidth: '460px', margin: '30px auto', padding: '0 15px' }}>
-          <div className="card" style={{ border: `3px solid ${valid ? '#000000' : '#dc2626'}`, background: '#FFFFFF', padding: '24px' }}>
-            <div style={{ textAlign: 'center', borderBottom: '2px solid #000', paddingBottom: '12px', marginBottom: '15px' }}>
+          <div className={`card ${valid ? 'card-success' : 'card-danger'}`} style={{ padding: '24px' }}>
+            <div style={{ textAlign: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', marginBottom: '15px' }}>
               <div style={{ fontSize: '36px', marginBottom: '6px' }}>
                 {valid ? '🟢' : '🔴'}
               </div>
-              <h2 style={{ margin: 0, color: valid ? '#000000' : '#dc2626' }}>
+              <h2 style={{ margin: 0, color: valid ? 'var(--green-700)' : 'var(--red-700)' }}>
                 {valid ? 'VALID GATE MOVEMENT PASS' : isExpired ? 'EXPIRED GATE PASS' : 'TAMPERED / INVALID PASS'}
               </h2>
-              <p style={{ fontSize: '12px', color: '#000', marginTop: '4px' }}>
+              <p className="muted" style={{ fontSize: '12px', marginTop: '4px' }}>
                 Thapar CampusEDGE Digital Security Gate Entry System
               </p>
             </div>
 
             {error ? (
-              <p style={{ color: '#dc2626', fontWeight: 'bold', textAlign: 'center' }}>{error}</p>
+              <p style={{ color: 'var(--red-700)', fontWeight: 'bold', textAlign: 'center' }}>{error}</p>
             ) : (
               <div style={{ fontSize: '14px', lineHeight: '1.6' }}>
-                <div style={{ background: '#F8F9FA', padding: '14px', borderRadius: '6px', marginBottom: '15px', border: '2px solid #000' }}>
+                <div className="panel" style={{ marginBottom: '15px', background: '#FFFFFF' }}>
                   <p style={{ margin: '0 0 6px' }}>Student Name: <b style={{ fontSize: '16px' }}>{student?.name || payload?.studentName}</b></p>
-                  <p style={{ margin: '0 0 6px' }}>Roll Number: <b>{student?.roll_no || payload?.rollNo}</b></p>
+                  <p style={{ margin: '0 0 6px' }}>Roll Number: <b className="mono">{student?.roll_no || payload?.rollNo}</b></p>
                   <p style={{ margin: '0 0 6px' }}>Email ID: <b>{student?.email || payload?.email}</b></p>
                   <p style={{ margin: 0 }}>Hostel & Room: <b>{student?.hostel_block || payload?.hostelBlock}, Room {student?.room_number || payload?.roomNumber}</b></p>
                 </div>
@@ -438,7 +509,7 @@
                 <p>Issued At: <b>{payload?.issuedAt ? new Date(payload.issuedAt).toLocaleString() : 'N/A'}</b></p>
                 <p>Expires At: <b>{payload?.expiresAt ? new Date(payload.expiresAt).toLocaleString() : 'N/A'}</b></p>
 
-                <div style={{ marginTop: '15px', padding: '10px', background: valid ? '#FFFFFF' : '#FFFFFF', border: `2px solid ${valid ? '#000' : '#dc2626'}`, borderRadius: '6px', fontSize: '12px' }}>
+                <div className="panel" style={{ marginTop: '15px', fontSize: '12px', background: '#FFFFFF', borderColor: valid ? 'var(--green-200)' : 'var(--red-200)' }}>
                   <p style={{ margin: '0 0 4px' }}>HMAC Digital Signature: <b>{isSignatureValid ? 'VALIDATED 🔒' : 'INVALID ⚠️'}</b></p>
                   <p style={{ margin: 0 }}>Pass Validity Window: <b>{isExpired ? 'EXPIRED ⏰' : 'ACTIVE ✅ (5 Min Window)'}</b></p>
                 </div>
@@ -495,14 +566,14 @@
             <button className={`btn ${passType === 'ENTRY' ? '' : 'btn-outline'}`} style={{ flex: 1 }} onClick={() => setPassType('ENTRY')}>Re-entry Pass</button>
           </div>
 
-          <span className="badge">Valid for {Math.floor(timeLeft/60)}:{timeLeft%60 < 10 ? '0' : ''}{timeLeft%60}</span>
+          <span className="badge badge-gold mono">Valid for {Math.floor(timeLeft/60)}:{timeLeft%60 < 10 ? '0' : ''}{timeLeft%60}</span>
 
           <div className="qr-box"><div id="qr-canvas"></div></div>
 
-          <p style={{ fontSize: '12px', marginTop: '10px' }}>Student: <b>{student?.name}</b> ({student?.roll_no}) | {student?.hostel_block}, Room {student?.room_number}</p>
+          <p style={{ fontSize: '12px', marginTop: '10px' }}>Student: <b>{student?.name}</b> (<span className="mono">{student?.roll_no}</span>) | {student?.hostel_block}, Room {student?.room_number}</p>
           
           {qrData?.verification_url && (
-            <div style={{ marginTop: '12px', padding: '10px', background: '#F8F9FA', border: '1px dashed #000', borderRadius: '6px', textAlign: 'center' }}>
+            <div className="panel-dashed" style={{ marginTop: '12px', textAlign: 'center' }}>
               <span style={{ fontSize: '11px', display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>
                 📱 Mobile Camera Scannable Verification Link:
               </span>
@@ -566,7 +637,7 @@
             <h3>Visitor Pass QR Ticket</h3>
             {visitorPass ? (
               <div>
-                <span className="badge">APPROVED</span>
+                <span className="badge badge-success">APPROVED</span>
                 <div className="qr-box"><div id="vis-qr"></div></div>
                 <p style={{ fontSize: '12px' }}>Visiting <b>{visitorPass.pass.target_hostel}</b>, Room <b>{visitorPass.pass.target_room}</b></p>
               </div>
@@ -602,12 +673,12 @@
         <div>
           <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <h3>Mess Wallet Points: {wallet?.current_points?.toFixed(0)} Pts</h3>
-              <p style={{ fontSize: '12px' }}>Recharged: ₹{wallet?.total_recharged} / Min 50%: ₹{wallet?.min_required_deposit}</p>
+              <h3>Mess Wallet Points: <span className="mono" style={{ color: 'var(--blue-700)' }}>{wallet?.current_points?.toFixed(0)}</span> Pts</h3>
+              <p className="muted" style={{ fontSize: '12px' }}>Recharged: ₹{wallet?.total_recharged} / Min 50%: ₹{wallet?.min_required_deposit}</p>
             </div>
             <form onSubmit={handleRecharge} style={{ display: 'flex', gap: '8px' }}>
               <input type="number" className="input" style={{ width: '120px' }} value={rechargeAmt} onChange={e => setRechargeAmt(e.target.value)} required />
-              <button type="submit" className="btn">Recharge</button>
+              <button type="submit" className="btn-gold"><i className="fa-solid fa-wallet"></i> Recharge</button>
             </form>
           </div>
 
@@ -618,12 +689,12 @@
               <thead><tr><th>Meal</th><th>Timing</th><th>Menu</th><th>Price</th><th>Status</th></tr></thead>
               <tbody>
                 {(today?.meals || []).map(m => (
-                  <tr key={m.meal} style={{ background: today.current_meal === m.meal ? '#F8F9FA' : '#FFFFFF' }}>
-                    <td style={{ textTransform: 'capitalize' }}><b>{m.meal}{m.is_special ? ' ★' : ''}</b></td>
+                  <tr key={m.meal} className={today.current_meal === m.meal ? 'row-highlight' : ''}>
+                    <td style={{ textTransform: 'capitalize' }}><b>{m.meal}</b>{m.is_special && <span className="badge badge-gold" style={{ marginLeft: '6px' }}>★ SPECIAL</span>}</td>
                     <td>{m.window}</td>
                     <td>{m.items}</td>
-                    <td><b>{m.price} Pts</b></td>
-                    <td>{m.taken ? <span className="badge" style={statusStyles.APPROVED}>TAKEN {new Date(m.taken_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> : today.current_meal === m.meal ? <span className="badge">SERVING NOW</span> : '-'}</td>
+                    <td className="mono"><b>{m.price} Pts</b></td>
+                    <td>{m.taken ? <span className="badge badge-success">TAKEN {new Date(m.taken_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> : today.current_meal === m.meal ? <span className="badge badge-gold">SERVING NOW</span> : '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -653,14 +724,10 @@
       );
     }
 
-    const statusStyles = {
-      PENDING: { background: '#FFFFFF', borderColor: '#000000' },
-      APPROVED: { background: '#DCFCE7', borderColor: '#15803d' },
-      REJECTED: { background: '#FEE2E2', borderColor: '#dc2626' }
-    };
+    const statusClass = { PENDING: 'badge-gold', APPROVED: 'badge-success', REJECTED: 'badge-danger' };
 
     function StatusBadge({ status }) {
-      return <span className="badge" style={statusStyles[status]}>{status}</span>;
+      return <span className={`badge ${statusClass[status] || ''}`}>{status}</span>;
     }
 
     function GatePassRequestModule() {
@@ -754,23 +821,22 @@
       }
 
       const txn = result.transaction;
-      const color = result.success ? '#15803d' : '#dc2626';
       return (
         <div style={{ maxWidth: '460px', margin: '30px auto', padding: '0 15px' }}>
-          <div className="card" style={{ border: `3px solid ${color}`, padding: '24px' }}>
-            <div style={{ textAlign: 'center', borderBottom: '2px solid #000', paddingBottom: '12px', marginBottom: '15px' }}>
+          <div className={`card ${result.success ? 'card-success' : 'card-danger'}`} style={{ padding: '24px' }}>
+            <div style={{ textAlign: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', marginBottom: '15px' }}>
               <div style={{ fontSize: '36px', marginBottom: '6px' }}>{result.success ? '🟢' : '🔴'}</div>
-              <h2>{result.success ? 'MESS ENTRY RECORDED' : 'MESS ENTRY DENIED'}</h2>
+              <h2 style={{ color: result.success ? 'var(--green-700)' : 'var(--red-700)' }}>{result.success ? 'MESS ENTRY RECORDED' : 'MESS ENTRY DENIED'}</h2>
               <p style={{ fontSize: '13px', marginTop: '6px', fontWeight: 'bold' }}>{result.message}</p>
             </div>
             {txn && (
-              <div style={{ background: '#F8F9FA', padding: '14px', borderRadius: '6px', border: '2px solid #000', fontSize: '14px', lineHeight: '1.6' }}>
-                <p>Student: <b>{student.name}</b> ({student.roll_no})</p>
+              <div className="panel" style={{ background: '#FFFFFF', fontSize: '14px', lineHeight: '1.6' }}>
+                <p>Student: <b>{student.name}</b> (<span className="mono">{student.roll_no}</span>)</p>
                 <p>Mess: <b>{txn.mess_name}</b></p>
                 <p>Meal: <b>{txn.item_name}</b></p>
                 <p>Menu: {txn.items}</p>
                 <p>Time: <b>{new Date(txn.scanned_at).toLocaleString()}</b></p>
-                <p>Deducted: <b>{txn.points_deducted} Pts</b> • Balance: <b>{txn.balance_after} Pts</b></p>
+                <p>Deducted: <b className="mono">{txn.points_deducted} Pts</b> • Balance: <b className="mono">{txn.balance_after} Pts</b></p>
               </div>
             )}
             <div style={{ marginTop: '20px', textAlign: 'center' }}>
@@ -807,7 +873,7 @@
 
       return (
         <div className="card">
-          <h3>Gate Pass Requests <span className="badge">{pendingCount} PENDING</span></h3>
+          <h3>Gate Pass Requests <span className="badge badge-gold">{pendingCount} PENDING</span></h3>
           <div style={{ display: 'flex', gap: '6px', margin: '12px 0' }}>
             {[['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['', 'All']].map(([value, label]) => (
               <button key={label} className={`nav-btn ${filter === value ? 'active' : ''}`} onClick={() => setFilter(value)}>{label}</button>
@@ -822,7 +888,7 @@
                 {passes.map(p => (
                   <tr key={p.id}>
                     <td>{p.id}</td>
-                    <td><b>{p.student_name}</b><br />{p.roll_no}</td>
+                    <td><b>{p.student_name}</b><br /><span className="mono muted">{p.roll_no}</span></td>
                     <td>{p.hostel_block}, {p.room_number}</td>
                     <td>{p.destination}</td>
                     <td>{p.reason}</td>
@@ -834,7 +900,7 @@
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '170px' }}>
                           <button className="btn" style={{ justifyContent: 'center' }} onClick={() => review(p.id, 'approve')}><i className="fa-solid fa-check"></i> Approve</button>
                           <input className="input" style={{ padding: '4px 8px' }} placeholder="Reject reason (optional)" value={reasons[p.id] || ''} onChange={e => setReasons({ ...reasons, [p.id]: e.target.value })} />
-                          <button className="btn-outline" style={{ borderColor: '#dc2626', background: '#FEE2E2' }} onClick={() => review(p.id, 'reject')}><i className="fa-solid fa-xmark"></i> Reject</button>
+                          <button className="btn-danger" onClick={() => review(p.id, 'reject')}><i className="fa-solid fa-xmark"></i> Reject</button>
                         </div>
                       ) : p.status === 'REJECTED' ? (p.reject_reason || 'No reason given') : `By ${p.reviewed_by}`}
                     </td>
@@ -887,12 +953,12 @@
               ))}
             </tbody>
           </table>
-          <div style={{ marginTop: '12px', padding: '10px', background: '#F8F9FA', border: '1px dashed #000', borderRadius: '6px' }}>
+          <div className="panel-dashed no-print" style={{ marginTop: '12px' }}>
             <a href={scanUrl} target="_blank" rel="noreferrer" className="btn-outline" style={{ fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}>
               <i className="fa-solid fa-up-right-from-square"></i> Test / Open Mess Scan Page
             </a>
           </div>
-          <button className="btn" style={{ marginTop: '15px' }} onClick={() => window.print()}><i className="fa-solid fa-print"></i> Print QR</button>
+          <button className="btn-gold no-print" style={{ marginTop: '15px' }} onClick={() => window.print()}><i className="fa-solid fa-print"></i> Print QR</button>
         </div>
       );
     }
@@ -905,8 +971,8 @@
         <div className="card">
           <h3>Hostel Notice Board</h3>
           {notices.map(n => (
-            <div key={n.id} style={{ borderBottom: '2px solid #000000', padding: '12px 0' }}>
-              <span className="badge">{n.category}</span> <span style={{ fontSize: '11px' }}>{n.date}</span>
+            <div key={n.id} style={{ borderBottom: '1px solid var(--border-color)', padding: '14px 0' }}>
+              <span className={`badge ${n.is_important ? 'badge-gold' : ''}`}>{n.category}</span> <span className="muted" style={{ fontSize: '11px' }}>{n.date}</span>
               <h4 style={{ margin: '6px 0 2px' }}>{n.title}</h4>
               <p style={{ fontSize: '13px' }}>{n.content}</p>
             </div>
@@ -938,11 +1004,11 @@
             <tbody>
               {bills.map(b => (
                 <tr key={b.id}>
-                  <td><b>{b.id}</b></td>
+                  <td><b className="mono">{b.id}</b></td>
                   <td>{b.title}</td>
-                  <td><b>₹{b.amount}</b></td>
-                  <td><span className="badge">{b.status}</span></td>
-                  <td>{b.status === 'PAID' ? `Receipt #${b.receipt_no}` : <button className="btn" onClick={() => payBill(b.id)}>Pay Online</button>}</td>
+                  <td className="mono"><b>₹{b.amount}</b></td>
+                  <td><span className={`badge ${b.status === 'PAID' ? 'badge-success' : 'badge-danger'}`}>{b.status}</span></td>
+                  <td>{b.status === 'PAID' ? `Receipt #${b.receipt_no}` : <button className="btn-gold" onClick={() => payBill(b.id)}>Pay Online</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -984,7 +1050,7 @@
             <h3>My Applied Passes</h3>
             <ul>
               {leaves.map(l => (
-                <li key={l.id} style={{ marginBottom: '8px' }}><b>{l.reason}</b> to {l.destination} - Status: <span className="badge">{l.status}</span></li>
+                <li key={l.id} style={{ marginBottom: '8px' }}><b>{l.reason}</b> to {l.destination} - Status: <span className={`badge ${l.status === 'APPROVED' ? 'badge-success' : 'badge-gold'}`}>{l.status}</span></li>
               ))}
             </ul>
           </div>
@@ -1003,7 +1069,7 @@
             <thead><tr><th>Date</th><th>Event</th><th>Category</th></tr></thead>
             <tbody>
               {holidays.map((h, i) => (
-                <tr key={i}><td><b>{h.date}</b></td><td>{h.event}</td><td><span className="badge">{h.type}</span></td></tr>
+                <tr key={i}><td><b>{h.date}</b></td><td>{h.event}</td><td><span className="badge badge-gold">{h.type}</span></td></tr>
               ))}
             </tbody>
           </table>
@@ -1058,7 +1124,7 @@
             <h3>My Complaints</h3>
             <ul>
               {complaints.map(c => (
-                <li key={c.id} style={{ marginBottom: '8px' }}><b>[{c.category}] {c.title}</b> - <span className="badge">{c.status}</span></li>
+                <li key={c.id} style={{ marginBottom: '8px' }}><b>[{c.category}] {c.title}</b> - <span className={`badge ${c.status === 'resolved' ? 'badge-success' : 'badge-gold'}`}>{c.status}</span></li>
               ))}
             </ul>
           </div>
@@ -1083,7 +1149,7 @@
                   <td><b>{m.movement_type}</b></td>
                   <td>{m.gate_location}</td>
                   <td>{m.scanned_by_guard}</td>
-                  <td><span className="badge">{m.is_late ? `LATE (${m.late_minutes}m past 8:30 PM)` : 'ON TIME'}</span></td>
+                  <td><span className={`badge ${m.is_late ? 'badge-danger' : 'badge-success'}`}>{m.is_late ? `LATE (${m.late_minutes}m past 8:30 PM)` : 'ON TIME'}</span></td>
                 </tr>
               ))}
             </tbody>
