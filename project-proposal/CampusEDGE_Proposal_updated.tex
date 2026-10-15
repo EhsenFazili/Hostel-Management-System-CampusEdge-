@@ -1,0 +1,472 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=1in,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{202B3C}
+\definecolor{muted}{HTML}{667085}
+\definecolor{rulecolor}{HTML}{D9DEE7}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.7em,itemsep=3pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=3pt,topsep=4pt}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{ink}}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{20pt}{8pt}
+\titlespacing*{\subsection}{0pt}{13pt}{5pt}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}CampusEDGE}
+\fancyhead[R]{\small\color{muted}Updated Project Proposal}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecolor}\leaders\hrule height \headrulewidth\hfill}}
+\fancyfoot[L]{\small\color{muted}Software Engineering}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\footrulewidth}{0pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\hypersetup{pdftitle={CampusEDGE - Updated Project Proposal},pdfauthor={Ehsen, Anhad, Naman, Bhavya}}
+\setcounter{tocdepth}{2}
+
+\tikzset{
+    nodebox/.style={rectangle,rounded corners=3pt,draw=ink!75,fill=blue!7,
+        minimum width=2.6cm,minimum height=0.9cm,align=center,font=\small},
+    frontendbox/.style={nodebox,fill=blue!10},
+    backendbox/.style={nodebox,fill=green!10},
+    databebox/.style={nodebox,fill=orange!12},
+    plannedbox/.style={nodebox,fill=gray!10,dashed},
+    flow/.style={-{Stealth[length=2.2mm]},thick,draw=ink!80},
+    note/.style={font=\scriptsize,text=muted,align=center}
+}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.2cm}
+{\large\color{muted}SOFTWARE ENGINEERING\par}
+\vspace{0.25cm}
+{\Large\bfseries PROJECT PROPOSAL\par}
+\vspace{1.6cm}
+{\Huge\bfseries\color{ink} CampusEDGE\par}
+\vspace{0.5cm}
+{\Large Integrated Hostel Management, Room Allotment,\par}
+\vspace{0.12cm}
+{\Large Digital Gate Pass and Mess Services\par}
+\vspace{1.1cm}
+{\color{rulecolor}\rule{0.68\textwidth}{0.8pt}\par}
+\vspace{1cm}
+{\large Submitted by\par}
+\vspace{0.2cm}
+{Ehsen \quad Anhad \quad Naman \quad Bhavya\par}
+\vspace{1.1cm}
+{Computer Science and Engineering Department\par}
+\vfill
+{\large UPDATED PROPOSAL\par}
+\vspace{0.15cm}
+{\color{muted}Consolidated through 14 October 2026\par}
+\vspace{0.65cm}
+\end{titlepage}
+\pagenumbering{roman}
+
+\clearpage
+\pagestyle{empty}
+\tableofcontents
+\clearpage
+\pagestyle{fancy}
+\pagenumbering{arabic}
+\section*{Document Status and Scope}
+\addcontentsline{toc}{section}{Document Status and Scope}
+This proposal consolidates the original proposal, Sprint 4–6 plans, development error journals and the 14 October 2026 handover. It explicitly separates the working in-memory demonstration under code/ from the separate database-oriented backend and allocation work. Features are not described as production-ready unless the source material supports that claim.
+
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+CampusEDGE is a web-based hostel management platform intended to bring student room allocation, gate movement, mess access and everyday hostel services into a unified application. The system includes role-specific interfaces for students and hostel administrators, group-based hostel and room preferences, CGPA-oriented allotment, gate-pass request and review workflows, signed QR-code experiences, mess-wallet transactions, meal-window validation, a weekly menu, notices, complaints, fee-related records and room reviews.
+
+
+This proposal consolidates the original project proposal, Sprint 4–6 planning documents, development error journals, and the 14 October 2026 sprint handover. It distinguishes between features demonstrated in the in-memory application, database-backed modules and allocation services described in the newer implementation, and work still planned or requiring integration. The current gate-pass and mess workflows are functional demonstrations, but their in-memory data is lost on restart. Database persistence, security hardening and automated end-to-end verification remain major project priorities.
+
+
+\section*{1. Introduction}
+\addcontentsline{toc}{section}{1. Introduction}
+
+\subsection*{1.1 Background}
+\addcontentsline{toc}{subsection}{1.1 Background}
+
+Hostel operations involve student accommodation, room allotment, movement approvals, mess access, fee information and communication between students and hostel staff. When these activities rely on separate manual records or disconnected tools, it becomes harder to track requests, apply allocation rules consistently and provide students with timely updates. CampusEDGE aims to centralize these workflows through a role-aware web application.
+
+
+\subsection*{1.2 Problem Statement}
+\addcontentsline{toc}{subsection}{1.2 Problem Statement}
+
+The project addresses fragmented hostel workflows and the risks of manual processing. Room allocation must respect group size, room capacity, hostel eligibility and merit ordering. Gate-pass requests require clear approval states and review history. Mess entry requires meal-window validation, wallet deductions and duplicate-entry prevention. Sensitive operations must be protected from unauthorized users, while data should persist reliably across restarts.
+
+
+\subsection*{1.3 Objectives}
+\addcontentsline{toc}{subsection}{1.3 Objectives}
+
+\begin{itemize}
+\item Provide a responsive web portal for students and hostel staff.
+\item Support student groups, ranked hostel/room preferences and CGPA-based room-allotment workflows.
+\item Apply room-capacity and hostel-gender constraints, and protect allocation against concurrent runs and accidental re-allotment.
+\item Provide gate-pass requests, caretaker/warden approval or rejection with optional reasons, and status updates.
+\item Generate scannable QR codes and verify signed pass or mess-entry information server-side.
+\item Support mess menus, meal-window pricing, wallet balances, transaction history and one-entry-per-meal-per-day rules.
+\item Integrate a persistent relational database, secure authentication and role-based access control.
+\item Use automated tests and end-to-end checks to verify critical business rules before deployment.
+\end{itemize}
+\section*{2. Scope and Functional Modules}
+\addcontentsline{toc}{section}{2. Scope and Functional Modules}
+
+\subsection*{2.1 Student Portal and Directory}
+\addcontentsline{toc}{subsection}{2.1 Student Portal and Directory}
+
+The student portal brings together relevant hostel services, including gate-pass requests and history, mess wallet and menu, notices, complaints, fee-related information and room reviews. The Student Directory provides search and filtering by hostel block for authorized staff. Students should only see records they are authorized to access.
+
+
+\subsection*{2.2 Authentication and Roles}
+\addcontentsline{toc}{subsection}{2.2 Authentication and Roles}
+
+The project contains student and administrative workflows, with caretaker/warden, super-admin and security-guard roles represented across the broader design. The handover documents a basic demo login, including hardcoded credentials and a shared-password behavior inherited from earlier code. These are development-only weaknesses, not acceptable production behavior. The target design requires password hashing, server-verified identity, server-controlled signup roles and explicit authorization checks on protected endpoints.
+
+
+\subsection*{2.3 Group Formation and Room Allotment}
+\addcontentsline{toc}{subsection}{2.3 Group Formation and Room Allotment}
+
+Students form groups of up to four and rank hostel and room-type preferences. The newer allotment service is designed to rank groups by average CGPA, then creation time and ID, and to match room capacity to the actual group size. It also checks hostel-gender eligibility and uses transaction and locking mechanisms to protect concurrent allocation runs. The project documentation describes these protections, but the integrated production path and database-backed test results must be verified before claiming deployment readiness.
+
+
+\subsection*{2.4 Allotment Results and Privacy}
+\addcontentsline{toc}{subsection}{2.4 Allotment Results and Privacy}
+
+Student-facing allotment results are intended to remain hidden until an administrator publishes them. Full rosters, merit rankings and frozen-group reasons must not be exposed to unauthorized users. The development error journals document fixes intended to enforce publication-state checks in the service layer. These protections should be tested against the active backend and database.
+
+
+\subsection*{2.5 Gate-Pass Requests and Reviews}
+\addcontentsline{toc}{subsection}{2.5 Gate-Pass Requests and Reviews}
+
+Students can submit gate-pass requests with destination, reason, leaving time and expected return time. The newer handover describes pending, approved and rejected states, request history, review timestamps and optional rejection reasons. Caretakers or wardens can review pending requests, and a previously reviewed pass cannot be reviewed again. Status polling is configured at five-second intervals. A remaining integration task is to connect an approved gate pass to the existing exit-QR flow and to record late returns against movement logs.
+
+
+\subsection*{2.6 QR-Code Generation and Verification}
+\addcontentsline{toc}{subsection}{2.6 QR-Code Generation and Verification}
+
+The project includes a real scannable QR-code implementation using \texttt{qrcode.react}, replacing a prior visual placeholder. The student gate-pass QR workflow and mess-entry QR workflow are separate. The handover describes the mess QR as a static HMAC-SHA256-signed QR for a mess identifier, with a URL based on the frontend origin. The earlier session log describes dynamic public-origin handling for gate-pass verification. Static mess QR codes can be photographed and replayed, so the design should not describe them as rotating or replay-proof. Server-side signature checks, expiry handling where applicable and a reachable public URL are required.
+
+
+\subsection*{2.7 Mess Wallet and Turnstile Entry}
+\addcontentsline{toc}{subsection}{2.7 Mess Wallet and Turnstile Entry}
+
+The mess workflow checks whether a student is authenticated, whether the QR signature and mess identifier are valid, whether the current time falls within a meal window, whether the student has already taken that meal that day, whether the wallet is active and whether the balance is sufficient. A successful entry deducts points and records a transaction. The handover documents breakfast at ₹30, regular lunch and dinner at ₹50, and special lunch/dinner at ₹75. It also documents one entry per student per meal per day in the in-memory implementation.
+
+
+\subsection*{2.8 Weekly Menu and Admin QR Poster}
+\addcontentsline{toc}{subsection}{2.8 Weekly Menu and Admin QR Poster}
+
+The student mess tab displays the weekly menu, meal windows, special-meal flags, wallet balance and recent transactions. The menu is hardcoded for the 1–15 October 2026 cycle described in the handover and must be updated manually until a menu editor is built. Administrators can display and print a mess QR poster. The documented menu flags include Tuesday lunch and Friday dinner as special meals; the handover also identifies Thursday dinner as an item requiring confirmation with the mess.
+
+
+\subsection*{2.9 Supporting Hostel Services}
+\addcontentsline{toc}{subsection}{2.9 Supporting Hostel Services}
+
+The broader project scope includes notices, complaints, holidays, visitor passes, fee approvals, room reviews and security movement logs. Some are present in the existing demonstration or broader sprint plans; the availability and integration status of each module should be verified against the chosen running backend. Visitor-pass, holiday and rotating mess QR enhancements remain roadmap items where not demonstrated as complete.
+
+
+\section*{3. System Architecture and Technology}
+\addcontentsline{toc}{section}{3. System Architecture and Technology}
+
+\subsection*{3.1 Current Demonstration Architecture}
+\addcontentsline{toc}{subsection}{3.1 Current Demonstration Architecture}
+
+The 14 October 2026 handover identifies \texttt{code/backend/server.js} and \texttt{code/frontend/src/App.jsx} as the working folder for the newer gate-pass and mess sprint, and explicitly warns that the root \texttt{backend/} and \texttt{frontend/} folders are older skeletons. The current demonstration backend uses Node.js and Express 5 with an in-memory JavaScript data store. The frontend uses React, Vite and \texttt{qrcode.react}. In-memory records are lost whenever the server restarts.
+
+
+\subsection*{3.2 Database Architecture and Integration Status}
+\addcontentsline{toc}{subsection}{3.2 Database Architecture and Integration Status}
+
+A MySQL schema and \texttt{db.js} are present in the \texttt{code/backend/} implementation, but the handover states that \texttt{mysql2} is installed and not yet used by the running server. The schema contains tables for gate passes, messes, menu data and mess meal transactions, but the handover notes that wallet and recharge tables still need to be added. A separate PostgreSQL-oriented backend and allocation service are also documented in the root project materials. These are separate implementation paths and must not be described as one already integrated backend. The team should select and document a single source of truth, reconcile the schemas and connect the active application to persistent storage.
+
+
+
+\subsection*{3.3 Architecture Diagram}
+\addcontentsline{toc}{subsection}{3.3 Architecture Diagram}
+
+The diagram distinguishes the running demonstration from database integration and separate allocation work that still require verification.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.75cm and 0.8cm]
+\node[frontendbox] (actors) {Student, Warden\\and Guard};
+\node[frontendbox, right=of actors] (ui) {React + Vite\\\texttt{code/frontend}};
+\node[backendbox, right=of ui] (api) {Express 5 API\\\texttt{code/backend/server.js}};
+\node[databebox, right=of api] (memory) {In-memory JavaScript\\data store};
+\node[plannedbox, below=1.2cm of api] (mysql) {MySQL schema exists\\but is not wired to runtime};
+\node[plannedbox, below=1.2cm of memory] (pg) {Separate PostgreSQL\\allocation work};
+\draw[flow] (actors) -- (ui);
+\draw[flow] (ui) -- node[above,note]{REST / HTTP} (api);
+\draw[flow] (api) -- (memory);
+\draw[flow,dashed] (api) -- (mysql);
+\draw[flow,dashed] (mysql) -- (pg);
+\node[note,below=0.2cm of pg] {Integration and persistence remain outstanding};
+\end{tikzpicture}%
+}
+\caption{CampusEDGE current demonstration architecture and integration boundary.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection*{3.4 Gate-Pass Request and Verification Flow}
+\addcontentsline{toc}{subsection}{3.4 Gate-Pass Request and Verification Flow}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.75cm]
+\node[nodebox] (request) {Student requests\\gate pass};
+\node[nodebox, right=of request] (review) {Warden reviews\\request};
+\node[diamond, draw=ink!75, fill=orange!12, aspect=2, align=center, inner sep=2pt, right=of review] (approved) {Approved?};
+\node[nodebox, right=of approved] (qr) {Pass / QR flow\\integration pending};
+\node[nodebox, below=1.15cm of approved] (reject) {Show rejection\\and reason};
+\node[nodebox, right=of qr] (scan) {Guard scans\\and verifies};
+\draw[flow] (request) -- (review);
+\draw[flow] (review) -- (approved);
+\draw[flow] (approved) -- node[above,note]{Yes} (qr);
+\draw[flow] (approved) -- node[right,note]{No} (reject);
+\draw[flow,dashed] (qr) -- (scan);
+\end{tikzpicture}%
+}
+\caption{Gate-pass workflow based on the handover; connecting approved passes to the exit-QR flow remains pending.}
+\label{fig:gatepass}
+\end{figure}
+
+\subsection*{3.5 Mess QR and Meal-Entry Flow}
+\addcontentsline{toc}{subsection}{3.5 Mess QR and Meal-Entry Flow}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.65cm and 0.75cm]
+\node[nodebox] (show) {Student opens\\mess QR};
+\node[nodebox, right=of show] (scan) {Staff / turnstile\\scans QR};
+\node[backendbox, right=of scan] (check) {Check meal window\\and duplicate entry};
+\node[diamond, draw=ink!75, fill=orange!12, aspect=2, align=center, inner sep=2pt, right=of check] (valid) {Valid?};
+\node[backendbox, below=1.1cm of valid] (reject) {Reject entry};
+\node[backendbox, right=of valid] (deduct) {Record meal\\and wallet deduction};
+\draw[flow] (show) -- (scan);
+\draw[flow] (scan) -- (check);
+\draw[flow] (check) -- (valid);
+\draw[flow] (valid) -- node[above,note]{Yes} (deduct);
+\draw[flow] (valid) -- node[right,note]{No} (reject);
+\end{tikzpicture}%
+}
+\caption{Demonstrated mess-entry logic; records currently use in-memory storage.}
+\label{fig:messflow}
+\end{figure}
+
+\subsection*{3.6 Technology Stack}
+\addcontentsline{toc}{subsection}{3.6 Technology Stack}
+
+\begin{itemize}
+\item Frontend: React, Vite and React Router; \texttt{qrcode.react} for SVG QR rendering.
+\item Demonstration backend: Node.js and Express 5.
+\item Demonstration storage: in-memory JavaScript objects.
+\item Database target in the handover implementation: MySQL, with \texttt{mysql2} installed but not wired into the running server.
+\item Separate database-backed work in the broader repository: PostgreSQL schema, modular Express routes and service-layer allocation logic; integration with the handover implementation is not established.
+\item Security primitives: HMAC-SHA256-signed QR payloads and custom HMAC-based authentication tokens in the demo; bcrypt/JWT-based hardening is planned in the broader implementation.
+\item Testing: manual workflow checklist documented in the handover; automated API tests remain a stated quality task.
+\end{itemize}
+\subsection*{3.4 Data Model}
+\addcontentsline{toc}{subsection}{3.4 Data Model}
+
+The in-memory handover data includes users, gate passes, messes, a weekly menu and mess transactions. The MySQL schema adds GatePasses, Messes, MessMenu and MessMealTransactions, including a unique key on student, meal date and meal. The handover identifies two migration gaps: \texttt{GatePasses.reviewed\_by} stores a warden name in memory but is an integer user foreign key in the schema, and wallet/recharge tables are missing. The broader project schema includes users, students, hostels, rooms, room types, groups, invites, preferences, allotments, passes, movement logs, complaints, notices and fee records.
+
+
+\subsection*{3.5 Allocation Reliability}
+\addcontentsline{toc}{subsection}{3.5 Allocation Reliability}
+
+The separate PostgreSQL-oriented allocation service uses a semester-scoped advisory lock, a SERIALIZABLE transaction and row locks when selecting rooms. It is designed to avoid double allocation and to preserve already-allotted groups on reruns. Before deployment, the team must verify that this service is the one invoked by the selected application entry point and that its database constraints and automated tests are active.
+
+
+\section*{4. Implementation Progress}
+\addcontentsline{toc}{section}{4. Implementation Progress}
+
+\subsection*{4.1 UI and Student Directory — Sprint 4}
+\addcontentsline{toc}{subsection}{4.1 UI and Student Directory — Sprint 4}
+
+The Sprint 4 plan marks the Student Directory, hostel/room imagery, Admin Dashboard visual design, Student Portal responsiveness and UI consistency work as done. Database migration planning and scoping of remaining modules were in progress at that point.
+
+
+\subsection*{4.2 Hostel and Mess Workflows — Sprint 5 and 14 October Handover}
+\addcontentsline{toc}{subsection}{4.2 Hostel and Mess Workflows — Sprint 5 and 14 October Handover}
+
+The sprint documents describe gate-pass request history, approval/rejection with reasons, five-second status polling, QR-based mess entry, meal-window deductions, duplicate-entry checks, weekly menu display, wallet transactions and printable admin QR posters. The handover explicitly labels storage as in-memory and the admin login as basic/demo. It also states that the approved gate-pass flow is not yet connected to the existing exit-QR flow and that the project has no automated tests for the handover implementation.
+
+
+\subsection*{4.3 Allotment, Privacy and Invitation Fixes}
+\addcontentsline{toc}{subsection}{4.3 Allotment, Privacy and Invitation Fixes}
+
+The supplied development error journals document changes intended to prevent wrong-capacity room placement, cross-gender hostel allocation, pre-publication result leakage, invitation-token reuse and concurrent allotment collisions. The described fixes are important design and implementation work, but the proposal does not assume that all these services are integrated with the newer \texttt{code/} demo.
+
+
+\subsection*{4.4 Planned Integration and Hardening}
+\addcontentsline{toc}{subsection}{4.4 Planned Integration and Hardening}
+
+The broader Sprint 6 plan includes database-pool restoration, schema migration and seeding, integration of modular routes, restoration of automated tests, bcrypt password hashing, removal of shared passwords, role guards, authenticated mess entry, improved QR/pass eligibility checks and environment-based API configuration. The handover's Sprint A–D recommendations additionally call for MySQL integration, wallet/recharge tables, menu editing, rotating QR codes, API tests and separation of the monolithic server and frontend. These items remain planned until verified in the chosen codebase.
+
+
+\section*{5. Security, Privacy and Reliability}
+\addcontentsline{toc}{section}{5. Security, Privacy and Reliability}
+
+\subsection*{5.1 Current Security Limitations}
+\addcontentsline{toc}{subsection}{5.1 Current Security Limitations}
+
+\begin{itemize}
+\item The handover documents plaintext demo passwords, a shared \texttt{student123} password behavior, a hardcoded demo admin account and a fallback to the first user for some malformed authentication tokens.
+\item JWT and QR secrets can fall back to hardcoded defaults when environment configuration is missing.
+\item The static mess QR prevents forging an arbitrary mess identifier but does not prevent a photo of the QR being used elsewhere.
+\item The existing student dashboard's recent transaction data is documented as not being filtered to the current student.
+\item The demo's in-memory storage is not durable and is not appropriate as the authoritative store for deployed hostel operations.
+\end{itemize}
+\subsection*{5.2 Required Controls Before Deployment}
+\addcontentsline{toc}{subsection}{5.2 Required Controls Before Deployment}
+
+\begin{itemize}
+\item Hash passwords with bcrypt and remove shared/master passwords and hardcoded accounts.
+\item Remove all authentication fallbacks; reject malformed or invalid tokens and derive the acting student from the authenticated identity.
+\item Require explicit role authorization on every protected route and restrict student data to its owner.
+\item Load secrets from environment configuration and fail safely if production secrets are missing.
+\item Use persistent database storage and database constraints for critical invariants such as one mess entry per student, meal date and meal.
+\item Use short-lived, server-verified signed QR passes where required, generate URLs from the correct public origin, and evaluate rotating or time-bound mess QR codes to reduce replay risk.
+\item Keep unpublished allotment results and staff-only rosters/rankings inaccessible to students.
+\end{itemize}
+\subsection*{5.3 Testing Strategy}
+\addcontentsline{toc}{subsection}{5.3 Testing Strategy}
+
+The handover supplies a manual checklist for gate-pass validation, status updates, duplicate reviews, admin access, QR printing, meal-window entry, duplicate meal rejection, invalid signatures and wallet updates. These tests should be automated with API-level tests and run against the selected database-backed application. Additional tests should cover room capacity, hostel gender, invitations, publication privacy, concurrent allotment, data ownership and persistence across restarts.
+
+
+\section*{6. Acceptance Criteria}
+\addcontentsline{toc}{section}{6. Acceptance Criteria}
+
+Students can submit valid gate-pass requests and receive clear validation errors for invalid time ranges.
+
+
+Authorized staff can approve or reject pending requests with an optional reason; reviewed requests cannot be reviewed again.
+
+
+Student status and history update correctly without manual refresh, and polling timers are cleaned up appropriately.
+
+
+Scannable QR codes open a reachable verification URL on a second device; invalid signatures are rejected.
+
+
+Mess entry is allowed only for authenticated students during the correct IST meal window, with sufficient wallet balance.
+
+
+Duplicate entries for the same student, meal date and meal are rejected, and the corresponding wallet transaction is recorded once.
+
+
+Student-specific wallet and transaction data cannot expose another student's records.
+
+
+Room allotment respects group capacity, hostel eligibility and merit ordering; concurrent runs do not double-allocate rooms.
+
+
+Students cannot access unpublished allotment results or staff-only rankings.
+
+
+Database integration, migrations, automated tests and persistence across server restarts are verified before the system is declared deployment-ready.
+
+
+\section*{7. Risks and Mitigation}
+\addcontentsline{toc}{section}{7. Risks and Mitigation}
+
+\subsection*{Data loss}
+\addcontentsline{toc}{subsection}{Data loss}
+
+In-memory state resets on restart. Integrate the chosen relational database and test restart persistence before relying on the system.
+
+
+\subsection*{Split implementation paths}
+\addcontentsline{toc}{subsection}{Split implementation paths}
+
+The root backend/frontend and the \texttt{code/} implementation are not the same running application. Select one source of truth and document which modules have been migrated.
+
+
+\subsection*{Authentication weaknesses}
+\addcontentsline{toc}{subsection}{Authentication weaknesses}
+
+Shared passwords, plaintext credentials and token fallbacks undermine access control. Remove demo shortcuts and test authorization at the API boundary.
+
+
+\subsection*{QR replay and reachability}
+\addcontentsline{toc}{subsection}{QR replay and reachability}
+
+Static QR codes can be photographed and reused, while localhost URLs fail on other devices. Use a reachable public origin and consider rotating or time-bound QR codes.
+
+
+\subsection*{Database schema mismatch}
+\addcontentsline{toc}{subsection}{Database schema mismatch}
+
+Wallet tables are missing and reviewer identity is represented differently in memory and SQL. Reconcile schema and data contracts before migration.
+
+
+\subsection*{Menu staleness}
+\addcontentsline{toc}{subsection}{Menu staleness}
+
+The menu is hardcoded for a 15-day cycle. Build an admin editor or document and test a controlled menu-update process.
+
+
+\subsection*{Unverified automation}
+\addcontentsline{toc}{subsection}{Unverified automation}
+
+Manual checks alone cannot protect against regressions in concurrency, privacy and wallet accounting. Automate critical API and database tests.
+
+
+\section*{8. Future Work and Roadmap}
+\addcontentsline{toc}{section}{8. Future Work and Roadmap}
+
+\subsection*{Phase 1 — Persistence and security}
+\addcontentsline{toc}{subsection}{Phase 1 — Persistence and security}
+
+Connect the active backend to the selected relational database, add wallet/recharge schema, reconcile identity fields, hash passwords, remove unsafe fallbacks and standardize environment-based configuration.
+
+
+\subsection*{Phase 2 — Complete gate-pass lifecycle}
+\addcontentsline{toc}{subsection}{Phase 2 — Complete gate-pass lifecycle}
+
+Connect approved gate passes to exit-QR issuance, validate the pass time window and record late returns in movement logs. Add pending-request cancellation and student notifications if required.
+
+
+\subsection*{Phase 3 — Mess improvements}
+\addcontentsline{toc}{subsection}{Phase 3 — Mess improvements}
+
+Build a menu editor for the changing 15-day menu, introduce rotating or time-based mess QR codes, add mess reports and revenue/meal counts, and consider an in-app scanner.
+
+
+\subsection*{Phase 4 — Quality and deployment}
+\addcontentsline{toc}{subsection}{Phase 4 — Quality and deployment}
+
+Split monolithic files into routes, controllers and page components; automate API tests; pause polling for hidden tabs; configure backups and deployment; and validate core workflows from a clean environment.
+
+
+\subsection*{Phase 5 — Complete broader hostel roadmap}
+\addcontentsline{toc}{subsection}{Phase 5 — Complete broader hostel roadmap}
+
+Verify and integrate visitor passes, holidays, complaints, notices, fee approvals, room reviews and the PostgreSQL-based allotment module into the selected application, marking each item complete only after end-to-end testing.
+
+
+\section*{9. Conclusion}
+\addcontentsline{toc}{section}{9. Conclusion}
+
+CampusEDGE demonstrates a broad hostel-services workflow spanning room allocation, gate-pass management, QR-based entry, mess-wallet deductions and student-facing information. The sprint handover provides useful detail about what currently runs and where the limitations are. The most important next step is to consolidate the separate implementation paths, connect persistent storage, remove demo authentication shortcuts and automate tests for security, allocation correctness and financial-style wallet transactions. Until those steps are verified, the project should be presented as a feature-rich working prototype with a defined integration and hardening roadmap, rather than as a fully production-ready hostel management system.
+
+
+\end{document}
