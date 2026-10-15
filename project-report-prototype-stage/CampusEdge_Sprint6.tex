@@ -1,0 +1,161 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, shapes.symbols, arrows.meta, positioning, calc}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 6 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+
+\tikzset{
+  box/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  okbox/.style={rectangle, rounded corners, draw, fill=green!12, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  badbox/.style={rectangle, rounded corners, draw=red!70, dashed, thick, fill=red!8, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  dbbox/.style={cylinder, shape border rotate=90, aspect=0.25, draw, fill=orange!15, minimum height=1.4cm, minimum width=2.6cm, align=center, font=\small},
+  note/.style={rectangle, draw=red!70, fill=white, text width=9cm, align=center, font=\small\itshape, inner sep=4pt},
+  flow/.style={thick, -{Stealth[length=2.2mm]}},
+  badflow/.style={thick, dashed, red!70, -{Stealth[length=2.2mm]}},
+  stp/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  fixstep/.style={rectangle, rounded corners, draw, fill=orange!18, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  ent/.style={rectangle split, rectangle split parts=2, draw, rectangle split part fill={blue!20,white}, text width=3.5cm, align=left, font=\scriptsize},
+  entnew/.style={rectangle split, rectangle split parts=2, draw=orange!80!black, thick, rectangle split part fill={orange!25,white}, text width=3.5cm, align=left, font=\scriptsize},
+  rel/.style={thick, -{Stealth[length=2mm]}},
+  chev/.style={rectangle, rounded corners, draw, minimum width=3.2cm, minimum height=1cm, align=center, font=\small\bfseries}
+}
+
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 6 Plan: Database Integration \& Security Hardening}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{}
+\begin{document}
+\maketitle
+
+\section*{Sprint 6 Overview}
+\textbf{Sprint 6 (Weeks 10--11)} --- Agile Methodology
+
+\section{Sprint 6 Objective}
+Make the system real and safe. Reconnect the PostgreSQL layer, migrate the running features (passes, QR, mess, complaints, notices, fees, reviews) onto it, switch allotment to the capacity-aware, transaction-safe service, and fix the authentication and access-control gaps so the application can be deployed.
+
+\section{Sprint 6 Backlog}
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-147 & Restore \texttt{pool}, \texttt{query}, \texttt{withTransaction}, \texttt{closePool} exports in \texttt{db.js} (memory fallback for dev only). & Planned \\
+CE-148 & Run migrate and seed against PostgreSQL; fix seed script. & Planned \\
+CE-149 & Bring all 5 test files to green (\texttt{npm test}). & Planned \\
+CE-150 & Replace monolithic \texttt{server.js} with \texttt{app.js} routers; port passes, QR, mess, complaints, notices, fees, reviews. & Planned \\
+CE-151 & Add \texttt{mess\_entries} table (unique per student, meal date, meal) and menu/window tables. & Planned \\
+CE-152 & Compute meal windows in IST; remove demo fallback; price special meals from the menu flag. & Planned \\
+CE-153 & Switch allotment to the capacity-aware service (gender, tie-break, advisory lock, serializable). & Planned \\
+CE-154 & Auth hardening: bcrypt, remove shared passwords, lock signup role to student. & Planned \\
+CE-155 & Role guards on admin, caretaker, guard routes; authenticate mess entry; remove first-student fallbacks. & Planned \\
+CE-156 & Gate pass to QR link: issue EXIT QR only for an approved pass in its time window; flag late return. & Planned \\
+CE-157 & Frontend: env-based API base, pause polling on hidden tab, consistent error handling. & Planned \\
+CE-158 & Update README and runbook for PostgreSQL setup; add demo-data reset script. & Planned \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Sprint 6 Technical Deliverables \& Architecture}
+
+\subsection{Target Architecture}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[box] (spa) at (0,0) {React + Vite SPA};
+\node[box] (proxy) at (4.2,0) {Vite proxy\\\texttt{/api}};
+\node[okbox] (api) at (8.4,0) {\texttt{app.js} routers + auth/role middleware};
+\node[okbox] (pool) at (12.6,0) {\texttt{db.js} pool, \texttt{query}, \texttt{withTransaction}};
+\node[okbox] (svc) at (8.4,-3) {Services: allotment, results, mess, passes};
+\node[dbbox] (pg) at (12.6,-3) {PostgreSQL\\+ new mess tables};
+\draw[flow] (spa) -- (proxy);
+\draw[flow] (proxy) -- (api);
+\draw[flow] (api) -- (pool);
+\draw[flow] (api) -- (svc);
+\draw[flow] (svc) -- (pg);
+\draw[flow] (pool) -- (pg);
+\end{tikzpicture}%
+}
+\caption{Target architecture after Sprint 6}
+\end{figure}
+
+\subsection{Database Design}
+The existing schema is extended with a \texttt{mess\_entries} table whose unique key on (student, meal date, meal) enforces one entry per meal at the database level, plus menu and meal-window tables so that prices and special-meal flags are data rather than code.
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}
+\node[ent] (hostels) at (0,0) {\textbf{hostels}\nodepart{two}id PK, name, gender};
+\node[ent] (rooms) at (5.2,0) {\textbf{rooms}\nodepart{two}id PK, hostel\_id FK,\\room\_type\_id FK, status};
+\node[ent] (rtypes) at (10.4,0) {\textbf{room\_types}\nodepart{two}id PK, capacity, has\_ac};
+\node[ent] (users) at (0,-3.4) {\textbf{users}\nodepart{two}id PK, email, role,\\password\_hash};
+\node[ent] (students) at (5.2,-3.4) {\textbf{students}\nodepart{two}id PK, user\_id FK, cgpa,\\gender, room\_id FK};
+\node[ent] (groups) at (10.4,-3.4) {\textbf{groups}\nodepart{two}id PK, group\_lead\_id FK,\\avg\_cgpa, status};
+\node[ent] (passes) at (0,-6.8) {\textbf{passes}\nodepart{two}id PK, student\_id FK, type,\\status, approved\_by FK};
+\node[ent] (wallet) at (5.2,-6.8) {\textbf{mess\_wallets}\nodepart{two}student\_id PK/FK,\\current\_points};
+\node[ent] (allot) at (10.4,-6.8) {\textbf{allotments}\nodepart{two}group\_id FK, room\_id FK,\\semester, matched\_rank};
+\node[entnew] (entries) at (5.2,-10.2) {\textbf{mess\_entries (new)}\nodepart{two}student\_id FK, meal, meal\_date,\\points, UNIQUE(student, date, meal)};
+\draw[rel] (rooms) -- (hostels);
+\draw[rel] (rooms) -- (rtypes);
+\draw[rel] (students) -- (users);
+\draw[rel] (students) -- (rooms);
+\draw[rel] (groups) -- (students);
+\draw[rel] (allot) -- (groups);
+\draw[rel] (passes) -- (users);
+\draw[rel] (wallet) -- (students);
+\draw[rel] (entries) -- (wallet);
+\end{tikzpicture}%
+}
+\caption{Entity-relationship overview (orange = new table in Sprint 6)}
+\end{figure}
+
+\subsection{Security Hardening}
+Passwords move to bcrypt hashes with no shared master passwords. Signup is restricted to the student role. Admin, caretaker and guard routes require the matching role, mess entry requires a logged-in student, and the first-student fallback is removed so an unauthenticated call can no longer act on another person's data.
+
+\section{Sprint 6 Risk Management}
+\subsection{Migration Regression}
+Moving 40 endpoints off the in-memory store can break behaviour the demo depends on.
+\noindent\textit{Mitigation:} Restore and run the existing test suite first (CE-147 to CE-149) so each ported route is verified against tests, and keep the memory fallback for local demos.
+
+\subsection{Concurrent Allotment}
+Two admins running allotment at once could double-place a room.
+\noindent\textit{Mitigation:} Use the existing service, which takes a semester-scoped advisory lock inside a serializable transaction, with a unique constraint on room and semester as the last line of defence.
+
+\subsection{Static Mess QR}
+A photographed QR could be replayed from outside the mess.
+\noindent\textit{Mitigation:} Authenticated entry plus the one-entry-per-meal rule limit the impact; a per-meal-window signed QR is optional stretch work.
+
+\section{Sprint 6 Retrospective Targets and Roadmap}
+Success means: all tests green on PostgreSQL, no shared passwords, every privileged route role-checked, and the demo running from a persistent database.
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[chev, fill=green!15] (s4) at (0,0) {Sprint 4};
+\node[chev, fill=green!15] (s5) at (3.8,0) {Sprint 5};
+\node[chev, fill=orange!20] (s6) at (7.6,0) {Sprint 6};
+\node[chev, fill=gray!15] (s7) at (11.4,0) {Sprint 7};
+\draw[flow] (s4) -- (s5);
+\draw[flow] (s5) -- (s6);
+\draw[flow] (s6) -- (s7);
+\node[font=\scriptsize, text width=3.4cm, align=center] at (0,-1.3) {UI finalization, student list, hostel images};
+\node[font=\scriptsize, text width=3.4cm, align=center] at (3.8,-1.3) {Gate pass, QR, mess, allotment flows (in-memory)};
+\node[font=\scriptsize, text width=3.4cm, align=center] at (7.6,-1.3) {PostgreSQL, security hardening, tests green};
+\node[font=\scriptsize, text width=3.4cm, align=center] at (11.4,-1.3) {Visitor pass, holidays, rotating mess QR, deployment};
+\end{tikzpicture}%
+}
+\caption{Delivery roadmap}
+\end{figure}
+
+
+
+\end{document}

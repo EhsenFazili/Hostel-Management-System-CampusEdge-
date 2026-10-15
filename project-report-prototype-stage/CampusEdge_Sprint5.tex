@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, shapes.symbols, arrows.meta, positioning, calc}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 5 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+
+\tikzset{
+  box/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  okbox/.style={rectangle, rounded corners, draw, fill=green!12, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  badbox/.style={rectangle, rounded corners, draw=red!70, dashed, thick, fill=red!8, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  dbbox/.style={cylinder, shape border rotate=90, aspect=0.25, draw, fill=orange!15, minimum height=1.4cm, minimum width=2.6cm, align=center, font=\small},
+  note/.style={rectangle, draw=red!70, fill=white, text width=9cm, align=center, font=\small\itshape, inner sep=4pt},
+  flow/.style={thick, -{Stealth[length=2.2mm]}},
+  badflow/.style={thick, dashed, red!70, -{Stealth[length=2.2mm]}},
+  stp/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  fixstep/.style={rectangle, rounded corners, draw, fill=orange!18, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  ent/.style={rectangle split, rectangle split parts=2, draw, rectangle split part fill={blue!20,white}, text width=3.5cm, align=left, font=\scriptsize},
+  entnew/.style={rectangle split, rectangle split parts=2, draw=orange!80!black, thick, rectangle split part fill={orange!25,white}, text width=3.5cm, align=left, font=\scriptsize},
+  rel/.style={thick, -{Stealth[length=2mm]}},
+  chev/.style={rectangle, rounded corners, draw, minimum width=3.2cm, minimum height=1cm, align=center, font=\small\bfseries}
+}
+
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 5 Plan: Feature Delivery on the Running Server}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{}
+\begin{document}
+\maketitle
+
+\section*{Sprint 5 Overview}
+\textbf{Sprint 5 (Weeks 8--9)} --- Agile Methodology
+
+\section{Sprint 5 Objective}
+Deliver the complete set of hostel-life workflows on top of the finalized UI: gate pass request and approval, scannable HMAC-signed QR passes with guard verification, the mess wallet and entry system with meal-based billing, the student group and ranked-preference allotment flow, and room reviews with photos. These run on the in-memory server so that the full product can be demonstrated end to end while the database layer is stabilized in Sprint 6.
+
+\section{Sprint 5 Backlog}
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-135 & Gate pass request (night permit, gate pass, holiday leave) with per-student history. & Done \\
+CE-136 & Caretaker approve/reject with optional rejection reason shown to the student. & Done \\
+CE-137 & Live status polling (5-second interval) on student, caretaker and admin views. & Done \\
+CE-138 & Scannable HMAC-SHA256 QR (30-minute validity) with public-origin-aware verify URL. & Done \\
+CE-139 & Security Guard portal: scan, entry/exit log, guard name/ID stamp, 8:30 PM late flag. & Done \\
+CE-140 & Mess wallet, recharge, 7-day menu with special-meal flags, transaction ledger. & Done \\
+CE-141 & Mess entry: turnstile QR, meal rate deduction (Rs 30/50/75), one entry per meal per day. & Done \\
+CE-142 & Admin dashboard: printable mess QR, hostel management, fee approval, allotment run. & Done \\
+CE-143 & Student groups (max 4), invites, ranked hostel/room preferences, average group CGPA. & Done \\
+CE-144 & CGPA-ranked allotment engine and results publish/unpublish. & Done \\
+CE-145 & Room reviews with photos and ratings; 200-student dataset import. & Done \\
+CE-146 & PostgreSQL schema (18 tables), zod/bcrypt/JWT route layer, 5 test files. & Blocked \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Sprint 5 Technical Deliverables \& Architecture}
+
+\subsection{Frontend Architecture}
+Five role-specific views (Student Helper, Student Allotment, Caretaker, Super Admin, Security Guard) share a typed API client that sends the JWT on every call and works through the Vite dev proxy, so QR links also work over a public tunnel. Gate pass, caretaker and admin screens poll every five seconds and clean up their timers on unmount. The Dynamic Pass modal renders a real scannable QR (\texttt{qrcode.react}); the admin dashboard renders a printable mess QR poster.
+
+\subsection{Backend Infrastructure}
+The running server is a single Express file exposing about 40 endpoints for authentication, student helper data, complaints, passes, QR generation and verification, mess wallet/entry, fee bills, room reviews, group and preference management, admin allotment, caretaker operations and guard scans. QR payloads are signed with HMAC-SHA256 over the token id, student, roll number, pass type and validity window, and verified server-side including expiry.
+
+\subsection{Database Design}
+A normalized PostgreSQL schema was written covering hostels, room types, rooms, users, students, groups, members, invites, preferences, allotments, notices, complaints, passes, mess wallets and transactions, fee bills, security movements and room swaps. It is complete but is not yet connected to the running server.
+
+\subsection{Gate Pass and Mess Flows}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[stp] (a1) at (0,0) {Student requests pass};
+\node[stp] (a2) at (3.1,0) {Caretaker approves / rejects (+reason)};
+\node[stp] (a3) at (6.2,0) {Student view polls status (5 s)};
+\node[stp] (a4) at (9.3,0) {Generate HMAC QR (30 min)};
+\node[stp] (a5) at (12.4,0) {Guard scans QR at gate};
+\node[stp] (a6) at (15.5,0) {Movement logged, late flag after 8:30 PM};
+\foreach \s/\t in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6} \draw[flow] (\s) -- (\t);
+\node[stp] (b1) at (0,-2.4) {Student shows mess QR};
+\node[stp] (b2) at (3.1,-2.4) {Resolve current meal window};
+\node[stp] (b3) at (6.2,-2.4) {Reject duplicate (meal/day)};
+\node[stp] (b4) at (9.3,-2.4) {Check wallet balance};
+\node[stp] (b5) at (12.4,-2.4) {Deduct Rs 30 / 50 / 75};
+\node[stp] (b6) at (15.5,-2.4) {Log entry, update wallet};
+\foreach \s/\t in {b1/b2,b2/b3,b3/b4,b4/b5,b5/b6} \draw[flow] (\s) -- (\t);
+\node[font=\small\bfseries, anchor=east] at (-1.5,0) {Gate pass};
+\node[font=\small\bfseries, anchor=east] at (-1.5,-2.4) {Mess entry};
+\end{tikzpicture}%
+}
+\caption{Gate pass approval and mess entry flows (Sprint 5)}
+\end{figure}
+
+\subsection{Repository State}
+The review shows the running server uses an in-memory store, while a PostgreSQL-backed backend in the same repository is written but disconnected.
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[box] (spa) at (0,0) {React + Vite SPA\\(port 5173)};
+\node[box] (proxy) at (4.2,0) {Vite proxy\\\texttt{/api}};
+\node[okbox] (srv) at (8.4,0) {\texttt{server.js}\\(867 lines, single file)};
+\node[dbbox] (mem) at (12.6,0) {In-memory\\\texttt{memoryDb}};
+\node[badbox] (routes) at (8.4,-3) {\texttt{app.js} + 8 route modules + services};
+\node[dbbox] (pg) at (12.6,-3) {PostgreSQL\\18-table schema};
+\draw[flow] (spa) -- (proxy);
+\draw[flow] (proxy) -- (srv);
+\draw[flow] (srv) -- (mem);
+\draw[badflow] (routes) -- (pg);
+\node[note] at (8.4,-5.2) {\texttt{db.js} now exports only \texttt{memoryDb}. \texttt{app.js}, \texttt{migrate.js}, \texttt{seed.js} and all 5 test files fail at import (\texttt{query}/\texttt{pool}/\texttt{closePool} not exported).};
+\end{tikzpicture}%
+}
+\caption{Current state of the repository (green = runs today, red dashed = written but disconnected)}
+\end{figure}
+
+\section{Sprint 5 Risk Management}
+\subsection{Non-Persistent Data}
+All runtime data (users, passes, wallets, logs, allotments) is lost on restart.
+\noindent\textit{Mitigation:} Reconnecting PostgreSQL is the first priority of Sprint 6.
+
+\subsection{Disconnected Database Layer}
+The PostgreSQL code and tests cannot run because the shared \texttt{db.js} module was replaced by the in-memory store.
+\noindent\textit{Mitigation:} Restore the pool exports with a memory fallback for development (CE-147), then bring the test suite back to green (CE-149).
+
+\section{Sprint 5 Retrospective}
+\subsection{Successes}
+Every user role has a working portal, and the headline features (merit-based allotment, signed QR gate passes, mess billing with duplicate prevention) can be demonstrated in one session. A 200-student dataset and room photos make the demo realistic.
+\subsection{Findings from Code Review}
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Area} & \textbf{Finding} & \textbf{Severity} \\
+\midrule
+Auth & Login accepts the shared passwords \texttt{student123}, \texttt{admin123}, \texttt{caretaker123}, \texttt{guard123} for any user. & High \\
+Auth & Signup lets the caller choose the role, including \texttt{super\_admin}. & High \\
+Access control & Admin, caretaker and guard endpoints do not verify the caller's role; only 20 of 40 routes call the auth check at all, and many fall back to the first student. & High \\
+Mess & \texttt{/api/mess/entry} trusts a student id from the request body and needs no login. & High \\
+Allotment & In-memory engine ignores room capacity and tie-breaks; the capacity-aware engine exists but is not used. & Medium \\
+Mess & Meal windows use server local time and a demo fallback outside windows; the daily key uses the UTC date. & Medium \\
+Docs & Handover document describes a \texttt{code/} folder and IST meal windows that are not in this repository. & Low \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}
