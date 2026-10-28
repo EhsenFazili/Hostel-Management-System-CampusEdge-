@@ -97,7 +97,7 @@
     .btn, .btn-primary { background: var(--primary-gradient); color: #FFFFFF; border: none; padding: 10px 22px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25); transition: all 0.2s ease; }
     .btn i, .btn-primary i, .btn-gold i { color: #FFFFFF; }
     .btn:hover, .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn:disabled, .btn-gold:disabled, .btn-outline:disabled, .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
     .btn-gold { background: var(--gold-gradient); color: #FFFFFF; border: none; padding: 10px 22px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28); transition: all 0.2s ease; }
     .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4); }
     .btn-outline { background: #FFFFFF; color: var(--blue-700); border: 1px solid var(--blue-200); padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
@@ -227,23 +227,416 @@
       );
     }
 
-    function HomePage() {
+    const blockLabel = g => g === 'M' ? 'Boys' : g === 'F' ? 'Girls' : '-';
+    const choiceLabel = n => n === 1 ? '1st choice' : n === 2 ? '2nd choice' : n === 3 ? '3rd choice' : `${n}th choice`;
+    const allotmentStatus = {
+      OPEN: { label: 'GROUP FORMATION OPEN', cls: '' },
+      ALLOTTED: { label: 'ALLOTMENT IN REVIEW', cls: 'badge-gold' },
+      PUBLISHED: { label: 'RESULTS PUBLISHED', cls: 'badge-success' }
+    };
+
+    function AllotmentHero() {
       return (
-        <div style={{ maxWidth: '900px', margin: '40px auto', padding: '0 20px' }}>
-          <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
-            <span className="badge badge-gold">MODULE 1 • ALLOTMENT SYSTEM</span>
-            <h1 style={{ fontSize: '28px', margin: '12px 0' }}>Welcome to CampusEDGE Hostel Allotment</h1>
-            <p style={{ fontSize: '14px', marginBottom: '20px' }}>
-              Central university portal for hostel room applications, document uploads, AI-driven room matching, and occupancy tracking.
-            </p>
+        <div className="card" style={{ textAlign: 'center', padding: '36px' }}>
+          <span className="badge badge-gold">MODULE 1 • ALLOTMENT SYSTEM</span>
+          <h1 style={{ fontSize: '28px', margin: '12px 0' }}>CampusEDGE Hostel Allotment</h1>
+          <p className="muted" style={{ fontSize: '14px', maxWidth: '620px', margin: '0 auto' }}>
+            Form a group of up to 4 friends, rank your hostels, and get rooms allotted by your group's average CGPA. Earlier groups win ties.
+          </p>
+        </div>
+      );
+    }
+
+    function ProgressBar({ value, max }) {
+      const pct = max ? Math.round(value / max * 100) : 0;
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ flex: 1, height: '8px', background: 'var(--blue-100)', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{ width: `${pct}%`, height: '100%', background: pct >= 90 ? 'var(--gold-gradient)' : 'var(--primary-gradient)' }}></div>
           </div>
+          <span className="mono" style={{ fontSize: '12px', minWidth: '38px' }}>{pct}%</span>
+        </div>
+      );
+    }
+
+    function HomePage() {
+      const { student } = useContext(AuthContext);
+      if (!student) {
+        return (
+          <div style={{ maxWidth: '900px', margin: '30px auto', padding: '0 20px' }}>
+            <AllotmentHero />
+            <LoginPage title="Login to join Hostel Allotment" />
+          </div>
+        );
+      }
+      if (student.role === 'admin') {
+        return (
+          <div style={{ maxWidth: '900px', margin: '30px auto', padding: '0 20px' }}>
+            <AllotmentHero />
+            <div className="card" style={{ textAlign: 'center' }}>
+              <p>You are logged in as a warden. Run and publish the allotment from <b>Admin Dashboard → Hostel Allotment</b>.</p>
+            </div>
+          </div>
+        );
+      }
+      return <AllotmentPortal />;
+    }
+
+    function AllotmentPortal() {
+      const [data, setData] = useState(null);
+      const [prefs, setPrefs] = useState([]);
+      const [groupName, setGroupName] = useState('');
+      const [joinCode, setJoinCode] = useState(() => new URLSearchParams(window.location.search).get('join') || '');
+      const [msg, setMsg] = useState(null);
+      const [copied, setCopied] = useState(false);
+
+      async function load(syncPrefs = true) {
+        const res = await apiRequest('/allotment/me');
+        if (res.success) {
+          setData(res);
+          if (syncPrefs) setPrefs(res.group ? res.group.preferences : []);
+        } else {
+          setMsg({ ok: false, text: res.message });
+        }
+      }
+
+      useEffect(() => {
+        load();
+        const timer = setInterval(() => load(false), 10000);
+        return () => clearInterval(timer);
+      }, []);
+
+      async function act(endpoint, method, body, after) {
+        const res = await apiRequest(endpoint, method, body);
+        setMsg({ ok: res.success, text: res.message });
+        if (res.success && after) after();
+        load();
+      }
+
+      function createGroup(e) {
+        e.preventDefault();
+        act('/allotment/group', 'POST', { name: groupName }, () => setGroupName(''));
+      }
+
+      function joinGroup(e) {
+        e.preventDefault();
+        act('/allotment/group/join', 'POST', { code: joinCode }, () => {
+          setJoinCode('');
+          window.history.replaceState({}, '', '/');
+        });
+      }
+
+      function leaveGroup() {
+        if (window.confirm('Leave this group?')) act('/allotment/group/leave', 'POST', {});
+      }
+
+      function move(i, dir) {
+        const next = [...prefs];
+        const j = i + dir;
+        if (j < 0 || j >= next.length) return;
+        [next[i], next[j]] = [next[j], next[i]];
+        setPrefs(next);
+      }
+
+      function copyLink(link) {
+        const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(done);
+        else window.prompt('Copy this invite link:', link);
+      }
+
+      if (!data) return <div style={{ textAlign: 'center', padding: '40px' }}>{msg ? msg.text : 'Loading allotment...'}</div>;
+
+      const { status, group, result, eligible_hostels: hostels, student: me } = data;
+      const locked = status !== 'OPEN';
+      const hostelById = id => hostels.find(h => h.id === id);
+      const inviteLink = group ? `${window.location.origin}/?join=${group.invite_code}` : '';
+      const prefsChanged = group && prefs.join() !== group.preferences.join();
+
+      return (
+        <div style={{ maxWidth: '1200px', margin: '20px auto', padding: '0 20px' }}>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h2>Hostel Allotment · Autumn 2026</h2>
+              <p className="muted" style={{ fontSize: '13px', marginTop: '4px' }}>
+                {blockLabel(me.gender)} block • Your CGPA <b className="mono">{me.cgpa}</b> • Groups of up to 4 • Ranked by group average CGPA
+              </p>
+            </div>
+            <span className={`badge ${allotmentStatus[status].cls}`}>{allotmentStatus[status].label}</span>
+          </div>
+
+          {msg && <div className={`card ${msg.ok ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 18px' }}><p style={{ fontSize: '13px', fontWeight: 600 }}>{msg.text}</p></div>}
+
+          {status === 'PUBLISHED' && (
+            result && result.allotted ? (
+              <div className="card card-success">
+                <span className="badge badge-success">ROOM ALLOTTED</span>
+                <h1 style={{ fontSize: '30px', margin: '10px 0 4px' }}>{result.room.hostel} · Room <span className="mono">{result.room.number}</span></h1>
+                <p style={{ fontSize: '14px' }}>{result.room.type_label} • {choiceLabel(result.pref_rank)} • Merit rank <b className="mono">#{result.rank}</b></p>
+                {result.note && <p className="muted" style={{ fontSize: '13px', marginTop: '4px' }}>{result.note}</p>}
+                <p style={{ fontSize: '13px', marginTop: '10px' }}>
+                  Roommates: {result.roommates.length ? result.roommates.map(r => r.name).join(', ') : 'None (single room)'}
+                </p>
+              </div>
+            ) : (
+              <div className="card card-danger">
+                <span className="badge badge-danger">NO ROOM ALLOTTED</span>
+                <p style={{ fontSize: '14px', marginTop: '10px' }}>{result ? result.reason : 'You were not in a group when the allotment ran, so no room was allotted.'} Contact the warden office.</p>
+              </div>
+            )
+          )}
+
+          {status === 'ALLOTTED' && (
+            <div className="card card-gold">
+              <p style={{ fontSize: '14px' }}><b>The allotment has been run</b> and is being reviewed by the warden. Your room will appear here once results are published. Groups are locked until then.</p>
+            </div>
+          )}
+
+          {group ? (
+            <div className="grid-2">
+              <div className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <h3>{group.name}</h3>
+                  <span className="badge">{group.size} / {group.max_size} MEMBERS</span>
+                </div>
+                <p style={{ fontSize: '13px', marginBottom: '12px' }}>Group average CGPA: <b className="mono" style={{ fontSize: '16px', color: 'var(--blue-700)' }}>{group.avg_cgpa}</b></p>
+                <table>
+                  <thead><tr><th>Member</th><th>Roll No</th><th>CGPA</th></tr></thead>
+                  <tbody>
+                    {group.members.map(m => (
+                      <tr key={m.id}>
+                        <td><b>{m.name}</b> {m.is_leader && <span className="badge badge-gold" style={{ marginLeft: '4px' }}>LEADER</span>}</td>
+                        <td className="mono">{m.roll_no}</td>
+                        <td className="mono">{m.cgpa}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!locked && (
+                  <div className="panel" style={{ marginTop: '16px' }}>
+                    <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Invite friends ({blockLabel(group.gender)} block only)</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <span className="mono" style={{ fontSize: '20px', fontWeight: 600, letterSpacing: '3px', color: 'var(--blue-700)' }}>{group.invite_code}</span>
+                      <button className="btn-outline" onClick={() => copyLink(inviteLink)} disabled={group.size >= group.max_size}>
+                        <i className="fa-solid fa-link"></i> {copied ? 'Copied!' : group.size >= group.max_size ? 'Group full' : 'Copy invite link'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {!locked && <button className="btn-danger" style={{ marginTop: '14px' }} onClick={leaveGroup}><i className="fa-solid fa-right-from-bracket"></i> Leave group</button>}
+              </div>
+
+              <div className="card">
+                <h3>Hostel Preferences</h3>
+                <p className="muted" style={{ fontSize: '12px', margin: '4px 0 14px' }}>
+                  {group.is_leader ? 'Rank hostels in order of choice. The allotment tries your 1st choice first.' : 'Only the group leader can change the order.'}
+                </p>
+                {prefs.map((id, i) => {
+                  const h = hostelById(id);
+                  return (
+                    <div key={id} className="panel" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px', background: i === 0 ? 'var(--gold-50)' : 'var(--blue-50)', borderColor: i === 0 ? 'var(--gold-200)' : 'var(--blue-100)' }}>
+                      <span className="mono" style={{ fontSize: '20px', fontWeight: 600, width: '28px', color: i === 0 ? 'var(--gold-700)' : 'var(--blue-700)' }}>{i + 1}</span>
+                      <div style={{ flex: 1 }}>
+                        <b>{h ? h.name : id}</b>
+                        {h && <p className="muted" style={{ fontSize: '11px' }}>{h.beds} beds • {h.room_types.map(t => `${t.label} ×${t.count}`).join(' • ')}</p>}
+                      </div>
+                      {group.is_leader && !locked && (
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          <button className="btn-outline" style={{ padding: '4px 10px' }} onClick={() => move(i, -1)} disabled={i === 0}><i className="fa-solid fa-arrow-up"></i></button>
+                          <button className="btn-outline" style={{ padding: '4px 10px' }} onClick={() => move(i, 1)} disabled={i === prefs.length - 1}><i className="fa-solid fa-arrow-down"></i></button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {group.is_leader && !locked && (
+                  <button className="btn" style={{ marginTop: '6px' }} disabled={!prefsChanged} onClick={() => act('/allotment/group/preferences', 'PUT', { preferences: prefs })}>
+                    <i className="fa-solid fa-floppy-disk"></i> {prefsChanged ? 'Save preferences' : 'Saved'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            !locked && (
+              <div className="grid-2">
+                <div className="card">
+                  <h3>Create a Group</h3>
+                  <p className="muted" style={{ fontSize: '12px', margin: '4px 0 14px' }}>You become the leader and get an invite link to share. Going solo? Create a group of 1 for a single room.</p>
+                  <form onSubmit={createGroup}>
+                    <div className="form-group"><label>Group name</label><input className="input" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Night Owls" required /></div>
+                    <button type="submit" className="btn"><i className="fa-solid fa-users"></i> Create group</button>
+                  </form>
+                </div>
+                <div className="card">
+                  <h3>Join a Group</h3>
+                  <p className="muted" style={{ fontSize: '12px', margin: '4px 0 14px' }}>Enter the 6-character invite code from your friend's link.</p>
+                  <form onSubmit={joinGroup}>
+                    <div className="form-group"><label>Invite code</label><input className="input mono" style={{ textTransform: 'uppercase', letterSpacing: '3px' }} maxLength={6} value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="ABC123" required /></div>
+                    <button type="submit" className="btn-gold"><i className="fa-solid fa-right-to-bracket"></i> Join group</button>
+                  </form>
+                </div>
+              </div>
+            )
+          )}
+
+          {!group && locked && status !== 'PUBLISHED' && (
+            <div className="card"><p style={{ fontSize: '14px' }}>Group formation is closed for this round and you are not in a group.</p></div>
+          )}
+        </div>
+      );
+    }
+
+    function AdminAllotmentModule() {
+      const [data, setData] = useState(null);
+      const [msg, setMsg] = useState(null);
+      const [query, setQuery] = useState('');
+
+      async function load() {
+        const res = await apiRequest('/admin/allotment');
+        if (res.success) setData(res);
+        else setMsg({ ok: false, text: res.message });
+      }
+
+      useEffect(() => { load(); }, []);
+
+      async function act(path, confirmText) {
+        if (confirmText && !window.confirm(confirmText)) return;
+        const res = await apiRequest(`/admin/allotment/${path}`, 'POST', {});
+        setMsg({ ok: res.success, text: res.message });
+        load();
+      }
+
+      if (!data) return <div className="card">{msg ? msg.text : 'Loading allotment...'}</div>;
+
+      const { status, stats, occupancy, results, unallotted, groups } = data;
+      const q = query.trim().toLowerCase();
+      const match = g => !q || g.name.toLowerCase().includes(q) || (g.members || []).some(m => m.toLowerCase().includes(q));
+      const merit = [...groups].sort((a, b) => b.avg_cgpa - a.avg_cgpa || new Date(a.created_at) - new Date(b.created_at));
+
+      return (
+        <div>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h3>Hostel Allotment Round <span className={`badge ${allotmentStatus[status].cls}`} style={{ marginLeft: '6px' }}>{allotmentStatus[status].label}</span></h3>
+              <p className="muted" style={{ fontSize: '12px', marginTop: '4px' }}>
+                {data.run_at ? `Last run ${new Date(data.run_at).toLocaleString()}` : 'Not run yet'}
+                {data.published_at ? ` • Published ${new Date(data.published_at).toLocaleString()}` : ''}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button className="btn" disabled={status === 'PUBLISHED'} onClick={() => act('run', status === 'ALLOTTED' ? 'Re-run the allotment? Current draft results will be replaced.' : null)}>
+                <i className="fa-solid fa-play"></i> {status === 'ALLOTTED' ? 'Re-run Allotment' : 'Run Allotment'}
+              </button>
+              <button className="btn-gold" disabled={status !== 'ALLOTTED'} onClick={() => act('publish', 'Publish results? Students will see their rooms and their hostel/room will be updated.')}>
+                <i className="fa-solid fa-bullhorn"></i> Publish Results
+              </button>
+              <button className="btn-danger" disabled={status === 'OPEN'} onClick={() => act('reset', 'Reset the round? All results are cleared and students go back to their previous rooms.')}>
+                <i className="fa-solid fa-rotate-left"></i> Reset Round
+              </button>
+            </div>
+          </div>
+
+          {msg && <div className={`card ${msg.ok ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 18px' }}><p style={{ fontSize: '13px', fontWeight: 600 }}>{msg.text}</p></div>}
+
+          <div className="grid-3" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+            <div className="card"><span className="stat-label">Students</span><div className="stat-value">{stats.students}</div><p className="muted" style={{ fontSize: '11px' }}>{stats.grouped} grouped • {stats.ungrouped} not in a group</p></div>
+            <div className="card"><span className="stat-label">Groups</span><div className="stat-value">{stats.groups}</div></div>
+            <div className="card"><span className="stat-label">Total Beds</span><div className="stat-value">{stats.beds}</div></div>
+            <div className="card card-gold"><span className="stat-label">Students Allotted</span><div className="stat-value" style={{ color: 'var(--gold-700)' }}>{stats.allotted_students}</div><p className="muted" style={{ fontSize: '11px' }}>{stats.unallotted_groups} group(s) without a room</p></div>
+          </div>
+
+          <div className="card">
+            <h3 style={{ marginBottom: '12px' }}>Hostel Occupancy</h3>
+            <table>
+              <thead><tr><th>Hostel</th><th>Block</th><th>Rooms Used</th><th>Beds Filled</th><th style={{ width: '30%' }}>Occupancy</th></tr></thead>
+              <tbody>
+                {occupancy.map(h => (
+                  <tr key={h.id}>
+                    <td><b>{h.name}</b></td>
+                    <td><span className={`badge ${h.gender === 'F' ? 'badge-gold' : ''}`}>{blockLabel(h.gender).toUpperCase()}</span></td>
+                    <td className="mono">{h.rooms_used} / {h.rooms_total}</td>
+                    <td className="mono">{h.filled} / {h.beds}</td>
+                    <td><ProgressBar value={h.filled} max={h.beds} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {status === 'OPEN' ? (
+            <div className="card">
+              <h3>Merit List Preview</h3>
+              <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>Order the allotment will follow: group average CGPA, earlier group first on ties.</p>
+              <table>
+                <thead><tr><th>#</th><th>Group</th><th>Block</th><th>Size</th><th>Avg CGPA</th><th>Preferences</th></tr></thead>
+                <tbody>
+                  {merit.map((g, i) => (
+                    <tr key={g.id}>
+                      <td className="mono">{i + 1}</td>
+                      <td><b>{g.name}</b></td>
+                      <td>{blockLabel(g.gender)}</td>
+                      <td className="mono">{g.size}</td>
+                      <td className="mono">{g.avg_cgpa}</td>
+                      <td>{g.preferences.join(' > ')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div>
+              <div className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                  <h3>Allotment Results ({results.length} groups)</h3>
+                  <input className="input" style={{ maxWidth: '260px' }} placeholder="Search group or student" value={query} onChange={e => setQuery(e.target.value)} />
+                </div>
+                <table>
+                  <thead><tr><th>Rank</th><th>Group</th><th>Size</th><th>Avg CGPA</th><th>Hostel</th><th>Room</th><th>Type</th><th>Choice</th></tr></thead>
+                  <tbody>
+                    {results.filter(r => match(r.group)).map(r => (
+                      <tr key={r.group_id}>
+                        <td className="mono">#{r.rank}</td>
+                        <td><b>{r.group.name}</b><p className="muted" style={{ fontSize: '11px' }}>{r.group.members.join(', ')}</p>{r.note && <span className="badge badge-gold" style={{ marginTop: '4px' }}>{r.note}</span>}</td>
+                        <td className="mono">{r.group.size}</td>
+                        <td className="mono">{r.avg_cgpa}</td>
+                        <td>{r.room.hostel}</td>
+                        <td className="mono"><b>{r.room.number}</b></td>
+                        <td>{r.room.type_label}</td>
+                        <td><span className={`badge ${r.pref_rank === 1 ? 'badge-success' : 'badge-gold'}`}>{choiceLabel(r.pref_rank).toUpperCase()}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {unallotted.length > 0 && (
+                <div className="card card-danger">
+                  <h3 style={{ marginBottom: '12px' }}>Groups Without a Room ({unallotted.length})</h3>
+                  <table style={{ background: '#FFFFFF' }}>
+                    <thead><tr><th>Rank</th><th>Group</th><th>Block</th><th>Size</th><th>Avg CGPA</th><th>Reason</th></tr></thead>
+                    <tbody>
+                      {unallotted.filter(u => match(u.group)).map(u => (
+                        <tr key={u.group_id}>
+                          <td className="mono">#{u.rank}</td>
+                          <td><b>{u.group.name}</b><p className="muted" style={{ fontSize: '11px' }}>{u.group.members.join(', ')}</p></td>
+                          <td>{blockLabel(u.group.gender)}</td>
+                          <td className="mono">{u.group.size}</td>
+                          <td className="mono">{u.avg_cgpa}</td>
+                          <td>{u.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       );
     }
 
     function AdminPage() {
       const { student, logout } = useContext(AuthContext);
-      const [activeTab, setActiveTab] = useState('gate-passes');
+      const [activeTab, setActiveTab] = useState('allotment');
 
       if (!student) return <LoginPage title="Warden / Admin Login" defaultEmail="warden@campusedge.edu" defaultPassword="admin123" />;
 
@@ -269,12 +662,13 @@
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-            {[['gate-passes', 'Gate Pass Requests'], ['mess-qr', 'Mess QR']].map(([id, label]) => (
+            {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Pass Requests'], ['mess-qr', 'Mess QR']].map(([id, label]) => (
               <button key={id} className={`nav-btn ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
             ))}
           </div>
           {activeTab === 'gate-passes' && <AdminGatePassModule />}
           {activeTab === 'mess-qr' && <AdminMessQrModule />}
+          {activeTab === 'allotment' && <AdminAllotmentModule />}
         </div>
       );
     }
@@ -1213,6 +1607,7 @@
     function App() {
       const [currentView, setCurrentView] = useState(() => {
         if (window.location.pathname.includes('mess-scan')) return 'mess-scan';
+        if (window.location.search.includes('join=')) return 'home';
         if (window.location.search.includes('data=') || window.location.pathname.includes('verify-pass')) {
           return 'verify';
         }
