@@ -249,7 +249,7 @@
     }
 
     const blockLabel = g => g === 'M' ? 'Boys' : g === 'F' ? 'Girls' : '-';
-    const choiceLabel = n => n === 1 ? '1st choice' : n === 2 ? '2nd choice' : n === 3 ? '3rd choice' : `${n}th choice`;
+    const choiceLabel = n => !n ? 'Outside preferences' : n === 1 ? '1st choice' : n === 2 ? '2nd choice' : n === 3 ? '3rd choice' : `${n}th choice`;
     const allotmentStatus = {
       OPEN: { label: 'GROUP FORMATION OPEN', cls: '' },
       ALLOTTED: { label: 'ALLOTMENT IN REVIEW', cls: 'badge-gold' },
@@ -395,8 +395,16 @@
                 <p style={{ fontSize: '14px' }}>{result.room.type_label} • {choiceLabel(result.pref_rank)} • Merit rank <b className="mono">#{result.rank}</b></p>
                 {result.note && <p className="muted" style={{ fontSize: '13px', marginTop: '4px' }}>{result.note}</p>}
                 <p style={{ fontSize: '13px', marginTop: '10px' }}>
-                  Roommates: {result.roommates.length ? result.roommates.map(r => r.name).join(', ') : 'None (single room)'}
+                  Roommates: {result.roommates.length ? result.roommates.map(r => r.name).join(', ') : 'None'}
                 </p>
+                {result.group_elsewhere && result.group_elsewhere.length > 0 && (
+                  <div className="panel" style={{ marginTop: '12px', background: '#FFFFFF' }}>
+                    <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>No single room fit your whole group, so it was split. The rest of your group:</p>
+                    {result.group_elsewhere.map(g => (
+                      <p key={g.name} style={{ fontSize: '13px' }}>{g.name}: <b>{g.room.hostel}</b>, Room <b className="mono">{g.room.number}</b> ({g.room.type_label})</p>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="card card-danger">
@@ -619,10 +627,10 @@
                         <td><b>{r.group.name}</b><p className="muted" style={{ fontSize: '11px' }}>{r.group.members.join(', ')}</p>{r.note && <span className="badge badge-gold" style={{ marginTop: '4px' }}>{r.note}</span>}</td>
                         <td className="mono">{r.group.size}</td>
                         <td className="mono">{r.avg_cgpa}</td>
-                        <td>{r.room.hostel}</td>
-                        <td className="mono"><b>{r.room.number}</b></td>
-                        <td>{r.room.type_label}</td>
-                        <td><span className={`badge ${r.pref_rank === 1 ? 'badge-success' : 'badge-gold'}`}>{choiceLabel(r.pref_rank).toUpperCase()}</span></td>
+                        <td>{[...new Set(r.rooms.map(x => x.hostel))].join(', ')}</td>
+                        <td className="mono"><b>{r.rooms.map(x => x.number).join(' + ')}</b></td>
+                        <td>{r.rooms.map(x => x.type_label).join(' + ')}</td>
+                        <td><span className={`badge ${r.pref_rank === 1 ? 'badge-success' : r.pref_rank ? 'badge-gold' : 'badge-danger'}`}>{choiceLabel(r.pref_rank).toUpperCase()}</span></td>
                       </tr>
                     ))}
                   </tbody>
