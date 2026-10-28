@@ -1,10 +1,14 @@
 {
   "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "2.2.0",
+  "description": "CampusEDGE hostel management API (Express + SQLite)",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "reset-db": "node -e \"require('fs').rmSync('data', { recursive: true, force: true }); console.log('Database deleted. It will be recreated with demo data on next start.')\""
   },
   "keywords": [],
   "author": "",
