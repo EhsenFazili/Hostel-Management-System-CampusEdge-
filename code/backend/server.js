@@ -201,6 +201,12 @@ sql.exec(`
     room_number TEXT
   );
 
+  CREATE TABLE IF NOT EXISTS allotment_assignments (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    group_id INTEGER NOT NULL REFERENCES allotment_groups(id) ON DELETE CASCADE,
+    room_id TEXT NOT NULL
+  );
+
   INSERT OR IGNORE INTO allotment_round (id, status) VALUES (1, 'OPEN');
 `);
 
@@ -410,41 +416,79 @@ function publicGroup(group, viewerId) {
   };
 }
 
+function splitRooms(freeRooms, size) {
+  const pool = [...freeRooms].sort((a, b) => b.capacity - a.capacity);
+  const picked = [];
+  let left = size;
+  while (left > 0) {
+    const room = pool.find(r => r.capacity <= left) || pool.filter(r => r.capacity > left).sort((a, b) => a.capacity - b.capacity)[0];
+    if (!room) return null;
+    picked.push(room);
+    pool.splice(pool.indexOf(room), 1);
+    left -= room.capacity;
+  }
+  return picked;
+}
+
 function runAllotment() {
   const taken = new Set();
   const rows = [];
+  const assignments = [];
   const ranked = groupSummaries().sort((a, b) => b.avg_cgpa - a.avg_cgpa || a.created_at.localeCompare(b.created_at) || a.id - b.id);
 
   ranked.forEach((group, index) => {
-    const prefs = group.preferences.length ? group.preferences : HOSTELS.filter(h => h.gender === group.gender).map(h => h.id);
-    const freeRooms = hid => ROOMS.filter(r => r.hostel_id === hid && !taken.has(r.id));
-    let room = null;
+    const block = HOSTELS.filter(h => h.gender === group.gender).map(h => h.id);
+    const prefs = group.preferences.filter(id => block.includes(id));
+    const order = [...prefs, ...block.filter(id => !prefs.includes(id))];
+    const free = ids => ROOMS.filter(r => ids.includes(r.hostel_id) && !taken.has(r.id));
+    let rooms = null;
     let note = null;
-    let prefRank = null;
 
-    for (let p = 0; p < prefs.length && !room; p++) {
-      room = freeRooms(prefs[p]).find(r => r.capacity === group.size) || null;
-      if (room) prefRank = p + 1;
+    for (const hid of order) {
+      const room = free([hid]).find(r => r.capacity === group.size);
+      if (room) { rooms = [room]; break; }
     }
-    for (let p = 0; p < prefs.length && !room; p++) {
-      room = freeRooms(prefs[p]).filter(r => r.capacity > group.size).sort((a, b) => a.capacity - b.capacity)[0] || null;
-      if (room) {
-        prefRank = p + 1;
-        note = `Larger room: ${group.size} student(s) in a ${room.capacity}-seater`;
+    if (!rooms) {
+      for (const hid of order) {
+        const room = free([hid]).filter(r => r.capacity > group.size).sort((a, b) => a.capacity - b.capacity)[0];
+        if (room) { rooms = [room]; note = `Larger room: ${group.size} student(s) in a ${room.capacity}-seater`; break; }
       }
     }
+    if (!rooms) {
+      const options = order.map(hid => splitRooms(free([hid]), group.size)).filter(Boolean);
+      rooms = options.sort((a, b) => a.length - b.length)[0] || splitRooms(free(order), group.size);
+      if (rooms) note = `Split across ${rooms.length} rooms: ${rooms.map(r => r.id).join(', ')}`;
+    }
 
-    if (room) taken.add(room.id);
-    rows.push([group.id, index + 1, group.avg_cgpa, room ? room.id : null, prefRank, note, room ? null : 'No suitable room left in preferred hostels']);
+    if (!rooms) {
+      rows.push([group.id, index + 1, group.avg_cgpa, null, null, null, 'No beds left in your hostel block']);
+      return;
+    }
+
+    rooms.forEach(r => taken.add(r.id));
+    const prefRank = prefs.indexOf(rooms[0].hostel_id) + 1 || null;
+    if (!prefRank) note = note ? `Outside preferences · ${note}` : 'Outside preferences (preferred hostels were full)';
+    rows.push([group.id, index + 1, group.avg_cgpa, rooms[0].id, prefRank, note, null]);
+
+    const members = groupMembers(group.id);
+    let m = 0;
+    rooms.forEach(room => {
+      for (let seat = 0; seat < room.capacity && m < members.length; seat++, m++) {
+        assignments.push([members[m].id, group.id, room.id]);
+      }
+    });
   });
 
   transaction(() => {
+    q.run('DELETE FROM allotment_assignments');
     q.run('DELETE FROM allotment_results');
     const insert = sql.prepare('INSERT INTO allotment_results (group_id, rank, avg_cgpa, room_id, pref_rank, note, reason) VALUES (?, ?, ?, ?, ?, ?, ?)');
     rows.forEach(r => insert.run(...r));
+    const assign = sql.prepare('INSERT INTO allotment_assignments (user_id, group_id, room_id) VALUES (?, ?, ?)');
+    assignments.forEach(a => assign.run(...a));
     q.run("UPDATE allotment_round SET status = 'ALLOTTED', run_at = ?, published_at = NULL WHERE id = 1", new Date().toISOString());
   });
-  return { allotted: rows.filter(r => r[3]).length, unallotted: rows.filter(r => !r[3]).length };
+  return { allotted: rows.filter(r => r[3]).length, unallotted: rows.filter(r => !r[3]).length, split: rows.filter(r => r[5] && r[5].includes('Split')).length };
 }
 
 function formatIstTime(iso) {
@@ -869,8 +913,16 @@ app.get('/api/allotment/me', (req, res) => {
   };
   if (group && round.status === 'PUBLISHED') {
     const r = q.get('SELECT * FROM allotment_results WHERE group_id = ?', group.id);
-    if (r && r.room_id) {
-      response.result = { allotted: true, rank: r.rank, pref_rank: r.pref_rank, note: r.note || '', room: describeRoom(r.room_id), roommates: groupMembers(group.id).filter(m => m.id !== user.id).map(m => ({ name: m.name, roll_no: m.roll_no })) };
+    const mine = q.get('SELECT room_id FROM allotment_assignments WHERE user_id = ?', user.id);
+    if (r && r.room_id && mine) {
+      const others = q.all(`SELECT u.name, u.roll_no, a.room_id FROM allotment_assignments a JOIN users u ON u.id = a.user_id
+        WHERE a.group_id = ? AND a.user_id != ? ORDER BY u.name`, group.id, user.id);
+      response.result = {
+        allotted: true, rank: r.rank, pref_rank: r.pref_rank, note: r.note || '',
+        room: describeRoom(mine.room_id),
+        roommates: others.filter(o => o.room_id === mine.room_id).map(o => ({ name: o.name, roll_no: o.roll_no })),
+        group_elsewhere: others.filter(o => o.room_id !== mine.room_id).map(o => ({ name: o.name, room: describeRoom(o.room_id) }))
+      };
     } else if (r) {
       response.result = { allotted: false, rank: r.rank, reason: r.reason };
     }
@@ -954,12 +1006,18 @@ app.get('/api/admin/allotment', (req, res) => {
   const rows = q.all('SELECT * FROM allotment_results ORDER BY rank').map(r => ({ ...r }));
   const allotted = rows.filter(r => r.room_id);
   const unallotted = rows.filter(r => !r.room_id);
-  const usedRooms = new Set(allotted.map(r => r.room_id));
+  const seats = q.all('SELECT group_id, room_id FROM allotment_assignments');
+  const roomsByGroup = new Map();
+  seats.forEach(a => {
+    if (!roomsByGroup.has(a.group_id)) roomsByGroup.set(a.group_id, []);
+    const list = roomsByGroup.get(a.group_id);
+    if (!list.includes(a.room_id)) list.push(a.room_id);
+  });
+  const usedRooms = new Set(seats.map(a => a.room_id));
   const occupancy = HOSTELS.map(h => {
-    const inHostel = allotted.filter(r => r.room_id.startsWith(`${h.id}-`));
     return {
       ...hostelSummary(h),
-      filled: inHostel.reduce((sum, r) => sum + (groupById.get(r.group_id)?.size || 0), 0),
+      filled: seats.filter(a => a.room_id.startsWith(`${h.id}-`)).length,
       rooms_used: ROOMS.filter(r => r.hostel_id === h.id && usedRooms.has(r.id)).length,
       rooms_total: ROOMS.filter(r => r.hostel_id === h.id).length
     };
@@ -982,7 +1040,7 @@ app.get('/api/admin/allotment', (req, res) => {
       unallotted_groups: unallotted.length
     },
     occupancy,
-    results: allotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, room_id: r.room_id, pref_rank: r.pref_rank, note: r.note || '', group: mapGroup(r.group_id), room: describeRoom(r.room_id) })),
+    results: allotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, room_id: r.room_id, pref_rank: r.pref_rank, note: r.note || '', group: mapGroup(r.group_id), room: describeRoom(r.room_id), rooms: (roomsByGroup.get(r.group_id) || [r.room_id]).map(describeRoom) })),
     unallotted: unallotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, reason: r.reason, group: mapGroup(r.group_id) })),
     groups: groups.map(g => ({ id: g.id, name: g.name, gender: g.gender, size: g.size, avg_cgpa: g.avg_cgpa, preferences: g.preferences.map(hostelName), created_at: g.created_at }))
   });
@@ -991,8 +1049,8 @@ app.get('/api/admin/allotment', (req, res) => {
 app.post('/api/admin/allotment/run', (req, res) => {
   if (!requireAdmin(req, res)) return;
   if (roundState().status === 'PUBLISHED') return res.status(400).json({ success: false, message: 'Results are already published. Reset the round first.' });
-  const { allotted, unallotted } = runAllotment();
-  res.json({ success: true, message: `Allotment complete: ${allotted} groups allotted, ${unallotted} without a room. Review and publish.` });
+  const { allotted, unallotted, split } = runAllotment();
+  res.json({ success: true, message: `Allotment complete: ${allotted} groups allotted${split ? ` (${split} split across rooms)` : ''}, ${unallotted} without a room. Review and publish.` });
 });
 
 app.post('/api/admin/allotment/publish', (req, res) => {
@@ -1002,12 +1060,10 @@ app.post('/api/admin/allotment/publish', (req, res) => {
     q.run('DELETE FROM allotment_previous');
     const savePrev = sql.prepare('INSERT INTO allotment_previous (user_id, hostel_block, room_number) VALUES (?, ?, ?)');
     const setRoom = sql.prepare('UPDATE users SET hostel_block = ?, room_number = ? WHERE id = ?');
-    q.all('SELECT group_id, room_id FROM allotment_results WHERE room_id IS NOT NULL').forEach(r => {
-      const room = describeRoom(r.room_id);
-      groupMembers(r.group_id).forEach(m => {
-        savePrev.run(m.id, m.hostel_block, m.room_number);
-        setRoom.run(room.hostel, room.number, m.id);
-      });
+    q.all(`SELECT a.user_id, a.room_id, u.hostel_block, u.room_number FROM allotment_assignments a JOIN users u ON u.id = a.user_id`).forEach(a => {
+      const room = describeRoom(a.room_id);
+      savePrev.run(a.user_id, a.hostel_block, a.room_number);
+      setRoom.run(room.hostel, room.number, a.user_id);
     });
     q.run("UPDATE allotment_round SET status = 'PUBLISHED', published_at = ? WHERE id = 1", new Date().toISOString());
   });
@@ -1022,6 +1078,7 @@ app.post('/api/admin/allotment/reset', (req, res) => {
       room_number = (SELECT p.room_number FROM allotment_previous p WHERE p.user_id = users.id)
       WHERE id IN (SELECT user_id FROM allotment_previous)`);
     q.run('DELETE FROM allotment_previous');
+    q.run('DELETE FROM allotment_assignments');
     q.run('DELETE FROM allotment_results');
     q.run("UPDATE allotment_round SET status = 'OPEN', run_at = NULL, published_at = NULL WHERE id = 1");
   });
