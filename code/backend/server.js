@@ -28,7 +28,9 @@ const db = {
       guardian_phone: '+91 9812345678',
       address: 'Budhlada, Mansa, Punjab',
       course: 'B.Tech Computer Science & Engineering',
-      year: '3rd Year (Semester 5)'
+      year: '3rd Year (Semester 5)',
+      gender: 'M',
+      cgpa: 8.62
     },
     {
       id: 2,
@@ -154,9 +156,206 @@ function isAdmin(user) {
   return user && user.role === 'admin';
 }
 
+const ROOM_TYPES = {
+  SINGLE_AC: { label: 'Single AC', capacity: 1 },
+  SINGLE: { label: 'Single Non-AC', capacity: 1 },
+  DOUBLE_AC: { label: '2-Seater AC', capacity: 2 },
+  TRIPLE: { label: '3-Seater', capacity: 3 },
+  QUAD: { label: '4-Seater', capacity: 4 }
+};
+const MAX_GROUP_SIZE = 4;
+
+const HOSTELS = [
+  { id: 'A', name: 'Hostel A', gender: 'M', layout: { SINGLE_AC: 3, SINGLE: 4, DOUBLE_AC: 6, TRIPLE: 5, QUAD: 7 } },
+  { id: 'B', name: 'Hostel B', gender: 'M', layout: { SINGLE_AC: 2, SINGLE: 4, DOUBLE_AC: 5, TRIPLE: 6, QUAD: 6 } },
+  { id: 'C', name: 'Hostel C', gender: 'F', layout: { SINGLE_AC: 3, SINGLE: 3, DOUBLE_AC: 5, TRIPLE: 4, QUAD: 6 } },
+  { id: 'D', name: 'Hostel D', gender: 'F', layout: { SINGLE_AC: 2, SINGLE: 3, DOUBLE_AC: 5, TRIPLE: 4, QUAD: 5 } }
+];
+
+function buildRooms() {
+  const rooms = [];
+  HOSTELS.forEach(h => {
+    let i = 0;
+    Object.keys(ROOM_TYPES).forEach(type => {
+      for (let n = 0; n < (h.layout[type] || 0); n++) {
+        const floor = 1 + Math.floor(i / 10);
+        const number = `${floor}${String((i % 10) + 1).padStart(2, '0')}`;
+        rooms.push({ id: `${h.id}-${number}`, hostel_id: h.id, number, type, capacity: ROOM_TYPES[type].capacity });
+        i++;
+      }
+    });
+  });
+  return rooms;
+}
+
+function seededRandom(seed) {
+  let x = seed;
+  return () => {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    return x / 2147483648;
+  };
+}
+
+function seedAllotmentData() {
+  const rand = seededRandom(2026);
+  const pick = arr => arr[Math.floor(rand() * arr.length)];
+  const boys = ['Aarav', 'Arjun', 'Kabir', 'Rohan', 'Vihaan', 'Ishaan', 'Aditya', 'Karan', 'Manav', 'Dhruv', 'Harsh', 'Yash', 'Siddharth', 'Kunal', 'Pranav', 'Rahul', 'Gurpreet', 'Jaskaran', 'Armaan', 'Nikhil'];
+  const girls = ['Ananya', 'Diya', 'Ishita', 'Kavya', 'Meera', 'Riya', 'Saanvi', 'Tanya', 'Simran', 'Jasleen', 'Aditi', 'Nisha', 'Pooja', 'Sneha', 'Harleen', 'Muskan', 'Navya', 'Prisha', 'Khushi', 'Avneet'];
+  const surnames = ['Sharma', 'Verma', 'Singh', 'Gupta', 'Kohli', 'Bansal', 'Mehta', 'Arora', 'Malhotra', 'Chopra', 'Sethi', 'Gill', 'Sandhu', 'Jain', 'Kapoor', 'Bhatia', 'Saini', 'Grewal', 'Dhillon', 'Khanna'];
+  const groupNames = ['Night Owls', 'Code Crew', 'Chai Squad', 'Backbenchers', 'The Debuggers', 'Hostel Hustlers', 'Midnight Maggi', 'Room Raiders', 'Lab Rats', 'Exam Warriors', 'Byte Club', 'Wi-Fi Hunters', 'Canteen Kings', 'Quiet Corner', 'Study Buddies'];
+
+  const students = [];
+  for (let i = 0; i < 200; i++) {
+    const gender = i < 110 ? 'M' : 'F';
+    const first = pick(gender === 'M' ? boys : girls);
+    const last = pick(surnames);
+    const roll = String(1024171000 + i);
+    students.push({
+      id: 100 + i,
+      roll_no: roll,
+      name: `${first} ${last}`,
+      email: `${first.toLowerCase()}.${roll.slice(-4)}@campusedge.edu`,
+      password: 'student123',
+      role: 'student',
+      gender,
+      cgpa: Math.round((5.5 + rand() * 4.4) * 100) / 100,
+      hostel_block: 'Not Allotted',
+      room_number: '-',
+      course: 'B.Tech Computer Science & Engineering',
+      year: '2nd Year (Semester 3)'
+    });
+  }
+  db.users.push(...students);
+
+  const groups = [];
+  let created = Date.now() - 86400000 * 7;
+  ['M', 'F'].forEach(gender => {
+    const pool = students.filter(s => s.gender === gender).sort(() => rand() - 0.5);
+    const hostelIds = HOSTELS.filter(h => h.gender === gender).map(h => h.id);
+    while (pool.length) {
+      const r = rand();
+      const size = r < 0.08 ? 0 : r < 0.18 ? 1 : r < 0.38 ? 2 : r < 0.58 ? 3 : 4;
+      if (size === 0) { pool.shift(); continue; }
+      const members = pool.splice(0, size);
+      created += Math.floor(rand() * 3600000);
+      groups.push({
+        id: groups.length + 1,
+        name: `${pick(groupNames)} ${groups.length + 1}`,
+        leader_id: members[0].id,
+        member_ids: members.map(m => m.id),
+        gender,
+        invite_code: newInviteCode(groups),
+        preferences: rand() < 0.5 ? hostelIds : [...hostelIds].reverse(),
+        created_at: new Date(created).toISOString()
+      });
+    }
+  });
+  db.groups = groups;
+}
+
+function newInviteCode(existing = db.groups) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code;
+  do {
+    code = Array.from({ length: 6 }, () => chars[crypto.randomInt(chars.length)]).join('');
+  } while (existing.some(g => g.invite_code === code));
+  return code;
+}
+
+function groupMembers(group) {
+  return group.member_ids.map(id => db.users.find(u => u.id === id)).filter(Boolean);
+}
+
+function groupAvgCgpa(group) {
+  const members = groupMembers(group);
+  if (!members.length) return 0;
+  return Math.round(members.reduce((sum, m) => sum + (m.cgpa || 0), 0) / members.length * 100) / 100;
+}
+
+function findUserGroup(userId) {
+  return db.groups.find(g => g.member_ids.includes(userId));
+}
+
+function hostelName(id) {
+  const h = HOSTELS.find(x => x.id === id);
+  return h ? h.name : id;
+}
+
+function describeRoom(roomId) {
+  const room = db.rooms.find(r => r.id === roomId);
+  if (!room) return null;
+  return { id: room.id, hostel_id: room.hostel_id, hostel: hostelName(room.hostel_id), number: room.number, type: room.type, type_label: ROOM_TYPES[room.type].label, capacity: room.capacity };
+}
+
+function publicGroup(group, viewerId) {
+  return {
+    id: group.id,
+    name: group.name,
+    gender: group.gender,
+    size: group.member_ids.length,
+    max_size: MAX_GROUP_SIZE,
+    avg_cgpa: groupAvgCgpa(group),
+    leader_id: group.leader_id,
+    is_leader: group.leader_id === viewerId,
+    invite_code: group.invite_code,
+    preferences: group.preferences,
+    created_at: group.created_at,
+    members: groupMembers(group).map(m => ({ id: m.id, name: m.name, roll_no: m.roll_no, cgpa: m.cgpa, is_leader: m.id === group.leader_id }))
+  };
+}
+
+function runAllotment() {
+  const taken = new Set();
+  const results = [];
+  const unallotted = [];
+  const ranked = db.groups
+    .filter(g => g.member_ids.length > 0)
+    .map(g => ({ group: g, avg: groupAvgCgpa(g) }))
+    .sort((a, b) => b.avg - a.avg || new Date(a.group.created_at) - new Date(b.group.created_at));
+
+  ranked.forEach(({ group, avg }, index) => {
+    const size = group.member_ids.length;
+    const prefs = group.preferences.length ? group.preferences : HOSTELS.filter(h => h.gender === group.gender).map(h => h.id);
+    const freeRooms = hid => db.rooms.filter(r => r.hostel_id === hid && !taken.has(r.id));
+    let room = null;
+    let note = '';
+    let prefRank = 0;
+
+    for (let p = 0; p < prefs.length && !room; p++) {
+      room = freeRooms(prefs[p]).find(r => r.capacity === size) || null;
+      if (room) prefRank = p + 1;
+    }
+    for (let p = 0; p < prefs.length && !room; p++) {
+      room = freeRooms(prefs[p]).filter(r => r.capacity > size).sort((a, b) => a.capacity - b.capacity)[0] || null;
+      if (room) {
+        prefRank = p + 1;
+        note = `Larger room: ${size} student(s) in a ${room.capacity}-seater`;
+      }
+    }
+
+    if (room) {
+      taken.add(room.id);
+      results.push({ group_id: group.id, rank: index + 1, avg_cgpa: avg, room_id: room.id, pref_rank: prefRank, note });
+    } else {
+      unallotted.push({ group_id: group.id, rank: index + 1, avg_cgpa: avg, reason: 'No suitable room left in preferred hostels' });
+    }
+  });
+
+  db.allotment.results = results;
+  db.allotment.unallotted = unallotted;
+  db.allotment.status = 'ALLOTTED';
+  db.allotment.run_at = new Date().toISOString();
+  db.allotment.published_at = null;
+}
+
 function formatIstTime(iso) {
   return new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
 }
+
+db.rooms = buildRooms();
+db.groups = [];
+db.allotment = { status: 'OPEN', run_at: null, published_at: null, results: [], unallotted: [], previous: {} };
+seedAllotmentData();
 
 function generateToken(user) {
   const payload = { id: user.id, roll_no: user.roll_no, email: user.email, name: user.name, role: user.role, exp: Date.now() + 86400000 };
@@ -524,6 +723,198 @@ app.post('/api/mess/scan', (req, res) => {
   const txn = { id: db.mess_transactions.length + 1, wallet_id: wallet.id, student_id: user.id, item_id: null, item_name: `${mealName}${menu.is_special ? ' (Special)' : ''}`, items: menu.items, meal, meal_date: now.date, mess_id: mess.id, mess_name: mess.name, points_deducted: price, balance_after: wallet.current_points, scanned_at: new Date().toISOString(), qr_token_id: `mess-${mess.id}-${user.id}-${Date.now()}` };
   db.mess_transactions.push(txn);
   res.json({ success: true, message: `${mealName} entry recorded at ${mess.name}. ${price} Pts deducted.`, transaction: txn, wallet });
+});
+
+function requireStudent(req, res) {
+  const user = verifyAuthToken(req);
+  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
+  if (user.role !== 'student' || !user.gender) { res.status(403).json({ success: false, message: 'Only students can take part in hostel allotment.' }); return null; }
+  return user;
+}
+
+function requireOpenRound(res) {
+  if (db.allotment.status !== 'OPEN') {
+    res.status(400).json({ success: false, message: 'Group changes are locked because the allotment has already been run.' });
+    return false;
+  }
+  return true;
+}
+
+function hostelSummary(h) {
+  const rooms = db.rooms.filter(r => r.hostel_id === h.id);
+  return {
+    id: h.id,
+    name: h.name,
+    gender: h.gender,
+    beds: rooms.reduce((sum, r) => sum + r.capacity, 0),
+    room_types: Object.keys(ROOM_TYPES).map(type => ({ type, label: ROOM_TYPES[type].label, capacity: ROOM_TYPES[type].capacity, count: rooms.filter(r => r.type === type).length })).filter(t => t.count > 0)
+  };
+}
+
+app.get('/api/allotment/hostels', (req, res) => {
+  const user = verifyAuthToken(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  res.json({ success: true, hostels: HOSTELS.map(hostelSummary) });
+});
+
+app.get('/api/allotment/me', (req, res) => {
+  const user = requireStudent(req, res);
+  if (!user) return;
+  const group = findUserGroup(user.id);
+  const response = {
+    success: true,
+    status: db.allotment.status,
+    published_at: db.allotment.published_at,
+    student: { id: user.id, name: user.name, roll_no: user.roll_no, gender: user.gender, cgpa: user.cgpa },
+    eligible_hostels: HOSTELS.filter(h => h.gender === user.gender).map(hostelSummary),
+    group: group ? publicGroup(group, user.id) : null,
+    result: null
+  };
+  if (group && db.allotment.status === 'PUBLISHED') {
+    const hit = db.allotment.results.find(r => r.group_id === group.id);
+    const miss = db.allotment.unallotted.find(r => r.group_id === group.id);
+    if (hit) response.result = { allotted: true, rank: hit.rank, pref_rank: hit.pref_rank, note: hit.note, room: describeRoom(hit.room_id), roommates: groupMembers(group).filter(m => m.id !== user.id).map(m => ({ name: m.name, roll_no: m.roll_no })) };
+    else if (miss) response.result = { allotted: false, rank: miss.rank, reason: miss.reason };
+  }
+  res.json(response);
+});
+
+app.post('/api/allotment/group', (req, res) => {
+  const user = requireStudent(req, res);
+  if (!user || !requireOpenRound(res)) return;
+  if (findUserGroup(user.id)) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
+  const name = ((req.body && req.body.name) || '').trim();
+  if (!name) return res.status(400).json({ success: false, message: 'Group name is required.' });
+  const group = {
+    id: Math.max(0, ...db.groups.map(g => g.id)) + 1,
+    name,
+    leader_id: user.id,
+    member_ids: [user.id],
+    gender: user.gender,
+    invite_code: newInviteCode(),
+    preferences: HOSTELS.filter(h => h.gender === user.gender).map(h => h.id),
+    created_at: new Date().toISOString()
+  };
+  db.groups.push(group);
+  res.json({ success: true, message: `Group "${name}" created. Share the invite link with your friends.`, group: publicGroup(group, user.id) });
+});
+
+app.post('/api/allotment/group/join', (req, res) => {
+  const user = requireStudent(req, res);
+  if (!user || !requireOpenRound(res)) return;
+  if (findUserGroup(user.id)) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
+  const code = ((req.body && req.body.code) || '').trim().toUpperCase();
+  const group = db.groups.find(g => g.invite_code === code);
+  if (!group) return res.status(404).json({ success: false, message: 'Invalid invite code.' });
+  if (group.gender !== user.gender) return res.status(400).json({ success: false, message: 'This group is for a different hostel block (boys/girls).' });
+  if (group.member_ids.length >= MAX_GROUP_SIZE) return res.status(400).json({ success: false, message: `This group is full (max ${MAX_GROUP_SIZE}).` });
+  group.member_ids.push(user.id);
+  res.json({ success: true, message: `You joined "${group.name}".`, group: publicGroup(group, user.id) });
+});
+
+app.post('/api/allotment/group/leave', (req, res) => {
+  const user = requireStudent(req, res);
+  if (!user || !requireOpenRound(res)) return;
+  const group = findUserGroup(user.id);
+  if (!group) return res.status(400).json({ success: false, message: 'You are not in a group.' });
+  group.member_ids = group.member_ids.filter(id => id !== user.id);
+  if (!group.member_ids.length) db.groups = db.groups.filter(g => g.id !== group.id);
+  else if (group.leader_id === user.id) group.leader_id = group.member_ids[0];
+  res.json({ success: true, message: `You left "${group.name}".` });
+});
+
+app.put('/api/allotment/group/preferences', (req, res) => {
+  const user = requireStudent(req, res);
+  if (!user || !requireOpenRound(res)) return;
+  const group = findUserGroup(user.id);
+  if (!group) return res.status(400).json({ success: false, message: 'You are not in a group.' });
+  if (group.leader_id !== user.id) return res.status(403).json({ success: false, message: 'Only the group leader can change preferences.' });
+  const allowed = HOSTELS.filter(h => h.gender === group.gender).map(h => h.id);
+  const prefs = Array.isArray(req.body && req.body.preferences) ? req.body.preferences : [];
+  if (!prefs.length || prefs.some(p => !allowed.includes(p)) || new Set(prefs).size !== prefs.length) {
+    return res.status(400).json({ success: false, message: 'Invalid hostel preferences.' });
+  }
+  group.preferences = prefs;
+  res.json({ success: true, message: 'Hostel preferences saved.', group: publicGroup(group, user.id) });
+});
+
+function requireAdmin(req, res) {
+  const user = verifyAuthToken(req);
+  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
+  if (!isAdmin(user)) { res.status(403).json({ success: false, message: 'Admin access required.' }); return null; }
+  return user;
+}
+
+app.get('/api/admin/allotment', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const students = db.users.filter(u => u.role === 'student' && u.gender);
+  const groupedIds = new Set(db.groups.flatMap(g => g.member_ids));
+  const groupById = id => db.groups.find(g => g.id === id);
+  const allottedRooms = new Set(db.allotment.results.map(r => r.room_id));
+  const occupancy = HOSTELS.map(h => {
+    const summary = hostelSummary(h);
+    const filled = db.allotment.results.filter(r => r.room_id.startsWith(`${h.id}-`)).reduce((sum, r) => sum + (groupById(r.group_id)?.member_ids.length || 0), 0);
+    const roomsUsed = db.rooms.filter(r => r.hostel_id === h.id && allottedRooms.has(r.id)).length;
+    return { ...summary, filled, rooms_used: roomsUsed, rooms_total: db.rooms.filter(r => r.hostel_id === h.id).length };
+  });
+  const mapGroup = id => {
+    const g = groupById(id);
+    return g ? { id: g.id, name: g.name, gender: g.gender, size: g.member_ids.length, members: groupMembers(g).map(m => m.name) } : null;
+  };
+  res.json({
+    success: true,
+    status: db.allotment.status,
+    run_at: db.allotment.run_at,
+    published_at: db.allotment.published_at,
+    stats: {
+      students: students.length,
+      grouped: students.filter(s => groupedIds.has(s.id)).length,
+      ungrouped: students.filter(s => !groupedIds.has(s.id)).length,
+      groups: db.groups.length,
+      beds: occupancy.reduce((sum, h) => sum + h.beds, 0),
+      allotted_students: occupancy.reduce((sum, h) => sum + h.filled, 0),
+      unallotted_groups: db.allotment.unallotted.length
+    },
+    occupancy,
+    results: db.allotment.results.map(r => ({ ...r, group: mapGroup(r.group_id), room: describeRoom(r.room_id) })),
+    unallotted: db.allotment.unallotted.map(u => ({ ...u, group: mapGroup(u.group_id) })),
+    groups: db.groups.map(g => ({ id: g.id, name: g.name, gender: g.gender, size: g.member_ids.length, avg_cgpa: groupAvgCgpa(g), preferences: g.preferences.map(hostelName), created_at: g.created_at }))
+  });
+});
+
+app.post('/api/admin/allotment/run', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  if (db.allotment.status === 'PUBLISHED') return res.status(400).json({ success: false, message: 'Results are already published. Reset the round first.' });
+  runAllotment();
+  res.json({ success: true, message: `Allotment complete: ${db.allotment.results.length} groups allotted, ${db.allotment.unallotted.length} without a room. Review and publish.` });
+});
+
+app.post('/api/admin/allotment/publish', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  if (db.allotment.status !== 'ALLOTTED') return res.status(400).json({ success: false, message: 'Run the allotment before publishing.' });
+  db.allotment.previous = {};
+  db.allotment.results.forEach(r => {
+    const room = db.rooms.find(x => x.id === r.room_id);
+    const group = db.groups.find(g => g.id === r.group_id);
+    groupMembers(group).forEach(m => {
+      db.allotment.previous[m.id] = { hostel_block: m.hostel_block, room_number: m.room_number };
+      m.hostel_block = hostelName(room.hostel_id);
+      m.room_number = room.number;
+    });
+  });
+  db.allotment.status = 'PUBLISHED';
+  db.allotment.published_at = new Date().toISOString();
+  res.json({ success: true, message: 'Results published. Students can now see their rooms.' });
+});
+
+app.post('/api/admin/allotment/reset', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  Object.entries(db.allotment.previous || {}).forEach(([id, prev]) => {
+    const u = db.users.find(x => x.id === Number(id));
+    if (u) Object.assign(u, prev);
+  });
+  db.allotment = { status: 'OPEN', run_at: null, published_at: null, results: [], unallotted: [], previous: {} };
+  res.json({ success: true, message: 'Allotment reset. Group formation is open again.' });
 });
 
 // Serve frontend static files and fallback to index.html for SPA routes
