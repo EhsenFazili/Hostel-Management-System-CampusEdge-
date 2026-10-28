@@ -154,9 +154,15 @@
 
       try {
         const res = await fetch(`${BASE_URL}${endpoint}`, config);
-        return await res.json();
+        const data = await res.json().catch(() => ({ success: false, message: `Server error (${res.status})` }));
+        if (res.status === 401 && token && !endpoint.startsWith('/auth/login')) {
+          localStorage.removeItem('campusedge_token');
+          window.dispatchEvent(new Event('campusedge:logout'));
+          return { ...data, message: 'Your session expired. Please sign in again.' };
+        }
+        return data;
       } catch (e) {
-        return { success: false, message: 'Server Connection Error' };
+        return { success: false, message: 'Cannot reach the CampusEDGE server. Is the backend running on port 5000?' };
       }
     }
 
@@ -166,7 +172,12 @@
       const [student, setStudent] = useState(null);
       const [loading, setLoading] = useState(true);
 
-      useEffect(() => { checkLoggedIn(); }, []);
+      useEffect(() => {
+        checkLoggedIn();
+        const onExpired = () => setStudent(null);
+        window.addEventListener('campusedge:logout', onExpired);
+        return () => window.removeEventListener('campusedge:logout', onExpired);
+      }, []);
 
       async function checkLoggedIn() {
         const token = localStorage.getItem('campusedge_token');
@@ -187,13 +198,23 @@
         return { success: false, message: res.message || 'Login failed' };
       }
 
+      async function register(details) {
+        const res = await apiRequest('/auth/register', 'POST', details);
+        if (res.success && res.token) {
+          localStorage.setItem('campusedge_token', res.token);
+          setStudent(res.student);
+          return { success: true };
+        }
+        return { success: false, message: res.message || 'Registration failed', errors: res.errors || [] };
+      }
+
       function logout() {
         localStorage.removeItem('campusedge_token');
         setStudent(null);
       }
 
       return (
-        <AuthContext.Provider value={{ student, setStudent, loading, login, logout }}>
+        <AuthContext.Provider value={{ student, setStudent, loading, login, register, logout }}>
           {children}
         </AuthContext.Provider>
       );
@@ -638,7 +659,7 @@
       const { student, logout } = useContext(AuthContext);
       const [activeTab, setActiveTab] = useState('allotment');
 
-      if (!student) return <LoginPage title="Warden / Admin Login" defaultEmail="warden@campusedge.edu" defaultPassword="admin123" />;
+      if (!student) return <LoginPage title="Warden / Admin Login" demoEmail="warden@campusedge.edu" demoPassword="admin123" allowRegister={false} />;
 
       if (student.role !== 'admin') {
         return (
@@ -673,69 +694,153 @@
       );
     }
 
-    function LoginPage({ title = 'Student Portal Login', defaultEmail = 'naman@campusedge.edu', defaultPassword = 'student123' }) {
+    function PasswordInput({ value, onChange, placeholder, autoComplete }) {
+      const [show, setShow] = useState(false);
+      return (
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <input type={show ? 'text' : 'password'} className="input" value={value} onChange={onChange} placeholder={placeholder} autoComplete={autoComplete} required style={{ paddingRight: '40px' }} />
+          <button type="button" onClick={() => setShow(!show)} title={show ? 'Hide password' : 'Show password'}
+            style={{ position: 'absolute', right: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '15px', padding: '4px' }}>
+            <i className={`fa-solid ${show ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+          </button>
+        </div>
+      );
+    }
+
+    function FormError({ message, errors }) {
+      if (!message) return null;
+      return (
+        <div className="badge-danger" style={{ fontSize: '12px', marginBottom: '14px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--red-200)' }}>
+          <b>{message}</b>
+          {errors && errors.length > 1 && <ul style={{ margin: '6px 0 0 18px' }}>{errors.slice(1).map(e => <li key={e}>{e}</li>)}</ul>}
+        </div>
+      );
+    }
+
+    function LoginPage({ title = 'Student Portal Login', demoEmail = 'naman@campusedge.edu', demoPassword = 'student123', allowRegister = true }) {
       const { login } = useContext(AuthContext);
-      const [email, setEmail] = useState(defaultEmail);
-      const [password, setPassword] = useState(defaultPassword);
-      const [showPassword, setShowPassword] = useState(false);
+      const [mode, setMode] = useState('login');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
       const [error, setError] = useState('');
       const [submitting, setSubmitting] = useState(false);
 
       async function handleSubmit(e) {
         e.preventDefault();
         setError(''); setSubmitting(true);
-        const res = await login(email, password);
+        const res = await login(email.trim(), password);
         setSubmitting(false);
         if (!res.success) setError(res.message);
       }
 
+      if (mode === 'register') return <RegisterPage onBack={() => setMode('login')} />;
+
       return (
-        <div style={{ maxWidth: '380px', margin: '60px auto', padding: '0 20px' }}>
+        <div style={{ maxWidth: '400px', margin: '50px auto', padding: '0 20px' }}>
           <div className="card">
-            <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>{title}</h3>
-            {error && <p className="badge-danger" style={{ fontWeight: 600, fontSize: '12px', marginBottom: '12px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--red-200)' }}>{error}</p>}
+            <h3 style={{ textAlign: 'center', marginBottom: '4px' }}>{title}</h3>
+            <p className="muted" style={{ textAlign: 'center', fontSize: '12px', marginBottom: '18px' }}>Sign in with your institutional email or roll number</p>
+            <FormError message={error} />
             <form onSubmit={handleSubmit}>
               <div className="form-group">
                 <label>Roll Number / Institutional Email</label>
-                <input type="text" className="input" value={email} onChange={e => setEmail(e.target.value)} required />
+                <input type="text" className="input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required />
               </div>
               <div className="form-group">
                 <label>Password</label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <input 
-                    type={showPassword ? "text" : "password"} 
-                    className="input" 
-                    value={password} 
-                    onChange={e => setPassword(e.target.value)} 
-                    required 
-                    style={{ paddingRight: '36px', width: '100%' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '8px',
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--text-muted)',
-                      cursor: 'pointer',
-                      fontSize: '15px',
-                      padding: '4px'
-                    }}
-                    title={showPassword ? "Hide password" : "Show password"}
-                  >
-                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                  </button>
-                </div>
+                <PasswordInput value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
               </div>
               <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={submitting}>
-                {submitting ? 'Authenticating...' : 'Sign In'}
+                {submitting ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
-            <p style={{ fontSize: '11px', textAlign: 'center', marginTop: '15px' }}>
-              Demo: <b>{defaultEmail}</b> | <b>{defaultPassword}</b>
-            </p>
+            {allowRegister && (
+              <p style={{ fontSize: '13px', textAlign: 'center', marginTop: '16px' }}>
+                New student? <a href="#" onClick={e => { e.preventDefault(); setMode('register'); }} style={{ fontWeight: 600 }}>Create an account</a>
+              </p>
+            )}
+            <div className="panel-dashed" style={{ marginTop: '14px', textAlign: 'center', fontSize: '11px' }}>
+              Demo account: <span className="mono">{demoEmail}</span> / <span className="mono">{demoPassword}</span>
+              <br />
+              <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11px' }} onClick={() => { setEmail(demoEmail); setPassword(demoPassword); }}>Use demo account</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function RegisterPage({ onBack }) {
+      const { register } = useContext(AuthContext);
+      const [form, setForm] = useState({
+        name: '', roll_no: '', email: '', password: '', confirm: '', gender: '', cgpa: '',
+        phone: '', course: 'B.Tech Computer Science & Engineering', year: '1st Year (Semester 1)',
+        guardian_name: '', guardian_phone: '', address: ''
+      });
+      const [error, setError] = useState(null);
+      const [submitting, setSubmitting] = useState(false);
+      const set = key => e => setForm({ ...form, [key]: e.target.value });
+
+      async function handleSubmit(e) {
+        e.preventDefault();
+        if (form.password !== form.confirm) { setError({ message: 'Passwords do not match.' }); return; }
+        setError(null); setSubmitting(true);
+        const { confirm, ...details } = form;
+        const res = await register(details);
+        setSubmitting(false);
+        if (!res.success) {
+          setError({ message: res.message, errors: res.errors });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      const courses = ['B.Tech Computer Science & Engineering', 'B.Tech Computer Engineering', 'B.Tech Electronics & Communication', 'B.Tech Electrical Engineering', 'B.Tech Mechanical Engineering', 'B.Tech Civil Engineering', 'B.Tech Chemical Engineering', 'B.Tech Biotechnology'];
+      const years = ['1st Year (Semester 1)', '1st Year (Semester 2)', '2nd Year (Semester 3)', '2nd Year (Semester 4)', '3rd Year (Semester 5)', '3rd Year (Semester 6)', '4th Year (Semester 7)', '4th Year (Semester 8)'];
+
+      return (
+        <div style={{ maxWidth: '760px', margin: '30px auto', padding: '0 20px' }}>
+          <div className="card">
+            <span className="badge badge-gold">NEW STUDENT REGISTRATION</span>
+            <h2 style={{ margin: '10px 0 4px' }}>Create your CampusEDGE account</h2>
+            <p className="muted" style={{ fontSize: '13px', marginBottom: '18px' }}>Your details are saved to the hostel database and used for allotment, gate passes and the mess wallet.</p>
+            <FormError message={error && error.message} errors={error && error.errors} />
+            <form onSubmit={handleSubmit}>
+              <h4 style={{ marginBottom: '10px', color: 'var(--blue-700)' }}>Account</h4>
+              <div className="grid-2" style={{ gap: '0 16px' }}>
+                <div className="form-group"><label>Full name *</label><input className="input" value={form.name} onChange={set('name')} autoComplete="name" required /></div>
+                <div className="form-group"><label>Roll number *</label><input className="input mono" value={form.roll_no} onChange={set('roll_no')} inputMode="numeric" pattern="\d{9,12}" title="9 to 12 digits" placeholder="1024170XXX" required /></div>
+                <div className="form-group"><label>Institutional email *</label><input type="email" className="input" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@campusedge.edu" required /></div>
+                <div className="form-group"><label>Phone</label><input type="tel" className="input" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="+91 98XXXXXXXX" /></div>
+                <div className="form-group"><label>Password * (min 8 characters)</label><PasswordInput value={form.password} onChange={set('password')} autoComplete="new-password" /></div>
+                <div className="form-group"><label>Confirm password *</label><PasswordInput value={form.confirm} onChange={set('confirm')} autoComplete="new-password" /></div>
+              </div>
+
+              <h4 style={{ margin: '8px 0 10px', color: 'var(--blue-700)' }}>Academic</h4>
+              <div className="grid-2" style={{ gap: '0 16px' }}>
+                <div className="form-group"><label>Course</label><select className="input" value={form.course} onChange={set('course')}>{courses.map(c => <option key={c}>{c}</option>)}</select></div>
+                <div className="form-group"><label>Year</label><select className="input" value={form.year} onChange={set('year')}>{years.map(y => <option key={y}>{y}</option>)}</select></div>
+                <div className="form-group">
+                  <label>Gender * (decides your hostel block)</label>
+                  <select className="input" value={form.gender} onChange={set('gender')} required>
+                    <option value="">Select</option>
+                    <option value="M">Male (Boys hostels A, B)</option>
+                    <option value="F">Female (Girls hostels C, D)</option>
+                  </select>
+                </div>
+                <div className="form-group"><label>Current CGPA *</label><input type="number" className="input mono" min="0" max="10" step="0.01" value={form.cgpa} onChange={set('cgpa')} placeholder="8.50" required /></div>
+              </div>
+
+              <h4 style={{ margin: '8px 0 10px', color: 'var(--blue-700)' }}>Guardian & Address</h4>
+              <div className="grid-2" style={{ gap: '0 16px' }}>
+                <div className="form-group"><label>Guardian name</label><input className="input" value={form.guardian_name} onChange={set('guardian_name')} /></div>
+                <div className="form-group"><label>Guardian phone</label><input type="tel" className="input" value={form.guardian_phone} onChange={set('guardian_phone')} /></div>
+              </div>
+              <div className="form-group"><label>Permanent address</label><textarea className="input" rows={2} value={form.address} onChange={set('address')} /></div>
+
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '6px' }}>
+                <button type="submit" className="btn" disabled={submitting}><i className="fa-solid fa-user-plus"></i> {submitting ? 'Creating account...' : 'Create account'}</button>
+                <button type="button" className="btn-outline" onClick={onBack}>Back to sign in</button>
+              </div>
+            </form>
           </div>
         </div>
       );
@@ -779,13 +884,14 @@
                   <p>Name: <b>{student?.name}</b></p>
                   <p>Numeric Roll Number: <b className="mono">{student?.roll_no}</b></p>
                   <p>Email Address: <b>{student?.email}</b></p>
-                  <p>Course: <b>{student?.course}</b></p>
+                  <p>Course: <b>{student?.course || '-'}</b> • {student?.year || '-'}</p>
+                  <p>CGPA: <b className="mono">{student?.cgpa ?? '-'}</b></p>
                   <p>Hostel & Room: <b>{student?.hostel_block}, Room {student?.room_number}</b></p>
                 </div>
                 <div>
-                  <p>Guardian Name: <b>{student?.guardian_name}</b></p>
-                  <p>Emergency Contact: <b>{student?.guardian_phone}</b></p>
-                  <p>Permanent Address: <b>{student?.address}</b></p>
+                  <p>Guardian Name: <b>{student?.guardian_name || '-'}</b></p>
+                  <p>Emergency Contact: <b>{student?.guardian_phone || '-'}</b></p>
+                  <p>Permanent Address: <b>{student?.address || '-'}</b></p>
                   <p>Calculated Late Entries (Closing 8:30 PM): <b>{stats?.late_entries_count || 0} Late Scans</b></p>
                 </div>
               </div>
