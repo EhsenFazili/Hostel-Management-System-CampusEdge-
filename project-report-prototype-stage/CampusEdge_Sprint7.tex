@@ -1,0 +1,149 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, shapes.symbols, arrows.meta, positioning, calc}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 6 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+
+\tikzset{
+  box/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  okbox/.style={rectangle, rounded corners, draw, fill=green!12, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  badbox/.style={rectangle, rounded corners, draw=red!70, dashed, thick, fill=red!8, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  dbbox/.style={cylinder, shape border rotate=90, aspect=0.25, draw, fill=orange!15, minimum height=1.4cm, minimum width=2.6cm, align=center, font=\small},
+  note/.style={rectangle, draw=red!70, fill=white, text width=9cm, align=center, font=\small\itshape, inner sep=4pt},
+  flow/.style={thick, -{Stealth[length=2.2mm]}},
+  badflow/.style={thick, dashed, red!70, -{Stealth[length=2.2mm]}},
+  stp/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  fixstep/.style={rectangle, rounded corners, draw, fill=orange!18, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  ent/.style={rectangle split, rectangle split parts=2, draw, rectangle split part fill={blue!20,white}, text width=3.5cm, align=left, font=\scriptsize},
+  entnew/.style={rectangle split, rectangle split parts=2, draw=orange!80!black, thick, rectangle split part fill={orange!25,white}, text width=3.5cm, align=left, font=\scriptsize},
+  rel/.style={thick, -{Stealth[length=2mm]}},
+  chev/.style={rectangle, rounded corners, draw, minimum width=3.2cm, minimum height=1cm, align=center, font=\small\bfseries}
+}
+
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 6 Plan: Registration, Hostel Allotment \& Persistent Storage}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Sprint 6 Overview}
+\textbf{Sprint 6 (Weeks 10--11)} --- Agile Methodology
+
+\section{Sprint 6 Objective}
+Sprint 5 delivered the gate pass and mess workflows. This sprint turns CampusEDGE from a demo into a usable product: students can register for themselves, form groups and be allotted rooms by merit, and the data that matters most now survives a server restart. The objective is to deliver student registration and secure login, a SQLite-backed database, and the complete hostel allotment lifecycle (groups, invite links, ranked preferences, merit allotment, publish), together with a unified blue and gold design system.
+
+\section{Sprint 6 Backlog}
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-147 & Student registration with browser and server validation; duplicate email/roll rejected; all errors shown at once. & Done \\
+CE-148 & Scrypt password hashing, HMAC-signed tokens checked on every request, 7-day session, auto sign-out on expiry. & Done \\
+CE-149 & Login by email or roll number; warden accounts seeded only (no self-registration). & Done \\
+CE-150 & Move users and allotment data into a built-in SQLite database with demo-data seeding and a reset command. & Done \\
+CE-151 & Allotment groups: create (1--4 members, same block), 6-character invite code and link, join, leave, automatic leadership transfer. & Done \\
+CE-152 & Hostel preference ranking by the group leader; groups lock once the allotment is run. & Done \\
+CE-153 & Merit allotment engine: rank by group average CGPA, exact-size room first, then smallest larger room in preferences. & Done \\
+CE-154 & Warden console: merit preview, run (draft, re-runnable), publish, reset round, stats and occupancy views. & Done \\
+CE-155 & Student result card (hostel, room, type, choice met, merit rank, roommates) and 200-student demo dataset. & Done \\
+CE-156 & Blue and gold design system; consistent JSON error handling across the API. & Done \\
+CE-157 & Move gate pass, mess and remaining modules from memory into SQLite. & Not Started \\
+CE-158 & Filter dashboard pending fee bills per student. & Not Started \\
+CE-159 & Retire unused artefacts (MySQL \texttt{db.js}/\texttt{schema.sql}, unused \texttt{src/App.jsx}). & Not Started \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{What Was Added and Updated}
+\begin{center}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Type} & \textbf{Change} \\
+\midrule
+Added & Student self-registration with academic and guardian details, validated on both client and server. \\
+Added & Secure authentication: scrypt-hashed passwords, signed tokens, 7-day sessions, automatic sign-out and return to login. \\
+Added & Complete hostel allotment lifecycle for students and wardens, including invite links and a result card. \\
+Added & 200-student demo dataset (rolls 1024171000--1024171199) for realistic allotment runs. \\
+Updated & Storage moved from an in-memory object to SQLite for users, groups, members, preferences and allotment results. \\
+Updated & Database direction changed from MySQL/PostgreSQL to the SQLite module built into Node (Node 22.5 or newer). \\
+Updated & Interface restyled with the blue and gold design system (Outfit and JetBrains Mono). \\
+Updated & Fake demo mess transaction removed; points are deducted only when a meal is scanned. \\
+Updated & API responses unified to \texttt{\{ success, message, ... \}} with JSON error handling. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Sprint 6 Technical Deliverables \& Architecture}
+
+\subsection{Backend Infrastructure}
+The Express 5 server remains a single file and now serves both the API and the frontend on port 5000. Authentication endpoints cover register, login and a ``who am I'' check. The allotment API covers hostel listing, the student's own group and result, group create/join/leave, leader-only preference updates, and warden run, publish and reset actions.
+
+\subsection{Database Design}
+Six tables now persist across restarts: users, allotment groups, group members, the allotment round, allotment results and previous rooms. The previous-room table lets a reset restore each student's earlier room. Gate passes, mess wallets and scans, complaints, leaves, notices and bills are still held in memory.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[box] (spa) at (0,0) {React 18 SPA\\(\texttt{index.html})};
+\node[okbox] (srv) at (4.4,0) {Express 5\\\texttt{server.js}};
+\node[dbbox] (sql) at (9,1.4) {SQLite\\users, groups,\\allotment};
+\node[dbbox] (mem) at (9,-1.6) {In memory\\passes, mess,\\bills (resets)};
+\draw[flow] (spa) -- (srv);
+\draw[flow] (srv) -- (sql);
+\draw[badflow] (srv) -- (mem);
+\end{tikzpicture}%
+}
+\caption{Storage after Sprint 6 (solid = persistent, dashed = resets on restart)}
+\end{figure}
+
+\subsection{Allotment Lifecycle}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[stp] (a1) at (0,0) {Student creates group (1--4)};
+\node[stp] (a2) at (3.1,0) {Friends join via invite link};
+\node[stp] (a3) at (6.2,0) {Leader ranks hostels};
+\node[stp] (a4) at (9.3,0) {Warden runs allotment (draft)};
+\node[stp] (a5) at (12.4,0) {Warden publishes results};
+\node[stp] (a6) at (15.5,0) {Student sees room card};
+\foreach \s/\t in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6} \draw[flow] (\s) -- (\t);
+\end{tikzpicture}%
+}
+\caption{Hostel allotment lifecycle}
+\end{figure}
+Placement rules: Hostels A and B are boys, C and D are girls (219 beds). Groups are ranked by average CGPA, with ties going to the group created first. Each group receives an exact-size room in its first choice, then second choice, then the smallest larger room among its preferences, otherwise no room. Groups are not forcibly paired with strangers.
+
+\section{Sprint 6 Risk Management}
+\subsection{Partially Persistent Data}
+Gate passes, mess wallets and scans, complaints and bills still reset on restart.
+\noindent\textit{Mitigation:} Moving these modules into SQLite is the lead item for Sprint 7 (CE-157).
+
+\subsection{Duplicate Frontend and Unused Database Code}
+A second Vite frontend and the MySQL files remain in the repository but are not used, which can confuse new contributors.
+\noindent\textit{Mitigation:} Decide whether to delete or migrate them (CE-159) and document the live entry points in the README.
+
+\subsection{Static Mess QR}
+The mess QR is signed but static, so a photograph works from anywhere. Impact is limited because each student is still charged and capped at one scan per meal.
+\noindent\textit{Mitigation:} Rotating or per-meal signatures are planned.
+
+\section{Sprint 6 Retrospective}
+\subsection{Successes}
+Students can now sign up and be allotted rooms without any developer involvement, and the allotment result is fair, explainable (choice met, merit rank) and re-runnable until published. Moving to SQLite gave real persistence without adding an external database to install.
+\subsection{Action Items for Sprint 7}
+Move the remaining in-memory modules into SQLite; make an approved gate pass unlock the Exit QR and flag late returns; add room swaps with warden approval and an audit log; add an admin editor for the weekly menu and manual room assignment; add profile editing and password reset; send notifications when results publish or a pass is reviewed; and split \texttt{server.js} and \texttt{index.html} into modules.
+
+\end{document}
