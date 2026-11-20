@@ -125,6 +125,10 @@ function isAdmin(user) {
   return user && user.role === 'admin';
 }
 
+function isGuard(user) {
+  return user && (user.role === 'guard' || user.role === 'admin');
+}
+
 let DatabaseSync;
 try {
   ({ DatabaseSync } = require('node:sqlite'));
@@ -316,6 +320,7 @@ function seedDatabase() {
     const insertUser = sql.prepare(insertUserSql);
     insertUser.run('1024170407', 'Naman Bansal', 'naman@campusedge.edu', demoHash, 'student', 'M', 8.62, 'Hostel J', '213', '+91 8427338684', 'Deepak Bansal', '+91 9812345678', 'Budhlada, Mansa, Punjab', 'B.Tech Computer Science & Engineering', '3rd Year (Semester 5)');
     insertUser.run('WARDEN01', 'Hostel Warden', 'warden@campusedge.edu', hashPassword('admin123'), 'admin', null, null, 'Hostel J', 'Office', '+91 9876500000', null, null, null, null, null);
+    insertUser.run('GUARD01', 'Guard Rajesh Singh', 'guard@campusedge.edu', hashPassword('guard123'), 'guard', 'M', null, 'Main Gate 1', 'Security Post', '+91 9876543210', null, null, 'Main Security Gate, TIET', null, null);
 
     const students = [];
     for (let i = 0; i < 200; i++) {
@@ -353,6 +358,12 @@ function seedDatabase() {
 }
 
 seedDatabase();
+
+// Ensure demo guard exists even if database was created previously
+if (!q.get('SELECT 1 FROM users WHERE roll_no = ?', 'GUARD01')) {
+  q.run(insertUserSql, 'GUARD01', 'Guard Rajesh Singh', 'guard@campusedge.edu', hashPassword('guard123'), 'guard', 'M', null, 'Main Gate 1', 'Security Post', '+91 9876543210', null, null, 'Main Security Gate, TIET', null, null);
+  console.log('Demo security guard ensured: guard@campusedge.edu / guard123');
+}
 
 const GROUP_SUMMARY_SQL = `
   SELECT g.id, g.name, g.gender, g.leader_id, g.invite_code, g.preferences, g.created_at,
@@ -804,6 +815,197 @@ function reviewGatePass(req, res, status) {
 app.patch('/api/admin/gatepass/:id/approve', (req, res) => reviewGatePass(req, res, 'APPROVED'));
 app.patch('/api/admin/gatepass/:id/reject', (req, res) => reviewGatePass(req, res, 'REJECTED'));
 
+// ==========================================
+// SECURITY GUARD PORTAL API ENDPOINTS
+// ==========================================
+
+app.get('/api/guard/dashboard', (req, res) => {
+  const guard = requireGuard(req, res);
+  if (!guard) return;
+
+  const ist = getIstNow();
+  const curfewMinutes = 20 * 60 + 30; // 8:30 PM = 1230 minutes
+  const isCurfewActive = ist.minutes >= curfewMinutes;
+
+  const todayDate = ist.date;
+  const todayMovements = db.hostel_movements.filter(m => (m.scanned_at || '').startsWith(todayDate));
+  const lateEntries = db.hostel_movements.filter(m => m.is_late);
+
+  const lastMovementByRoll = new Map();
+  db.hostel_movements.forEach(m => {
+    lastMovementByRoll.set(m.roll_no, m);
+  });
+  let outsideCount = 0;
+  lastMovementByRoll.forEach(m => {
+    if (m.movement_type === 'EXIT') outsideCount++;
+  });
+
+  res.json({
+    success: true,
+    guard: {
+      id: guard.id,
+      name: guard.name,
+      roll_no: guard.roll_no,
+      role: guard.role,
+      gate_location: guard.hostel_block || 'Main Gate 1',
+      phone: guard.phone
+    },
+    system_status: {
+      ist_date: ist.date,
+      ist_time: formatIstTime(new Date()),
+      curfew_cutoff: '8:30 PM (20:30 IST)',
+      is_curfew_active: isCurfewActive
+    },
+    stats: {
+      total_movements_today: todayMovements.length || db.hostel_movements.length,
+      late_entries_count: lateEntries.length,
+      students_outside: outsideCount
+    },
+    recent_movements: [...db.hostel_movements].reverse().slice(0, 30),
+    active_late_violations: lateEntries.slice(-10).reverse()
+  });
+});
+
+app.post('/api/guard/verify-scan', (req, res) => {
+  const guard = requireGuard(req, res);
+  if (!guard) return;
+
+  let rawData = req.body.qr_data || '';
+  if (!rawData) return res.status(400).json({ success: false, message: 'Please provide QR Pass data.' });
+
+  if (rawData.includes('data=')) {
+    try {
+      const url = new URL(rawData.startsWith('http') ? rawData : `http://localhost/${rawData}`);
+      rawData = url.searchParams.get('data') || rawData;
+    } catch (e) {
+      const idx = rawData.indexOf('data=');
+      rawData = rawData.substring(idx + 5).split('&')[0];
+    }
+  }
+
+  try {
+    const decodedStr = Buffer.from(decodeURIComponent(rawData), 'base64').toString('utf-8');
+    const payload = JSON.parse(decodedStr);
+
+    if (!payload || !payload.signature || !payload.expiresAt) {
+      return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
+    }
+
+    const isExpired = Date.now() > payload.expiresAt;
+    const rawSig = `${payload.tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${payload.passType}:${payload.issuedAt}:${payload.expiresAt}`;
+    const expectedSig = crypto.createHmac('sha256', QR_SECRET).update(rawSig).digest('hex');
+    const isSignatureValid = (expectedSig === payload.signature);
+
+    const student = getUser(payload.studentId) || q.get('SELECT * FROM users WHERE roll_no = ?', payload.rollNo);
+
+    const ist = getIstNow();
+    const curfewMinutes = 20 * 60 + 30; // 8:30 PM
+    const isLate = (payload.passType === 'ENTRY' && ist.minutes > curfewMinutes);
+    const lateMinutes = isLate ? (ist.minutes - curfewMinutes) : 0;
+
+    const approvedPass = db.gate_passes.find(p => p.roll_no === payload.rollNo && p.status === 'APPROVED');
+
+    return res.json({
+      success: true,
+      valid: isSignatureValid && !isExpired,
+      isExpired,
+      isSignatureValid,
+      isLate,
+      lateMinutes,
+      payload,
+      approvedGatePass: approvedPass || null,
+      student: student ? {
+        id: student.id,
+        name: student.name,
+        roll_no: student.roll_no,
+        email: student.email,
+        hostel_block: student.hostel_block,
+        room_number: student.room_number,
+        phone: student.phone,
+        guardian_phone: student.guardian_phone
+      } : {
+        name: payload.studentName,
+        roll_no: payload.rollNo,
+        email: payload.email,
+        hostel_block: payload.hostelBlock,
+        room_number: payload.roomNumber
+      }
+    });
+  } catch (e) {
+    return res.status(400).json({ success: false, message: 'Invalid or corrupted QR pass data.' });
+  }
+});
+
+app.post('/api/guard/record-movement', (req, res) => {
+  const guard = requireGuard(req, res);
+  if (!guard) return;
+
+  const { student_id, roll_no, movement_type, gate_location, qr_token_id, notes } = req.body || {};
+  if (!roll_no || !movement_type) {
+    return res.status(400).json({ success: false, message: 'Roll number and movement type (ENTRY/EXIT) are required.' });
+  }
+
+  const student = (student_id ? getUser(student_id) : null) || q.get('SELECT * FROM users WHERE roll_no = ?', roll_no);
+  if (!student) {
+    return res.status(404).json({ success: false, message: `Student with roll number ${roll_no} not found.` });
+  }
+
+  const type = movement_type.toUpperCase() === 'EXIT' ? 'EXIT' : 'ENTRY';
+  const ist = getIstNow();
+  const curfewMinutes = 20 * 60 + 30; // 8:30 PM
+  const isLate = (type === 'ENTRY' && ist.minutes > curfewMinutes);
+  const lateMinutes = isLate ? (ist.minutes - curfewMinutes) : 0;
+
+  const movementRecord = {
+    id: db.hostel_movements.length + 1,
+    student_id: student.id,
+    roll_no: student.roll_no,
+    student_name: student.name,
+    hostel_block: student.hostel_block || 'Hostel J',
+    room_number: student.room_number || '-',
+    movement_type: type,
+    gate_location: gate_location || guard.hostel_block || 'Main Gate 1',
+    scanned_at: new Date().toISOString(),
+    scanned_by_guard: guard.name,
+    is_late: isLate,
+    late_minutes: lateMinutes,
+    qr_token_id: qr_token_id || `guard-scan-${Date.now()}`,
+    notes: notes || (isLate ? `Entry after 8:30 PM curfew (${lateMinutes} mins late)` : 'Authorized movement')
+  };
+
+  db.hostel_movements.push(movementRecord);
+
+  res.json({
+    success: true,
+    message: `${type} movement logged successfully for ${student.name} (${student.roll_no})${isLate ? ` [FLAGGED LATE: +${lateMinutes}m]` : ''}.`,
+    movement: movementRecord
+  });
+});
+
+app.get('/api/guard/students/search', (req, res) => {
+  const guard = requireGuard(req, res);
+  if (!guard) return;
+
+  const query = String(req.query.q || '').trim();
+  if (!query) return res.json({ success: true, students: [] });
+
+  const rows = q.all(`SELECT id, roll_no, name, email, gender, hostel_block, room_number, phone, guardian_phone, course, year
+    FROM users WHERE (roll_no LIKE ? OR name LIKE ?) AND role = 'student' LIMIT 10`, `%${query}%`, `%${query}%`);
+
+  const results = rows.map(s => {
+    const moves = db.hostel_movements.filter(m => m.student_id === s.id);
+    const last = moves.length > 0 ? moves[moves.length - 1] : null;
+    const currentStatus = (last && last.movement_type === 'EXIT') ? 'OUTSIDE_HOSTEL' : 'INSIDE_HOSTEL';
+    return {
+      ...s,
+      current_movement_status: currentStatus,
+      last_movement: last
+    };
+  });
+
+  res.json({ success: true, students: results });
+});
+
 app.get('/api/mess/today', (req, res) => {
   const user = verifyAuthToken(req);
   if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
@@ -869,6 +1071,13 @@ function requireAdmin(req, res) {
   const user = verifyAuthToken(req);
   if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
   if (!isAdmin(user)) { res.status(403).json({ success: false, message: 'Admin access required.' }); return null; }
+  return user;
+}
+
+function requireGuard(req, res) {
+  const user = verifyAuthToken(req);
+  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
+  if (!isGuard(user)) { res.status(403).json({ success: false, message: 'Security Guard access required.' }); return null; }
   return user;
 }
 
