@@ -596,7 +596,288 @@ function PassVerificationPage() {
   );
 }
 
-function HomePage() { return <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}><h2 style={{ color: '#000000' }}>CampusEDGE Hostel Allotment System</h2></div>; }
+function HomePage() {
+  return (
+    <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}>
+      <h2 style={{ color: '#000000', marginTop: 0 }}>CampusEDGE Hostel Allotment System</h2>
+      <p style={{ color: '#555555' }}>Unified Smart Hostel Management System & Student Portal</p>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '15px', marginTop: '20px' }}>
+        <div style={{ border: '2px solid #000000', padding: '15px' }}>
+          <h3>🎓 Student Portal</h3>
+          <p style={{ fontSize: '13px' }}>Room preferences, CGPA merit allotment, signed dynamic QR passes, and mess credits.</p>
+          <Link to="/student" style={{ display: 'inline-block', marginTop: '10px', padding: '6px 12px', background: '#000000', color: '#FFFFFF', textDecoration: 'none', fontWeight: 'bold' }}>
+            Open Student Portal →
+          </Link>
+        </div>
+
+        <div style={{ border: '2px solid #000000', padding: '15px' }}>
+          <h3>👑 Admin Dashboard</h3>
+          <p style={{ fontSize: '13px' }}>Warden console: CGPA merit allotment execution, gate pass approvals, and mess QR generation.</p>
+          <Link to="/admin" style={{ display: 'inline-block', marginTop: '10px', padding: '6px 12px', border: '2px solid #000000', color: '#000000', textDecoration: 'none', fontWeight: 'bold' }}>
+            Open Admin Dashboard →
+          </Link>
+        </div>
+
+        <div style={{ border: '2px solid #10b981', padding: '15px' }}>
+          <h3 style={{ color: '#047857' }}>🛡️ Guard Portal</h3>
+          <p style={{ fontSize: '13px' }}>Security checkpoint station: QR pass verification, 8:30 PM curfew enforcement, and movement logs.</p>
+          <Link to="/guard" style={{ display: 'inline-block', marginTop: '10px', padding: '6px 12px', background: '#10b981', color: '#FFFFFF', textDecoration: 'none', fontWeight: 'bold' }}>
+            Open Guard Portal →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GuardPage() {
+  const { student, loading, logout } = useContext(AuthContext);
+  const [activeTab, setActiveTab] = useState('scan');
+  const [cameraActive, setCameraActive] = useState(false);
+  const [qrInput, setQrInput] = useState('');
+  const [verifyResult, setVerifyResult] = useState(null);
+  const [movements, setMovements] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
+  const [actionMessage, setActionMessage] = useState(null);
+  const qrScannerRef = useRef(null);
+
+  useEffect(() => {
+    if (student && (student.role === 'guard' || student.role === 'admin')) {
+      loadData();
+    }
+    return () => { stopCamera(); };
+  }, [student]);
+
+  async function startCamera() {
+    setCameraActive(true);
+    setTimeout(async () => {
+      try {
+        if (!window.Html5Qrcode) {
+          alert('Camera library loading. Please try again or test with demo pass.');
+          setCameraActive(false);
+          return;
+        }
+        const html5QrCode = new window.Html5Qrcode('guard-camera-viewfinder-vite');
+        qrScannerRef.current = html5QrCode;
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 15, qrbox: { width: 240, height: 240 } },
+          (decodedText) => {
+            stopCamera();
+            setQrInput(decodedText);
+            apiRequest('/guard/verify-scan', 'POST', { qr_data: decodedText }).then(res => {
+              setVerifyResult(res.success ? res : { error: res.message });
+            });
+          },
+          () => {}
+        );
+      } catch (e) {
+        alert('Camera Error: ' + e.message);
+        setCameraActive(false);
+      }
+    }, 150);
+  }
+
+  async function stopCamera() {
+    if (qrScannerRef.current) {
+      try { await qrScannerRef.current.stop(); qrScannerRef.current.clear(); } catch (e) {}
+      qrScannerRef.current = null;
+    }
+    setCameraActive(false);
+  }
+
+  async function loadData() {
+    const res = await apiRequest('/guard/dashboard');
+    if (res.success) {
+      setDashboard(res);
+      setMovements(res.recent_movements || []);
+    }
+  }
+
+  async function handleVerify(e) {
+    if (e) e.preventDefault();
+    if (!qrInput.trim()) return;
+    const res = await apiRequest('/guard/verify-scan', 'POST', { qr_data: qrInput.trim() });
+    setVerifyResult(res.success ? res : { error: res.message || 'Verification Failed' });
+  }
+
+  async function handleRecord(movementType) {
+    if (!verifyResult || !verifyResult.student) return;
+    const res = await apiRequest('/guard/record-movement', 'POST', {
+      student_id: verifyResult.student.id,
+      roll_no: verifyResult.student.roll_no,
+      movement_type: movementType,
+      gate_location: dashboard?.guard?.gate_location || 'Main Gate 1',
+      qr_token_id: verifyResult.payload?.tokenId
+    });
+    if (res.success) {
+      setActionMessage(res.message);
+      setVerifyResult(null);
+      setQrInput('');
+      loadData();
+    } else {
+      alert(res.message);
+    }
+  }
+
+  if (loading) return <div>Loading...</div>;
+  if (!student) return <StudentLogin title="Security Guard Login" defaultEmail="guard@campusedge.edu" defaultPassword="guard123" />;
+  if (student.role !== 'guard' && student.role !== 'admin') {
+    return (
+      <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}>
+        <h2 style={{ marginTop: 0 }}>Security Guard Access Only</h2>
+        <p>You are logged in as <b>{student.name}</b> ({student.role}). Logout and sign in with a guard account.</p>
+        <button onClick={logout} style={btnStyle(true)}>Logout</button>
+      </div>
+    );
+  }
+
+  const isCurfew = dashboard?.system_status?.is_curfew_active;
+
+  return (
+    <div style={{ border: '2px solid #000000', padding: '20px', background: '#FFFFFF', color: '#000000' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #000000', paddingBottom: '10px' }}>
+        <div>
+          <h2 style={{ margin: 0 }}>Security Guard Console: {student.name}</h2>
+          <p style={{ margin: '4px 0 0', fontSize: '13px' }}>Gate: <b>{dashboard?.guard?.gate_location || 'Main Gate 1'}</b> | Status: <b>{isCurfew ? '🔴 8:30 PM Curfew Active (Entries Flagged Late)' : '🟢 Normal Hours'}</b></p>
+        </div>
+        <button onClick={logout} style={btnStyle(true)}>Logout</button>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', margin: '15px 0' }}>
+        {[['scan', 'Scan Pass'], ['movements', 'Gate Movements'], ['late', 'Curfew Violations']].map(([key, label]) => (
+          <button key={key} onClick={() => setActiveTab(key)} style={btnStyle(activeTab === key)}>{label}</button>
+        ))}
+      </div>
+
+      {actionMessage && <p style={{ fontWeight: 'bold', color: '#15803d' }}>{actionMessage}</p>}
+
+      {activeTab === 'scan' && (
+        <div>
+          <h3>Digital Pass Scanner</h3>
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+            {!cameraActive ? (
+              <button type="button" onClick={startCamera} style={{ ...btnStyle(true), background: '#10b981', borderColor: '#10b981' }}>
+                📷 Turn On Camera Scanner
+              </button>
+            ) : (
+              <button type="button" onClick={stopCamera} style={{ ...btnStyle(true), background: '#dc2626', borderColor: '#dc2626' }}>
+                🛑 Stop Camera
+              </button>
+            )}
+            <button type="button" onClick={() => {
+              setQrInput('http://localhost:5000/verify-pass?data=DEMO');
+              setVerifyResult({
+                valid: true,
+                isLate: false,
+                payload: { passType: 'ENTRY', gateLocation: 'Main Gate 1' },
+                student: { name: 'Naman Bansal', roll_no: '1024170407', hostel_block: 'Hostel J', room_number: '213' }
+              });
+            }} style={btnStyle(false)}>⚡ Test Demo Student Pass</button>
+          </div>
+
+          {cameraActive && (
+            <div style={{ textAlign: 'center', marginBottom: '15px', border: '2px solid #10b981', padding: '10px', background: '#F0FDF4' }}>
+              <div id="guard-camera-viewfinder-vite" style={{ width: '100%', maxWidth: '320px', minHeight: '240px', margin: '0 auto', background: '#000' }}></div>
+              <p style={{ fontSize: '12px', margin: '6px 0 0', color: '#047857' }}>Aim camera at student QR code</p>
+            </div>
+          )}
+
+          <form onSubmit={handleVerify} style={{ marginBottom: '15px' }}>
+            <textarea
+              style={{ width: '100%', padding: '8px', border: '2px solid #000000', fontFamily: 'monospace' }}
+              rows="3"
+              placeholder="Or paste QR payload / verification URL manually..."
+              value={qrInput}
+              onChange={e => setQrInput(e.target.value)}
+            />
+            <div style={{ marginTop: '8px' }}>
+              <button type="submit" style={btnStyle(true)}>Verify Pasted Pass</button>
+            </div>
+          </form>
+
+          {verifyResult && (
+            <div style={{ border: `2px solid ${verifyResult.valid ? '#15803d' : '#dc2626'}`, padding: '15px', background: '#F8F9FA' }}>
+              <h4 style={{ margin: '0 0 10px', color: verifyResult.valid ? '#15803d' : '#dc2626' }}>
+                {verifyResult.valid ? '🟢 VALID PASS' : '🔴 INVALID PASS'} {verifyResult.isLate ? '(⚠️ LATE CURFEW VIOLATION)' : ''}
+              </h4>
+              <p>Student: <b>{verifyResult.student?.name} ({verifyResult.student?.roll_no})</b></p>
+              <p>Hostel & Room: <b>{verifyResult.student?.hostel_block}, Room {verifyResult.student?.room_number}</b></p>
+              <p>Pass Direction: <b>{verifyResult.payload?.passType}</b></p>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button onClick={() => handleRecord('ENTRY')} style={{ ...btnStyle(true), background: '#15803d' }}>Allow & Log Entry</button>
+                <button onClick={() => handleRecord('EXIT')} style={{ ...btnStyle(true), background: '#0284c7' }}>Allow & Log Exit</button>
+                <button onClick={() => setVerifyResult(null)} style={{ ...btnStyle(false), borderColor: '#dc2626', color: '#dc2626' }}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'movements' && (
+        <div>
+          <h3>Recent Gate Movements</h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ background: '#F1F5F9', textAlign: 'left', borderBottom: '2px solid #000000' }}>
+                <th style={{ padding: '8px' }}>#</th>
+                <th style={{ padding: '8px' }}>Student</th>
+                <th style={{ padding: '8px' }}>Roll</th>
+                <th style={{ padding: '8px' }}>Type</th>
+                <th style={{ padding: '8px' }}>Time</th>
+                <th style={{ padding: '8px' }}>Curfew Status</th>
+                <th style={{ padding: '8px' }}>Guard</th>
+              </tr>
+            </thead>
+            <tbody>
+              {movements.map(m => (
+                <tr key={m.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                  <td style={{ padding: '8px' }}>{m.id}</td>
+                  <td style={{ padding: '8px', fontWeight: 'bold' }}>{m.student_name || 'Naman Bansal'}</td>
+                  <td style={{ padding: '8px' }}>{m.roll_no}</td>
+                  <td style={{ padding: '8px', fontWeight: 'bold' }}>{m.movement_type}</td>
+                  <td style={{ padding: '8px' }}>{new Date(m.scanned_at).toLocaleTimeString()}</td>
+                  <td style={{ padding: '8px' }}>{m.is_late ? `🔴 LATE (+${m.late_minutes}m)` : '🟢 On Time'}</td>
+                  <td style={{ padding: '8px' }}>{m.scanned_by_guard}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTab === 'late' && (
+        <div>
+          <h3 style={{ color: '#dc2626' }}>Curfew Late Violations Report</h3>
+          <p>List of students entering campus after 8:30 PM cutoff:</p>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ background: '#FEF2F2', textAlign: 'left', borderBottom: '2px solid #dc2626' }}>
+                <th style={{ padding: '8px' }}>Roll No</th>
+                <th style={{ padding: '8px' }}>Name</th>
+                <th style={{ padding: '8px' }}>Hostel</th>
+                <th style={{ padding: '8px' }}>Minutes Late</th>
+                <th style={{ padding: '8px' }}>Guard</th>
+              </tr>
+            </thead>
+            <tbody>
+              {movements.filter(m => m.is_late).map(m => (
+                <tr key={m.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                  <td style={{ padding: '8px', fontWeight: 'bold' }}>{m.roll_no}</td>
+                  <td style={{ padding: '8px' }}>{m.student_name || 'Naman Bansal'}</td>
+                  <td style={{ padding: '8px' }}>{m.hostel_block}</td>
+                  <td style={{ padding: '8px', color: '#dc2626', fontWeight: 'bold' }}>+{m.late_minutes} mins</td>
+                  <td style={{ padding: '8px' }}>{m.scanned_by_guard}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 function AdminPage() {
   const { student, loading, logout } = useContext(AuthContext);
   const [activeTab, setActiveTab] = useState('gate-passes');
@@ -638,13 +919,15 @@ function App() {
           <nav style={{ marginBottom: '20px', borderBottom: '2px solid #000000', paddingBottom: '10px' }}>
             <Link to="/" style={{ marginRight: '15px', fontWeight: 'bold', color: '#000000' }}>Home</Link>
             <Link to="/student" style={{ marginRight: '15px', fontWeight: 'bold', color: '#000000' }}>Student Portal</Link>
-            <Link to="/admin" style={{ fontWeight: 'bold', color: '#000000' }}>Admin Dashboard</Link>
+            <Link to="/admin" style={{ marginRight: '15px', fontWeight: 'bold', color: '#000000' }}>Admin Dashboard</Link>
+            <Link to="/guard" style={{ fontWeight: 'bold', color: '#047857' }}>Guard Portal</Link>
           </nav>
 
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/student" element={<StudentPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/guard" element={<GuardPage />} />
             <Route path="/verify-pass" element={<PassVerificationPage />} />
             <Route path="/mess-scan" element={<MessScanPage />} />
           </Routes>
