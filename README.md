@@ -1,692 +1,343 @@
-# 🏰 CampusEDGE – Unified Smart Hostel Management System
+# CampusEDGE: Hostel Management System
 
-![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-Build%20Tool-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+A hostel management portal for students and wardens: hostel allotment, gate passes, a QR-based mess wallet, visitor passes, complaints, fee bills and more, all in one web app.
 
-> **Room allotment, gate security, and daily hostel life — unified in one full-stack platform.**
-
-CampusEDGE is a full-stack smart hostel management platform designed to digitize room allotment, gate security, maintenance, and everyday hostel operations.
-
-The platform replaces paper-based workflows with a centralized, role-based system featuring **CGPA-weighted room allotment, HMAC-SHA256 signed dynamic QR gate passes, concurrency-safe PostgreSQL transactions, movement logging, and multi-role access control.**
+> **Stack:** Node.js + Express 5 · MongoDB Atlas (Mongoose) · React 18 (single-page, loaded from CDN) · QRCode.js · html5-qrcode
 
 ---
 
-## 📑 Table of Contents
+## Highlights
 
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-- [User Roles](#-user-roles)
-- [System Architecture](#-system-architecture)
-- [Security Architecture](#-security-architecture)
-- [Tech Stack](#️-tech-stack)
-- [Project Structure](#-project-structure)
-- [Database Model](#️-database-model)
-- [Quick Start](#-quick-start)
-- [Detailed Setup](#-detailed-setup)
-- [Environment Variables](#️-environment-variables)
-- [Development Roadmap](#-development-roadmap)
-- [Team](#-team)
-- [License](#-license)
+| | Feature | What it does |
+|---|---|---|
+| 🧑‍🎓 | **Student registration** | New students sign up with their academic and guardian details. Accounts are saved in the database, and passwords are hashed. |
+| 🏠 | **Hostel allotment** | Form groups of up to 4 via invite links, rank hostels, and get rooms allotted by group average CGPA. |
+| 🚪 | **Gate pass workflow** | Students request outings; the warden approves or rejects with a reason. Status updates live every 5 seconds. |
+| 🍽️ | **Mess QR wallet** | Scan the mess QR to mark a meal. Points are deducted by meal time, with paneer/egg specials priced at ₹75. |
+| 🔐 | **Signed QR passes** | HMAC-signed Exit/Entry and visitor QR passes that guards can verify. |
+| 🛡️ | **Guard portal** | Security guards scan student QR passes with a camera, log entries and exits, and flag curfew violations after 8:30 PM. |
+| ⭐ | **Room ratings** | Residents rate their room on 4 categories. Hostel averages show while students rank preferences, and the warden sees the lowest-rated rooms. |
+| 🎨 | **Blue & gold theme** | A clean, responsive UI built on a shared design system. |
 
 ---
 
-## 📌 Overview
+## Quick Start
 
-Traditional hostel management often relies on spreadsheets, paper forms, messaging groups, and manual verification.
+**Requirements:** [Node.js](https://nodejs.org) **20 or newer** (`node -v`), Git, and a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster (or a local MongoDB).
 
-CampusEDGE provides a unified digital platform for the hostel lifecycle — from room application and allotment to gate movement and post-stay room reviews.
-
-### Problems Addressed
-
-- 📋 Manual and inconsistent room allotment
-- 🔓 Easily forged or reused physical gate passes
-- 🧰 Scattered maintenance complaints
-- 🧾 Lack of centralized notices and fee information
-- 🏚️ No visibility into room conditions before allotment
-- 📊 Limited accountability for hostel movement and complaints
-
----
-
-## 🚀 Key Features
-
-### 🧮 1. CGPA-Weighted Room Allotment
-
-Students can create groups of up to four members and submit ranked hostel/room preferences.
-
-The allocation engine:
-
-1. Accepts student/group preferences.
-2. Calculates the average group CGPA.
-3. Processes groups according to the allotment rules.
-4. Matches available rooms with submitted preferences.
-5. Uses PostgreSQL transactions and row-level locking to prevent concurrent allocation conflicts.
-
-### 🔐 2. HMAC-SHA256 Dynamic QR Gate Passes
-
-CampusEDGE replaces paper gate passes with dynamically generated QR passes.
-
-Each pass can contain:
-
-- Student identity
-- Roll number
-- Name
-- Email
-- Timestamp
-- Pass status
-
-The payload is cryptographically signed using **HMAC-SHA256**.
-
-Passes are designed around a **5-minute validity window** to reduce the risk of stale or copied passes.
-
-The system also supports:
-
-- Exit/re-entry status
-- Countdown expiry
-- One-click refresh
-- Server-side signature verification
-- Curfew enforcement
-
-### 🛡️ 3. Guard Scan Verification
-
-Security guards have a dedicated QR scanning workflow.
-
-Every scan is verified server-side before access is granted.
-
-The verification flow checks:
-
-- HMAC signature
-- Pass timestamp
-- Pass status
-- Curfew conditions
-- Student identity
-- Guard identity
-
-Scan metadata is logged to create an auditable history of hostel movement.
-
-### 🌙 4. Curfew Enforcement
-
-CampusEDGE incorporates hostel curfew rules into gate verification.
-
-The current system uses an **8:30 PM curfew rule** as part of the gate-pass validation workflow.
-
-### 📊 5. Movement Logging
-
-The system maintains a digital record of hostel gate activity.
-
-Movement records can include:
-
-- Student identity
-- Guard identity
-- Entry/exit status
-- Timestamp
-- Gate pass information
-- Verification result
-
-### ⭐ 6. Past-Resident Room Reviews
-
-Outgoing residents can provide information for future students.
-
-Students can:
-
-- Rate room conditions from 1–5 stars
-- Upload real room photographs
-- Add room notes
-- Share useful information with incoming residents
-
-### 🧰 7. Maintenance Complaints
-
-Students can digitally raise and track maintenance complaints instead of relying on paper registers or messaging groups.
-
-The platform supports:
-
-- Complaint creation
-- Complaint tracking
-- Status updates
-- Caretaker management
-- Block-specific complaint queues
-
-### 🧾 8. Daily-Life Dashboard
-
-The student dashboard brings common hostel utilities into one place:
-
-- 📢 Notices
-- 🧰 Maintenance complaints
-- 💳 Mess credit information
-- 🧾 Fee receipts
-- 🔑 Gate passes
-- 🏠 Room information
-
----
-
-## 👥 User Roles
-
-| Role | Capabilities |
-|------|--------------|
-| 👑 **Super Admin** | Manage rooms and blocks, run allotment, review applications, view hostel-wide statistics |
-| 🏨 **Caretaker** | Approve late-night permits, review gate passes, manage complaints, moderate room reviews |
-| 🛡️ **Security Guard** | Scan QR passes, verify signatures, enforce curfew rules, log movement |
-| 🎓 **Student** | Submit room preferences, generate gate passes, view mess credits, access receipts, raise complaints |
-
----
-
-## 🏗️ System Architecture
-
-```text
-                    ┌─────────────────────┐
-                    │      React App      │
-                    │ Student/Admin/      │
-                    │ Caretaker/Guard UI  │
-                    └──────────┬──────────┘
-                               │
-                               │ REST API
-                               ▼
-                    ┌─────────────────────┐
-                    │   Node.js + Express │
-                    │                     │
-                    │ Auth / RBAC         │
-                    │ Allotment           │
-                    │ Gate Pass           │
-                    │ Complaints          │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │     PostgreSQL      │
-                    │                     │
-                    │ Users               │
-                    │ Rooms               │
-                    │ Applications        │
-                    │ GatePasses           │
-                    │ MovementLogs        │
-                    │ Complaints          │
-                    │ Reviews             │
-                    └─────────────────────┘
+```bash
+git clone https://github.com/NamanBansal9/Hostel-Management-System-CampusEdge-.git
+cd Hostel-Management-System-CampusEdge-/code/backend
+npm install
+cp .env.example .env        # Windows: Copy-Item .env.example .env
 ```
 
-### Gate Pass Flow
+Open `.env` and set `MONGODB_URI` to your Atlas connection string (see below). Then:
 
-```text
-Student
-   │
-   ▼
-Generate Pass
-   │
-   ▼
-HMAC-SHA256 Signing
-   │
-   ▼
-Dynamic QR Code
-   │
-   ▼
-Guard Scans QR
-   │
-   ▼
-Server Verification
-   │
-   ├── Signature Valid?
-   ├── Pass Within Valid Window?
-   ├── Curfew Rules Satisfied?
-   └── Pass Status Valid?
-   │
-   ▼
-Allow / Deny Access
-   │
-   ▼
-Movement Log
+```bash
+npm start
 ```
+
+Open **http://localhost:5000**. The backend serves the frontend too, so no second server is needed.
+On the first start with an empty database, demo data is created automatically.
+
+| Command | Purpose |
+|---|---|
+| `npm start` | Connect to MongoDB and start the server on port 5000 |
+| `npm run reset-db` | Delete the database (recreated with demo data on next start) |
+
+<details>
+<summary><b>MongoDB Atlas setup (one time, free)</b></summary>
+
+1. Create a free **M0** cluster at mongodb.com/atlas.
+2. **Database Access** → add a database user with a password (letters and numbers only is easiest).
+3. **Network Access** → **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`).
+4. **Connect → Drivers** → copy the `mongodb+srv://...` string and put it in `code/backend/.env`:
+   ```
+   MONGODB_URI=mongodb+srv://USER:PASS@cluster0.xxxxx.mongodb.net/
+   ```
+   Replace `USER` and `PASS`. **Never commit `.env`**; it's git-ignored.
+
+The whole team can share one Atlas cluster: everyone puts the same `MONGODB_URI` in their own `.env`.
+No Atlas? Leave `MONGODB_URI` unset and the server uses a local MongoDB at `mongodb://127.0.0.1:27017`.
+</details>
+
+<details>
+<summary><b>Windows notes</b></summary>
+
+- Install Node with `winget install OpenJS.NodeJS.LTS`, then open a **new** PowerShell window.
+- If `npm` says *running scripts is disabled*, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- If `git clone` fails midway on slow Wi-Fi, use `git clone --depth 1 ...`.
+- If the server says *Could not connect to MongoDB*, check the user and password in `MONGODB_URI` and that Atlas Network Access allows your IP.
+</details>
+
+<details>
+<summary><b>Port 5000 already in use?</b></summary>
+
+If `curl localhost:5000/api/status` returns a non-CampusEDGE page, another app (often a Docker container) is using the port.
+Linux: `sudo ss -ltnp | grep 5000`, then `docker stop <name>`. Or run on another port with `PORT=5001 npm start`, but note the frontend expects the API on 5000.
+</details>
+
+### Demo accounts
+
+| Role | Login | Password |
+|---|---|---|
+| Student | `naman@campusedge.edu` (or roll `1024170407`) | `student123` |
+| Warden / Admin | `warden@campusedge.edu` | `admin123` |
+| Security Guard | `guard@campusedge.edu` | `guard123` |
+| 200 allotment students | rolls `1024171000` – `1024171199` | `student123` |
+
+The login page has a **"Use demo account"** button that fills these in. To try it as a new student, click **"Create an account"**.
 
 ---
 
-## 🔒 Security Architecture
+## Features
 
-### JWT Authentication
+### 1. Registration & Login
+- **Sign-up form** with name, roll number (9–12 digits), email, password (8+ characters), gender, CGPA, course, year, phone, guardian details and address.
+- Validated on both the browser and the server. Duplicate emails or roll numbers are rejected, and all errors are shown at once.
+- Login works with **email or roll number**. You stay signed in for 7 days.
+- Passwords are **scrypt-hashed**. Tokens are HMAC-signed and checked on every request.
+- If a session expires, you're signed out automatically and taken back to login.
+- Wardens can't self-register; admin accounts are seeded.
 
-JSON Web Tokens are used for authenticated API requests.
+### 2. Hostel Allotment (`Home (Allotment)` tab)
+**Students**
+- **Create a group** (1–4 members, same block). The creator becomes the leader and gets a **6-character invite code / link** (`/?join=CODE`).
+- Friends open the link, sign in, and the code is pre-filled → **Join**.
+- The leader **ranks hostels** with ↑ ↓. Members can leave; leadership passes on automatically.
+- After publishing: a **result card** with hostel, room, room type, which choice was met, merit rank and roommates.
 
-Protected routes verify the user's authentication token before allowing access to protected resources.
+**Warden** (`Admin Dashboard → Hostel Allotment`)
+- **Merit list preview** → **Run Allotment** (draft, can re-run) → **Publish Results** → students' hostel/room update across the app.
+- **Reset Round** clears results and restores previous rooms.
+- Stats cards, per-hostel occupancy bars, searchable results table and a list of groups without a room.
 
-### Role-Based Access Control
+**Rules**
 
-Role-based middleware ensures users can only access functionality available to their assigned role.
+| Rule | Detail |
+|---|---|
+| Hostels | **A, B → Boys** · **C, D → Girls** (219 beds total) |
+| Room types | Single AC · Single Non-AC · 2-Seater AC · 3-Seater · 4-Seater |
+| Ranking | Group **average CGPA** (high → low); ties go to the group created first |
+| Placement | 1. Exact-size room: 1st choice → 2nd choice → other hostels in the block<br>2. Smallest **larger** room, same order<br>3. **Split** across the fewest rooms, inside one hostel if possible (e.g. 4 → 2+2), else across the block<br>4. No room only if the block has no beds left |
+| Fairness | Never paired with strangers (split rooms hold only your group); groups lock once the allotment is run |
 
-```text
-Student
-   │
-   ├── Student Dashboard ✓
-   ├── Generate Gate Pass ✓
-   └── Admin Dashboard ✗
+### 3. Gate Pass (outing permission)
+- **Student → Gate Pass Request:** destination, reason, leaving time, return time. Full **history** with status and warden remarks.
+- **Warden → Gate Pass Requests:** filter Pending / Approved / Rejected / All, then **Approve** or **Reject with an optional reason**.
+- Both sides **auto-refresh every 5 seconds**, so no reload is needed.
 
-Security Guard
-   │
-   ├── QR Verification ✓
-   ├── Movement Logs ✓
-   └── Room Allocation ✗
-```
+### 4. Mess Wallet & QR Entry (`Mess Points` tab)
+- Wallet balance (1 point = ₹1), recharge (first recharge must reach the 50% deposit of ₹10,000), today's menu, and transactions.
+- The warden prints the **mess QR** (`Admin Dashboard → Mess QR`). Students scan it with their **phone camera**; there's no app to install.
+- **Points are deducted only when you scan**, so skipping a meal costs nothing.
 
-### HMAC-SHA256 Gate Pass Security
+| Meal | Time (IST) | Price |
+|---|---|---|
+| Breakfast | 7:00 – 9:00 AM | ₹30 |
+| Lunch | 12:00 – 3:00 PM | ₹50 · **₹75** if paneer/egg |
+| Dinner | 7:00 – 9:00 PM | ₹50 · **₹75** if paneer/egg |
 
-Gate pass payloads are cryptographically signed using HMAC-SHA256.
+- One scan per meal per day. Scans outside meal hours, repeat scans and forged QRs are all rejected with a clear message.
+- The weekly menu (Sodexo Agira, 1–15 Oct) is in `weekly_menu` in `server.js`. Specials are **Tue lunch** and **Fri dinner**.
 
-```text
-Payload
-   +
-Secret Key
-   │
-   ▼
-HMAC-SHA256
-   │
-   ▼
-Digital Signature
-```
+### 5. Guard Portal (`Guard Portal` tab)
+- Guard login (admins can use it too). Shows the guard on duty, the IST clock and whether the 8:30 PM curfew is active.
+- **Live camera scanner** (html5-qrcode) or paste a QR link → verifies the HMAC signature and expiry, shows the student and any approved gate pass.
+- **Record ENTRY / EXIT**. Entries after 8:30 PM are auto-flagged **LATE** with the minutes late.
+- Stats (movements today, curfew violations, students outside), movement register, student quick lookup by name or roll number, curfew violations report.
 
-During verification, the server recomputes the signature and compares it with the signature contained in the pass.
+### 6. Room Ratings (`Room Rating` tab)
+- After allotment results are published, students rate **their own room** 1–5 on **Cleanliness, Ventilation & Light, Furniture, Quietness**, plus an optional comment (max 500 characters). They can edit it any time.
+- Reviews show the first name and last initial only (e.g. "Naman B.").
+- **Hostel averages** (overall, per category and per room type) appear on the Room Rating tab and as ★ badges next to each hostel while ranking preferences.
+- **Warden → Room Ratings:** hostel scorecards, the 10 lowest-rated rooms, and recent reviews.
+- Ratings from earlier rooms are kept as past ratings. The demo data includes 140 past-semester ratings.
 
-This prevents unauthorized modification of pass data without access to the server-side secret.
-
-### PostgreSQL Transaction Safety
-
-Room allocation uses PostgreSQL transactions and row-level locking.
-
-Conceptually:
-
-```sql
-SELECT *
-FROM rooms
-WHERE id = $1
-FOR UPDATE;
-```
-
-The row remains locked for the relevant transaction so concurrent allocation processes cannot safely allocate the same room at the same time.
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-
-- **React 18**
-- **TypeScript**
-- **JavaScript (ES6+)**
-- **Vite**
-- **React Router**
-- REST API integration
-
-### Backend
-
-- **Node.js**
-- **Express.js**
-- **TypeScript / JavaScript**
-- JWT authentication
-- REST APIs
-
-### Database
-
-- **PostgreSQL**
-- Relational database design
-- Foreign-key constraints
-- Transactions
-- Row-level locking
-
-### Security
-
-- **JWT**
-- **HMAC-SHA256**
-- Role-Based Access Control
-- Server-side QR verification
-- Transaction-safe room allocation
+### 7. Other modules
+- **Dashboard:** inside/outside status, profile, mess balance, late entries (curfew 8:30 PM), unpaid bills.
+- **Exit / Entry QR:** a signed QR valid for 5 minutes, with a verification page for guards.
+- **Visitor Pass:** inter-hostel visit QR tickets.
+- **Notices · Fee Bills · Vacation Leave · Holidays · Complaints · Movement Logs**
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```text
-CampusEDGE/
-│
-├── README.md
-├── LICENSE
-├── .gitignore
-├── .env.example
-│
-├── docs/
-│   ├── architecture.md
-│   ├── database.md
-│   ├── api.md
-│   ├── security.md
-│   └── images/
-│       ├── dashboard.png
-│       ├── allotment.png
-│       ├── gate-pass.png
-│       ├── guard-scan.png
-│       └── architecture.png
-│
+```
+code/
 ├── backend/
-│   ├── package.json
-│   ├── schema.sql
-│   └── src/
-│       ├── config/
-│       ├── controllers/
-│       ├── middleware/
-│       ├── routes/
-│       ├── utils/
-│       └── server.ts
-│
-└── frontend/
-    ├── package.json
-    ├── vite.config.ts
-    └── src/
-        ├── assets/
-        ├── components/
-        ├── context/
-        ├── pages/
-        ├── router/
-        ├── services/
-        └── main.tsx
-```
-
-> Update the structure above if your actual repository uses different filenames or directories.
-
----
-
-## 🗄️ Database Model
-
-CampusEDGE uses PostgreSQL as its relational database.
-
-### Core Entities
-
-| Entity | Purpose |
-|--------|---------|
-| `Users` | Student, guard, caretaker, and admin accounts |
-| `Rooms` | Hostel room inventory and availability |
-| `Applications` | Student/group room preferences |
-| `GatePasses` | Signed dynamic QR gate passes |
-| `MovementLogs` | Entry/exit audit history |
-| `Complaints` | Hostel maintenance requests |
-| `Reviews` | Room ratings, photos, and resident feedback |
-
-### Entity Relationship Overview
-
-```text
-Users
-  │
-  ├──────── Applications
-  │              │
-  │              ▼
-  │            Rooms
-  │
-  ├──────── GatePasses
-  │              │
-  │              ▼
-  │         MovementLogs
-  │
-  └──────── Complaints
-
-Rooms
-  │
-  └──────── Reviews
+│   ├── server.js          # Express API + Mongoose models + allotment engine (single file)
+│   ├── package.json       # npm start / npm run reset-db
+│   ├── .env.example       # copy to .env and add your MONGODB_URI
+│   └── .gitignore         # ignores node_modules/ and .env
+├── frontend/
+│   ├── index.html         # ★ the live app: React via CDN, all pages + styles
+│   └── src/App.jsx        # older Vite app, NOT loaded (see Known Issues)
+├── README.md              # this file
+└── HANDOVER_README.md     # deep technical notes for developers
 ```
 
 ---
 
-## ⚡ Quick Start
+## Data Storage
 
-### 1. Clone the Repository
+**Everything is saved in MongoDB** and survives restarts. Hostel/room layouts and the weekly mess menu are configuration in `server.js`.
 
-```bash
-git clone https://github.com/YourOrg/CampusEDGE.git
-cd CampusEDGE
-```
+| Area | Collections |
+|---|---|
+| Accounts | `users` |
+| Allotment | `groups` · `groupmembers` · `allotmentrounds` · `allotmentresults` · `allotmentassignments` · `allotmentpreviouses` |
+| Gate & guard | `gatepasses` · `movements` · `visitorpasses` |
+| Mess | `messwallets` · `messrecharges` · `messtransactions` |
+| Ratings | `roomratings` |
+| Other | `complaints` · `vacationleaves` · `notices` · `bills` · `holidays` · `counters` (numeric IDs) |
 
-### 2. Setup Backend
-
-```bash
-cd backend
-npm install
-npm run dev
-```
-
-### 3. Setup Frontend
-
-Open a new terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend:
-
-```text
-http://localhost:5173
-```
-
-Backend:
-
-```text
-http://localhost:5000
-```
+Safety rules enforced by the database: unique email and roll number, one group per student, one mess scan per student per meal per day, and one rating per student per room. Mess deductions are atomic, so the balance can never go negative.
 
 ---
 
-## 📖 Detailed Setup
+## API Reference
 
-### 1. Prerequisites
+All protected routes need the header `Authorization: Bearer <token>`. Every response has the shape `{ success, message, ... }`.
 
-Install:
+<details>
+<summary><b>Auth</b></summary>
 
-- Node.js 18+
-- npm 9+
-- PostgreSQL 14+
-- Git
+| Method | Route | Access |
+|---|---|---|
+| POST | `/api/auth/register` | public |
+| POST | `/api/auth/login` | public |
+| GET | `/api/auth/me` | logged in |
+</details>
 
-### 2. Create Database
+<details>
+<summary><b>Hostel allotment</b></summary>
 
-Create the PostgreSQL database:
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/allotment/hostels` | logged in |
+| GET | `/api/allotment/me` | student |
+| POST | `/api/allotment/group` · `/group/join` · `/group/leave` | student |
+| PUT | `/api/allotment/group/preferences` | group leader |
+| GET | `/api/admin/allotment` | admin |
+| POST | `/api/admin/allotment/run` · `/publish` · `/reset` | admin |
+</details>
 
-```sql
-CREATE DATABASE campusedge;
-```
+<details>
+<summary><b>Gate pass</b></summary>
 
-Connect to it:
+| Method | Route | Access |
+|---|---|---|
+| POST | `/api/gatepass` | student |
+| GET | `/api/gatepass/history` | student |
+| GET | `/api/admin/gatepass?status=PENDING` | admin |
+| PATCH | `/api/admin/gatepass/:id/approve` · `/reject` | admin |
+</details>
 
-```bash
-psql -U postgres -d campusedge
-```
+<details>
+<summary><b>Mess</b></summary>
 
-If the project uses a SQL schema file:
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/mess/wallet` · `/today` · `/transactions` | student |
+| GET | `/api/mess/weekly-menu` | public |
+| POST | `/api/mess/recharge` | student |
+| POST | `/api/mess/scan` | student |
+| GET | `/api/admin/mess/qr/:messId` | admin |
+</details>
 
-```bash
-psql -U postgres -d campusedge -f schema.sql
-```
+<details>
+<summary><b>Guard</b></summary>
 
-### 3. Backend
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/guard/dashboard` | guard / admin |
+| POST | `/api/guard/verify-scan` | guard / admin |
+| POST | `/api/guard/record-movement` | guard / admin |
+| GET | `/api/guard/students/search?q=` | guard / admin |
+</details>
 
-```bash
-cd backend
-npm install
-```
+<details>
+<summary><b>Room ratings</b></summary>
 
-Create a `.env` file in the backend directory.
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/ratings/summary` | logged in |
+| GET | `/api/ratings/room/:roomId` | logged in |
+| GET | `/api/ratings/me` | student |
+| POST | `/api/ratings` | student (own allotted room) |
+| GET | `/api/admin/ratings` | admin |
+</details>
 
-Then start the development server:
+<details>
+<summary><b>Other</b></summary>
 
-```bash
-npm run dev
-```
-
-### 4. Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the URL provided by Vite, typically:
-
-```text
-http://localhost:5173
-```
-
----
-
-## ⚙️ Environment Variables
-
-Create:
-
-```text
-backend/.env
-```
-
-Example:
-
-```env
-PORT=5000
-
-DATABASE_URL=postgresql://postgres:your_password@localhost:5432/campusedge
-
-JWT_SECRET=your_jwt_secret_key
-HMAC_SECRET=your_hmac_secret_key
-```
-
-### Environment Variable Reference
-
-| Variable | Description |
-|----------|-------------|
-| `PORT` | Backend server port |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `JWT_SECRET` | Secret used for JWT authentication |
-| `HMAC_SECRET` | Secret used for HMAC-SHA256 gate pass signing |
-
-> **Never commit `.env` files or production secrets to GitHub.**
+`GET /api/status` · `GET /api/student/dashboard` · `POST /api/qr/generate/movement` · `POST /api/qr/generate/visitor` · `GET /api/qr/verify` · `GET /api/movements` · `GET|POST /api/complaints` · `GET|POST /api/vacation-leaves` · `GET /api/notices` · `GET /api/bills` (own bills) · `POST /api/bills/pay` (own bills) · `GET /api/holidays`
+</details>
 
 ---
 
-## 🔄 Application Lifecycle
+## Design System
 
-```text
-Room Application
-       │
-       ▼
-Preference Submission
-       │
-       ▼
-CGPA-Based Allocation
-       │
-       ▼
-Room Assignment
-       │
-       ▼
-Hostel Stay
-       │
-       ├───────────────┐
-       │               │
-       ▼               ▼
-Gate Pass         Maintenance
-       │               │
-       ▼               ▼
-Movement Logs     Complaints
-       │
-       ▼
-Move-Out
-       │
-       ▼
-Room Review
-```
+| Token | Value |
+|---|---|
+| Primary (blue) | `#0284C7 → #0EA5E9` gradient: main buttons, active tabs |
+| Accent (gold) | `#F59E0B → #D97706` gradient: payments, print, specials, pending |
+| Background | `#F8FAFC` with soft blue/amber radial glows |
+| Cards | white · `1px #E2E8F0` border · 20px radius |
+| Status | green = approved/paid · amber = pending/special · red = rejected/late |
+| Fonts | **Outfit** (UI) · **JetBrains Mono** (numbers, roll numbers, codes) |
+
+Reusable classes: `.card` `.card-gold` `.btn` `.btn-gold` `.btn-outline` `.btn-danger` `.badge` `.badge-success|gold|danger` `.input` `.panel` `.mono`
 
 ---
 
-## 🚀 Development Roadmap
+## Testing Tips
 
-### Sprint 1 — Foundation
-
-- Git repository setup
-- Branching strategy
-- React + Vite SPA
-- Express API
-- PostgreSQL schema
-- Database connection
-- Initial Student/Admin views
-
-### Sprint 2 — Authentication & Allocation
-
-- JWT authentication
-- Protected routes
-- Role-based access control
-- Student preference form
-- Admin application dashboard
-- CGPA-weighted allocation
-- PostgreSQL transaction locking
-
-### Sprint 3 — Gate Pass System
-
-- HMAC-SHA256 pass payload
-- Dynamic QR rendering
-- Exit/re-entry toggle
-- Countdown expiry
-- Server-side signature verification
-- Guard scanning interface
-- Movement logging
-
-### Sprint 4 — Hardening & Expansion
-
-- 🔁 Single-use pass invalidation
-- 🧭 Visitor Pass module
-- 🧾 Expanded complaints module
-- 📅 Holidays module
-- Additional security hardening
+- **Two roles at once:** use a normal window for the student and an incognito window for the warden.
+- **Mess scans outside meal hours (Linux):** `faketime '2026-10-16 20:30:00' npm start` simulates Friday dinner (₹75). On Windows, temporarily widen `MEAL_WINDOWS` in `server.js`, and don't commit that change.
+- **Phone testing:** open `http://<laptop-IP>:5000` on the laptop (so the QR has the right address) with the phone on the same Wi-Fi.
+- **Fresh start:** `npm run reset-db` (wipes the shared Atlas database for everyone using it).
+- **Test the guard flow:** student opens **Exit / Entry QR**; the guard scans it in **Guard Portal** (or pastes the link) and records the movement.
 
 ---
 
-## 📚 Documentation
+## Known Issues
 
-For larger projects, additional technical documentation can be maintained in the `docs/` directory:
+- `frontend/src/App.jsx` + `main.jsx` form a separate Vite app that **nothing loads**. `index.html` is the real frontend. The team needs to decide whether to delete `src/` or migrate into it.
+- `db.js` / `schema.sql` (MySQL) are **unused**; the backend runs on MongoDB.
+- Multi-step operations (publish/reset allotment) don't use database transactions, so a crash midway could leave partial data. Fix it with Reset Round.
+- The guard scan accepts any approved gate pass for that student, not just one valid for today.
+- The mess QR is static: a photo of it works from anywhere, but each student is still charged and limited to one scan per meal.
+- The weekly menu is hardcoded and must be updated every 15 days.
 
-- [Architecture](./docs/architecture.md)
-- [Database Design](./docs/database.md)
-- [API Documentation](./docs/api.md)
-- [Security](./docs/security.md)
+## Roadmap
 
----
-
-## 👨‍💻 Team
-
-**CampusEDGE** was developed as a Software Engineering Capstone.
-
-| Member | Responsibility |
-|--------|----------------|
-| **Ehsen** | Backend & Authentication |
-| **Anhad** | Frontend & Routing |
-| **Naman** | Database & Schema |
-| **Bhavya** | Gate Pass & Security |
+- [ ] Warden replies to / resolves complaints; act on low-rated rooms
+- [ ] Room swaps with warden approval + audit log
+- [ ] Admin: edit the weekly menu, manually assign a group to a room
+- [ ] Approved gate pass unlocks the Exit QR; auto-flag late returns
+- [ ] Student profile editing, password reset
+- [ ] Notifications (in-app / email) when results publish or a pass is reviewed
+- [ ] Split `server.js` / `index.html` into modules
 
 ---
 
-## 🔮 Future Enhancements
+## Changelog
 
-Planned improvements include:
-
-- Single-use QR passes with anti-replay protection
-- Visitor pass management
-- Expanded complaint management
-- Hostel holiday management
-- More detailed analytics dashboards
-- Enhanced movement analytics
-- Additional security controls
-
----
-
-## 📜 License
-
-This project is distributed under the **MIT License**.
-
----
-
-## ⭐ CampusEDGE
-
-> **Room allotment, gate security, and daily hostel life — unified in one full-stack platform.**
+| Date | Update |
+|---|---|
+| 14 Oct 2026 | Gate pass request → approve/reject with reason + history, 5 s live polling |
+| 14 Oct 2026 | Mess QR entry: meal windows, ₹30/₹50/₹75 pricing, one scan per meal, weekly menu |
+| 14 Oct 2026 | Warden login + Admin Dashboard (gate passes, printable mess QR) |
+| 15 Oct 2026 | Removed fake demo mess transaction; deduction only on scan |
+| 15 Oct 2026 | New blue & gold design system (Outfit + JetBrains Mono) |
+| 28 Oct 2026 | Hostel allotment: groups, invite links, preferences, CGPA merit allotment, run/publish/reset, 200-student demo |
+| 28 Oct 2026 | Student registration, SQLite database, hashed passwords, signed tokens, auto-logout, JSON error handling |
+| 28 Oct 2026 | Allotment fallback: other hostels in the block, then split groups across the fewest rooms, so every grouped student gets a bed |
+| 22 Nov 2026 | Security guard role + Guard Portal (camera QR scanning, entry/exit log, curfew flags, student lookup) |
+| 22 Nov 2026 | Backend moved to **MongoDB Atlas** (Mongoose): every module now persists; full API check (122 automated checks passing) |
+| 22 Nov 2026 | **Room ratings**: residents rate their room on 4 categories; hostel stars in preferences; warden ratings dashboard |
+| 22 Nov 2026 | Fixes: per-student bills (no more paying others' bills), dashboard no longer shows other students' mess transactions, complaints need a title and description |
