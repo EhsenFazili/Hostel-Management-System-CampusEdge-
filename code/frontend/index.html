@@ -25,6 +25,9 @@
   <script src="/html5-qrcode.min.js"></script>
   <script>if (typeof Html5Qrcode === 'undefined') { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"><\/script>'); }</script>
 
+  <script>
+    try { if (localStorage.getItem('campusedge_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+  </script>
   <style>
     :root {
       --blue-50: #f0f9ff; --blue-100: #e0f2fe; --blue-200: #bae6fd; --blue-300: #7dd3fc;
@@ -44,16 +47,49 @@
       --font-ui: 'Outfit', 'Inter', system-ui, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
       --radius: 20px;
+      --red-100: #fee2e2; --red-300: #fca5a5;
+      --header-bg: rgba(255, 255, 255, 0.85);
+      --input-border: #CBD5E1;
+      --row-hover: #FBFDFF;
+      --slate-100: #F1F5F9;
+      --star-empty: #CBD5E1;
+      --glow-blue: rgba(14, 165, 233, 0.09);
+      --glow-gold: rgba(245, 158, 11, 0.08);
+      --glow-sky: rgba(56, 189, 248, 0.05);
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --blue-50: #0d1f33; --blue-100: #10283f; --blue-200: #1c4466; --blue-300: #2b6a99;
+      --blue-500: #38bdf8; --blue-600: #38bdf8; --blue-700: #7dd3fc; --blue-900: #bae6fd;
+      --gold-50: #241c0b; --gold-100: #33270c; --gold-200: #6b4a0f; --gold-400: #facc15;
+      --gold-500: #fbbf24; --gold-600: #f59e0b; --gold-700: #fcd34d;
+      --green-50: #0c2418; --green-200: #1f6b3d; --green-700: #4ade80;
+      --red-50: #2a1313; --red-100: #3b1717; --red-200: #7f1d1d; --red-300: #b91c1c; --red-600: #f87171; --red-700: #fca5a5;
+      --bg-main: #0A101C;
+      --bg-card: #111A2B;
+      --border-color: #22304A;
+      --text-main: #E2E8F0;
+      --text-muted: #94A3B8;
+      --header-bg: rgba(13, 20, 34, 0.85);
+      --input-border: #334155;
+      --row-hover: #16213A;
+      --slate-100: #1E293B;
+      --star-empty: #334155;
+      --glow-blue: rgba(14, 165, 233, 0.10);
+      --glow-gold: rgba(245, 158, 11, 0.06);
+      --glow-sky: rgba(56, 189, 248, 0.04);
+      color-scheme: dark;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { background-color: #F8FAFC; }
+    html { background-color: var(--bg-main); }
     body {
       background-color: var(--bg-main);
       background-image:
-        radial-gradient(at 10% 10%, rgba(14, 165, 233, 0.09) 0px, transparent 45%),
-        radial-gradient(at 90% 90%, rgba(245, 158, 11, 0.08) 0px, transparent 45%),
-        radial-gradient(at 50% 50%, rgba(56, 189, 248, 0.05) 0px, transparent 60%);
+        radial-gradient(at 10% 10%, var(--glow-blue) 0px, transparent 45%),
+        radial-gradient(at 90% 90%, var(--glow-gold) 0px, transparent 45%),
+        radial-gradient(at 50% 50%, var(--glow-sky) 0px, transparent 60%);
       background-attachment: fixed;
       color: var(--text-main);
       font-family: var(--font-ui);
@@ -66,11 +102,11 @@
     .mono { font-family: var(--font-mono); }
     .muted { color: var(--text-muted); }
 
-    .header-nav { height: 64px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+    .header-nav { height: 64px; background: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
     .brand-text { font-weight: 800; font-size: 20px; letter-spacing: 1px; background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .brand-icon { color: var(--blue-600); }
 
-    .nav-btn { background: #FFFFFF; color: var(--text-main); border: 1px solid var(--border-color); padding: 7px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: var(--font-ui); transition: all 0.2s ease; }
+    .nav-btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 7px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: var(--font-ui); transition: all 0.2s ease; }
     .nav-btn:hover { border-color: var(--blue-300); background: var(--blue-50); color: var(--blue-700); }
     .nav-btn.active { background: var(--primary-gradient); color: #FFFFFF; border-color: transparent; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25); }
     .nav-btn.active i { color: #FFFFFF; }
@@ -88,7 +124,7 @@
       border-color: rgba(14, 165, 233, 0.35);
       box-shadow: 0 12px 30px -8px rgba(14, 165, 233, 0.12), 0 4px 10px -2px rgba(245, 158, 11, 0.08);
     }
-    .card-gold, .glass-card-gold { background: #FFFFFF; border: 1.5px solid rgba(245, 158, 11, 0.45); box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.08); }
+    .card-gold, .glass-card-gold { background: var(--bg-card); border: 1.5px solid rgba(245, 158, 11, 0.45); box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.08); }
     .card-gold:hover { border-color: rgba(245, 158, 11, 0.7); }
     .card-success { border: 1.5px solid var(--green-200); background: var(--green-50); }
     .card-danger { border: 1.5px solid var(--red-200); background: var(--red-50); }
@@ -104,37 +140,46 @@
     .btn:disabled, .btn-gold:disabled, .btn-outline:disabled, .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
     .btn-gold { background: var(--gold-gradient); color: #FFFFFF; border: none; padding: 10px 22px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28); transition: all 0.2s ease; }
     .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4); }
-    .btn-outline { background: #FFFFFF; color: var(--blue-700); border: 1px solid var(--blue-200); padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-outline { background: var(--bg-card); color: var(--blue-700); border: 1px solid var(--blue-200); padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
     .btn-outline i { color: var(--blue-600); }
     .btn-outline:hover { background: var(--blue-50); border-color: var(--blue-300); }
     .btn-danger { background: var(--red-50); color: var(--red-700); border: 1px solid var(--red-200); padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
     .btn-danger i { color: var(--red-600); }
-    .btn-danger:hover { background: #fee2e2; border-color: #fca5a5; }
+    .btn-danger:hover { background: var(--red-100); border-color: var(--red-300); }
 
     .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; border: 1px solid var(--blue-200); display: inline-block; background: var(--blue-100); color: var(--blue-700); }
     .badge-gold { background: var(--gold-100); border-color: var(--gold-200); color: var(--gold-700); }
     .badge-success { background: var(--green-50); border-color: var(--green-200); color: var(--green-700); }
     .badge-danger { background: var(--red-50); border-color: var(--red-200); color: var(--red-700); }
-    .badge-neutral { background: #F1F5F9; border-color: var(--border-color); color: var(--text-muted); }
+    .badge-neutral { background: var(--slate-100); border-color: var(--border-color); color: var(--text-muted); }
 
     .form-group { margin-bottom: 14px; text-align: left; }
     .form-group label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
-    .input, .glass-input { width: 100%; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px 14px; color: var(--text-main); font-size: 14px; font-family: var(--font-ui); outline: none; transition: all 0.2s ease; }
+    .input, .glass-input { width: 100%; background: var(--bg-card); border: 1px solid var(--input-border); border-radius: 12px; padding: 10px 14px; color: var(--text-main); font-size: 14px; font-family: var(--font-ui); outline: none; transition: all 0.2s ease; }
     .input:focus, .glass-input:focus { border-color: var(--blue-600); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15); }
 
     table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 13px; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; }
     th { padding: 11px 12px; color: var(--blue-900); background: var(--blue-50); border-bottom: 1px solid var(--border-color); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
     td { padding: 11px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-main); vertical-align: top; }
     tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover td { background: #FBFDFF; }
+    tbody tr:hover td { background: var(--row-hover); }
     tr.row-highlight td { background: var(--gold-50); }
 
     .qr-box { background: #FFFFFF; border: 1px solid var(--blue-200); padding: 15px; border-radius: 16px; width: 230px; margin: 15px auto; display: flex; justify-content: center; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.12); }
     .stat-value { font-family: var(--font-mono); font-size: 28px; font-weight: 600; margin-top: 6px; color: var(--blue-900); }
     .stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
 
+    body, .card, .nav-btn, .input, .panel, .header-nav, th, td { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+    .theme-toggle { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+    .theme-toggle:hover { border-color: var(--blue-300); background: var(--blue-50); }
+    .theme-toggle i { color: var(--gold-500); }
+    :root[data-theme="dark"] .brand-text { background: linear-gradient(135deg, #38BDF8 0%, #7DD3FC 50%, #FBBF24 100%); -webkit-background-clip: text; background-clip: text; }
+    :root[data-theme="dark"] .card { box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35); }
+    :root[data-theme="dark"] .qr-box { background: #FFFFFF; }
+
     @media print {
       body { background: #FFFFFF; }
+      :root { color-scheme: light; }
       .header-nav, .no-print { display: none !important; }
       .card { box-shadow: none; border: none; }
     }
@@ -224,6 +269,27 @@
       );
     }
 
+    function useTheme() {
+      const [theme, setTheme] = useState(() => {
+        try { return localStorage.getItem('campusedge_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+      });
+      useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme);
+        try { localStorage.setItem('campusedge_theme', theme); } catch (e) {}
+      }, [theme]);
+      return [theme, () => setTheme(t => (t === 'dark' ? 'light' : 'dark'))];
+    }
+
+    function ThemeToggle() {
+      const [theme, toggle] = useTheme();
+      const dark = theme === 'dark';
+      return (
+        <button className="theme-toggle" onClick={toggle} title={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
+          <i className={`fa-solid ${dark ? 'fa-sun' : 'fa-moon'}`}></i>
+        </button>
+      );
+    }
+
     function Navbar({ currentView, setCurrentView }) {
       const { student, logout } = useContext(AuthContext);
 
@@ -241,7 +307,8 @@
             <button className={`nav-btn ${currentView === 'guard' ? 'active' : ''}`} onClick={() => setCurrentView('guard')}><i className="fa-solid fa-shield-halved"></i> Guard Portal</button>
           </div>
 
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <ThemeToggle />
             {student ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
                 <span><b>{student.name}</b> <span className="mono muted">({student.roll_no})</span></span>
@@ -334,7 +401,7 @@
                   Main gate security station: Live student QR pass scanning, 8:30 PM curfew enforcement, and movement logs.
                 </p>
               </div>
-              <button className="btn-outline" style={{ marginTop: '16px', justifyContent: 'center', borderColor: '#10b981', color: '#047857' }} onClick={() => setCurrentView('guard')}>
+              <button className="btn-outline" style={{ marginTop: '16px', justifyContent: 'center', borderColor: '#10b981', color: 'var(--green-700)' }} onClick={() => setCurrentView('guard')}>
                 Open Guard Portal <i className="fa-solid fa-arrow-right"></i>
               </button>
             </div>
@@ -455,7 +522,7 @@
                   Roommates: {result.roommates.length ? result.roommates.map(r => r.name).join(', ') : 'None'}
                 </p>
                 {result.group_elsewhere && result.group_elsewhere.length > 0 && (
-                  <div className="panel" style={{ marginTop: '12px', background: '#FFFFFF' }}>
+                  <div className="panel" style={{ marginTop: '12px', background: 'var(--bg-card)' }}>
                     <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>No single room fit your whole group, so it was split. The rest of your group:</p>
                     {result.group_elsewhere.map(g => (
                       <p key={g.name} style={{ fontSize: '13px' }}>{g.name}: <b>{g.room.hostel}</b>, Room <b className="mono">{g.room.number}</b> ({g.room.type_label})</p>
@@ -585,7 +652,7 @@
       const v = Number(value) || 0;
       return (
         <span style={{ fontSize: `${size}px`, letterSpacing: '1px', whiteSpace: 'nowrap' }} title={v ? `${v} / 5` : 'No ratings yet'}>
-          {[1, 2, 3, 4, 5].map(n => <span key={n} style={{ color: n <= Math.round(v) ? 'var(--gold-500)' : '#CBD5E1' }}>★</span>)}
+          {[1, 2, 3, 4, 5].map(n => <span key={n} style={{ color: n <= Math.round(v) ? 'var(--gold-500)' : 'var(--star-empty)' }}>★</span>)}
         </span>
       );
     }
@@ -601,7 +668,7 @@
             {[1, 2, 3, 4, 5].map(n => (
               <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
                 onMouseEnter={() => setHover(n)} onClick={() => onChange(n)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '24px', padding: '0 2px', lineHeight: 1, color: n <= shown ? 'var(--gold-500)' : '#CBD5E1' }}>★</button>
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '24px', padding: '0 2px', lineHeight: 1, color: n <= shown ? 'var(--gold-500)' : 'var(--star-empty)' }}>★</button>
             ))}
           </span>
           <span className="muted" style={{ fontSize: '12px', minWidth: '90px' }}>{words[shown] || 'Tap to rate'}</span>
@@ -737,7 +804,7 @@
               <p className="muted" style={{ fontSize: '12px', margin: '4px 0 14px' }}>Average of all resident ratings (1–5). Use these when ranking your hostel preferences.</p>
               <div className="grid-2">
                 {(mine.length ? mine : summary.hostels).map(h => (
-                  <div key={h.id} className="panel" style={{ background: '#FFFFFF' }}>
+                  <div key={h.id} className="panel" style={{ background: 'var(--bg-card)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                       <b>{h.name}</b>
                       <span><Stars value={h.overall} /> <b className="mono">{h.overall ?? '-'}</b> <span className="muted" style={{ fontSize: '11px' }}>({h.count})</span></span>
@@ -787,7 +854,7 @@
           </div>
           <div className="card card-danger">
             <h3 style={{ marginBottom: '10px' }}>Rooms needing attention (lowest rated)</h3>
-            <table style={{ background: '#FFFFFF' }}>
+            <table style={{ background: 'var(--bg-card)' }}>
               <thead><tr><th>Room</th><th>Type</th><th>Overall</th>{data.categories.map(c => <th key={c.key}>{c.label}</th>)}<th>Ratings</th></tr></thead>
               <tbody>
                 {data.lowest_rooms.map(r => (
@@ -936,7 +1003,7 @@
               {unallotted.length > 0 && (
                 <div className="card card-danger">
                   <h3 style={{ marginBottom: '12px' }}>Groups Without a Room ({unallotted.length})</h3>
-                  <table style={{ background: '#FFFFFF' }}>
+                  <table style={{ background: 'var(--bg-card)' }}>
                     <thead><tr><th>Rank</th><th>Group</th><th>Block</th><th>Size</th><th>Avg CGPA</th><th>Reason</th></tr></thead>
                     <tbody>
                       {unallotted.filter(u => match(u.group)).map(u => (
@@ -1452,7 +1519,7 @@
                         background: '#0F172A'
                       }}
                     ></div>
-                    <p style={{ fontSize: '11px', marginTop: '8px', color: '#047857', fontWeight: 600 }}>
+                    <p style={{ fontSize: '11px', marginTop: '8px', color: 'var(--green-700)', fontWeight: 600 }}>
                       <i className="fa-solid fa-circle-dot fa-fade" style={{ color: '#10b981' }}></i> Camera Scanning Active — Hold student's QR code in frame
                     </p>
                   </div>
@@ -1707,7 +1774,7 @@
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
                 {searchResults.map(s => (
-                  <div key={s.id} className="panel-dashed" style={{ padding: '16px', background: '#FFFFFF' }}>
+                  <div key={s.id} className="panel-dashed" style={{ padding: '16px', background: 'var(--bg-card)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '10px' }}>
                       <div>
                         <h4 style={{ margin: 0 }}>{s.name}</h4>
@@ -2109,7 +2176,7 @@
               <p style={{ color: 'var(--red-700)', fontWeight: 'bold', textAlign: 'center' }}>{error}</p>
             ) : (
               <div style={{ fontSize: '14px', lineHeight: '1.6' }}>
-                <div className="panel" style={{ marginBottom: '15px', background: '#FFFFFF' }}>
+                <div className="panel" style={{ marginBottom: '15px', background: 'var(--bg-card)' }}>
                   <p style={{ margin: '0 0 6px' }}>Student Name: <b style={{ fontSize: '16px' }}>{student?.name || payload?.studentName}</b></p>
                   <p style={{ margin: '0 0 6px' }}>Roll Number: <b className="mono">{student?.roll_no || payload?.rollNo}</b></p>
                   <p style={{ margin: '0 0 6px' }}>Email ID: <b>{student?.email || payload?.email}</b></p>
@@ -2121,7 +2188,7 @@
                 <p>Issued At: <b>{payload?.issuedAt ? new Date(payload.issuedAt).toLocaleString() : 'N/A'}</b></p>
                 <p>Expires At: <b>{payload?.expiresAt ? new Date(payload.expiresAt).toLocaleString() : 'N/A'}</b></p>
 
-                <div className="panel" style={{ marginTop: '15px', fontSize: '12px', background: '#FFFFFF', borderColor: valid ? 'var(--green-200)' : 'var(--red-200)' }}>
+                <div className="panel" style={{ marginTop: '15px', fontSize: '12px', background: 'var(--bg-card)', borderColor: valid ? 'var(--green-200)' : 'var(--red-200)' }}>
                   <p style={{ margin: '0 0 4px' }}>HMAC Digital Signature: <b>{isSignatureValid ? 'VALIDATED 🔒' : 'INVALID ⚠️'}</b></p>
                   <p style={{ margin: 0 }}>Pass Validity Window: <b>{isExpired ? 'EXPIRED ⏰' : 'ACTIVE ✅ (5 Min Window)'}</b></p>
                 </div>
@@ -2442,7 +2509,7 @@
               <p style={{ fontSize: '13px', marginTop: '6px', fontWeight: 'bold' }}>{result.message}</p>
             </div>
             {txn && (
-              <div className="panel" style={{ background: '#FFFFFF', fontSize: '14px', lineHeight: '1.6' }}>
+              <div className="panel" style={{ background: 'var(--bg-card)', fontSize: '14px', lineHeight: '1.6' }}>
                 <p>Student: <b>{student.name}</b> (<span className="mono">{student.roll_no}</span>)</p>
                 <p>Mess: <b>{txn.mess_name}</b></p>
                 <p>Meal: <b>{txn.item_name}</b></p>
