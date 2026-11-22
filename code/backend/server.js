@@ -3,7 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
 const path = require('path');
-const fs = require('fs');
+const mongoose = require('mongoose');
 require('dotenv').config();
 
 const app = express();
@@ -12,87 +12,55 @@ app.use(express.json());
 
 const JWT_SECRET = process.env.JWT_SECRET || 'campusedge_secret_key_2026';
 const QR_SECRET = process.env.QR_HMAC_SECRET || 'campusedge_qr_hmac_secret_8832';
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/campusedge';
+const MONGODB_DB = process.env.MONGODB_DB || 'campusedge';
+const CURRENT_SEMESTER = 'Autumn 2026';
+const CURFEW_MINUTES = 20 * 60 + 30;
 
-const db = {
-  qr_tokens: [],
-  hostel_movements: [
-    { id: 1, student_id: 1, roll_no: '1024170407', movement_type: 'EXIT', gate_location: 'Main Gate 1', scanned_at: new Date(Date.now() - 14400000).toISOString(), scanned_by_guard: 'Guard Rajesh', is_late: false, late_minutes: 0, qr_token_id: 'pass-init-1' },
-    { id: 2, student_id: 1, roll_no: '1024170407', movement_type: 'ENTRY', gate_location: 'Main Gate 1', scanned_at: new Date(Date.now() - 7200000).toISOString(), scanned_by_guard: 'Guard Suresh', is_late: true, late_minutes: 35, qr_token_id: 'pass-init-2' }
-  ],
-  mess_wallets: [
-    { id: 1, student_id: 1, total_semester_fee: 20000.00, min_required_deposit: 10000.00, total_recharged: 12000.00, current_points: 12000.00, is_activated: true, updated_at: new Date().toISOString() }
-  ],
-  mess_recharges: [
-    { id: 1, wallet_id: 1, student_id: 1, amount_paid: 12000.00, points_credited: 12000.00, payment_method: 'UPI / Online Banking', transaction_ref: 'TXN_INIT_12000_SEMESTER', recharged_at: new Date(Date.now() - 86400000 * 5).toISOString() }
-  ],
-  mess_items: [
-    { id: 1, item_name: 'Standard Breakfast Thali (Paratha, Tea, Omelette)', category: 'Breakfast', points_cost: 30.00, is_available: true, description: 'Fresh morning breakfast' },
-    { id: 2, item_name: 'Lunch Regular Thali (Roti, Rice, Dal, Sabzi, Curd)', category: 'Lunch', points_cost: 50.00, is_available: true, description: 'Complete lunch thali' },
-    { id: 3, item_name: 'Evening Tea & Snacks (Samosa / Puff + Milk Tea)', category: 'Snacks', points_cost: 25.00, is_available: true, description: 'Hot evening refreshments' },
-    { id: 4, item_name: 'Special Dinner Thali (Paneer Butter Masala, Naan, Sweet)', category: 'Dinner', points_cost: 60.00, is_available: true, description: 'Deluxe dinner meal' }
-  ],
-  mess_transactions: [],
-  complaints: [
-    { id: 1, student_id: 1, roll_no: '1024170407', category: 'Electricity', title: 'Study lamp socket malfunctioning', description: 'Socket near Bed 1 has no power supply.', status: 'in_progress', created_at: new Date(Date.now() - 172800000).toISOString() }
-  ],
-  notices: [
-    { id: 1, title: 'Hostel Maintenance Water Supply Shutdown', category: 'Maintenance Alert', date: 'Sep 05, 2026', content: 'Water tank maintenance on Sunday 10 AM - 2 PM.', posted_by: 'Warden Office', is_important: true },
-    { id: 2, title: 'Hostel Closing Time Policy (8:30 PM)', category: 'Hostel Circular', date: 'Sep 01, 2026', content: 'All residents enter before 8:30 PM.', posted_by: 'Warden Office', is_important: true }
-  ],
-  bills: [
-    { id: 'BILL-2026-01', title: 'Semester Accommodation Fee (Autumn 2026)', amount: 35000.00, due_date: 'Sep 15, 2026', status: 'PAID', receipt_no: 'REC-2026-88401' }
-  ],
-  visitor_passes: [
-    { id: 1, student_id: 1, roll_no: '1024170407', visitor_name: 'Bhavya', visitor_roll: '1024170250', target_hostel: 'Hostel C', target_room: '102', visit_date: '2026-09-04', purpose: 'Group Study', status: 'APPROVED' }
-  ],
-  vacation_leaves: [
-    { id: 1, student_id: 1, roll_no: '1024170407', reason: 'Diwali Vacation', destination: 'Chandigarh', start_date: '2026-10-15', return_date: '2026-10-22', parent_phone: '+91 9812345678', status: 'APPROVED' }
-  ],
-  holidays: [
-    { date: 'Sep 05, 2026', event: 'Teachers\' Day Celebration', type: 'Institute Event' }
-  ],
-  gate_passes: [
-    { id: 1, student_id: 1, roll_no: '1024170407', student_name: 'Naman Bansal', hostel_block: 'Hostel J', room_number: '213', destination: 'Patiala City', reason: 'Market visit', leave_at: '2026-10-10T16:00', return_by: '2026-10-10T20:00', status: 'APPROVED', reject_reason: null, created_at: new Date(Date.now() - 86400000 * 4).toISOString(), reviewed_at: new Date(Date.now() - 86400000 * 4 + 1800000).toISOString(), reviewed_by: 'Hostel Warden' }
-  ],
-  messes: [
-    { id: 'AGIRA', name: 'Sodexo Agira Mess' }
-  ],
-  weekly_menu: {
-    0: {
-      breakfast: { items: 'Namkeen Daliya, Aloo Pyaz Paratha, Boiled Egg, Bhurji, Tea/Coffee/Milk' },
-      lunch: { items: 'Bhature, Chole, Steamed Rice, Laccha Onion, Namkeen/Sweet Lassi', is_special: false },
-      dinner: { items: 'White/Red Sauce Pasta, Dal Makhani, Plain Rice, Chapati, Corn Salad, Gulab Jamun', is_special: false }
-    },
-    1: {
-      breakfast: { items: 'Cornflakes, Paneer Paratha, Boiled Egg, Bhurji, Banana, Tea/Coffee/Milk' },
-      lunch: { items: 'Soya Keema Mutter, Rajma Raseela, Plain Rice, Chapati, OTC Raita, Aam Panna', is_special: false },
-      dinner: { items: 'Malai Kofta/Gatta Curry, Dal Punjabi, Steamed Rice, Chapati, Jalebi', is_special: false }
-    },
-    2: {
-      breakfast: { items: 'Macaroni, Aloo Paratha, Plain Curd, Boiled Egg, Omelette, Cut Fruit' },
-      lunch: { items: 'Angara Paneer, Black Masoor Dal, Jeera Rice, Chapati, OTC Raita, Orange Tang', is_special: true },
-      dinner: { items: 'Hakka Noodles/Veg Manchurian, Dal Bukhara, Veg Fried Rice, Chapati, Fruit Cake/Brownie', is_special: false }
-    },
-    3: {
-      breakfast: { items: 'Sweet Corn/Bombay Sandwich, Gobhi Paratha, Boiled Egg, Bhurji, Banana' },
-      lunch: { items: 'Pav Bhaji/Kulche Nutri, Veg Biryani/Plain Rice, Boondi Raita, Lemon Water', is_special: false },
-      dinner: { items: 'Veg Kolhapuri, Dal Makhni, Masala Pulao, Chapati, Shahi Tukda/Moong Dal Halwa', is_special: false }
-    },
-    4: {
-      breakfast: { items: 'Vermicelli, Ajwaini Paratha, Bhaji, Boiled Egg, Bhurji, Cut Fruit' },
-      lunch: { items: 'Aloo Beans, Kadhi Pakoda, Plain Rice, Chapati, Fryums, Mango Tang', is_special: false },
-      dinner: { items: 'Nargisi Kofta, Black Masoor Dal, Veg Pulao, Chapati, Sprout Salad, Fruit Custard', is_special: false }
-    },
-    5: {
-      breakfast: { items: 'Peanut Poha, Mix Veg Paratha, Coconut Chutney, Boiled Egg, Omelette, Banana' },
-      lunch: { items: 'Soya Keema, Black Chana, Mix Veg Raita, Chapati, Steamed Rice, Rose Water', is_special: false },
-      dinner: { items: 'Achari Paneer, Egg Curry/Papdi Chaat, Dal Panchmel, Onion Pulao, Tandoori Roti, Ice Cream', is_special: true }
-    },
-    6: {
-      breakfast: { items: 'Idli/Uttapam, Sambhar, Upma, Boiled Egg, Omelette, Tea/Coffee/Milk' },
-      lunch: { items: 'Aloo Gobhi Adraki, Dal Makhni, Plain Rice, Chapati, Boondi Raita, Iced Tea', is_special: false },
-      dinner: { items: 'Kadhai Soya/Chilli Soya, Maa Ki Dal, Jeera Rice, Chapati, Three Bean Salad, Rice/Seviyan Kheer', is_special: false }
-    }
+const MESSES = [{ id: 'AGIRA', name: 'Sodexo Agira Mess' }];
+
+const MESS_ITEMS = [
+  { id: 1, item_name: 'Standard Breakfast Thali (Paratha, Tea, Omelette)', category: 'Breakfast', points_cost: 30.00, is_available: true, description: 'Fresh morning breakfast' },
+  { id: 2, item_name: 'Lunch Regular Thali (Roti, Rice, Dal, Sabzi, Curd)', category: 'Lunch', points_cost: 50.00, is_available: true, description: 'Complete lunch thali' },
+  { id: 3, item_name: 'Evening Tea & Snacks (Samosa / Puff + Milk Tea)', category: 'Snacks', points_cost: 25.00, is_available: true, description: 'Hot evening refreshments' },
+  { id: 4, item_name: 'Special Dinner Thali (Paneer Butter Masala, Naan, Sweet)', category: 'Dinner', points_cost: 60.00, is_available: true, description: 'Deluxe dinner meal' }
+];
+
+const WEEKLY_MENU = {
+  0: {
+    breakfast: { items: 'Namkeen Daliya, Aloo Pyaz Paratha, Boiled Egg, Bhurji, Tea/Coffee/Milk' },
+    lunch: { items: 'Bhature, Chole, Steamed Rice, Laccha Onion, Namkeen/Sweet Lassi', is_special: false },
+    dinner: { items: 'White/Red Sauce Pasta, Dal Makhani, Plain Rice, Chapati, Corn Salad, Gulab Jamun', is_special: false }
+  },
+  1: {
+    breakfast: { items: 'Cornflakes, Paneer Paratha, Boiled Egg, Bhurji, Banana, Tea/Coffee/Milk' },
+    lunch: { items: 'Soya Keema Mutter, Rajma Raseela, Plain Rice, Chapati, OTC Raita, Aam Panna', is_special: false },
+    dinner: { items: 'Malai Kofta/Gatta Curry, Dal Punjabi, Steamed Rice, Chapati, Jalebi', is_special: false }
+  },
+  2: {
+    breakfast: { items: 'Macaroni, Aloo Paratha, Plain Curd, Boiled Egg, Omelette, Cut Fruit' },
+    lunch: { items: 'Angara Paneer, Black Masoor Dal, Jeera Rice, Chapati, OTC Raita, Orange Tang', is_special: true },
+    dinner: { items: 'Hakka Noodles/Veg Manchurian, Dal Bukhara, Veg Fried Rice, Chapati, Fruit Cake/Brownie', is_special: false }
+  },
+  3: {
+    breakfast: { items: 'Sweet Corn/Bombay Sandwich, Gobhi Paratha, Boiled Egg, Bhurji, Banana' },
+    lunch: { items: 'Pav Bhaji/Kulche Nutri, Veg Biryani/Plain Rice, Boondi Raita, Lemon Water', is_special: false },
+    dinner: { items: 'Veg Kolhapuri, Dal Makhni, Masala Pulao, Chapati, Shahi Tukda/Moong Dal Halwa', is_special: false }
+  },
+  4: {
+    breakfast: { items: 'Vermicelli, Ajwaini Paratha, Bhaji, Boiled Egg, Bhurji, Cut Fruit' },
+    lunch: { items: 'Aloo Beans, Kadhi Pakoda, Plain Rice, Chapati, Fryums, Mango Tang', is_special: false },
+    dinner: { items: 'Nargisi Kofta, Black Masoor Dal, Veg Pulao, Chapati, Sprout Salad, Fruit Custard', is_special: false }
+  },
+  5: {
+    breakfast: { items: 'Peanut Poha, Mix Veg Paratha, Coconut Chutney, Boiled Egg, Omelette, Banana' },
+    lunch: { items: 'Soya Keema, Black Chana, Mix Veg Raita, Chapati, Steamed Rice, Rose Water', is_special: false },
+    dinner: { items: 'Achari Paneer, Egg Curry/Papdi Chaat, Dal Panchmel, Onion Pulao, Tandoori Roti, Ice Cream', is_special: true }
+  },
+  6: {
+    breakfast: { items: 'Idli/Uttapam, Sambhar, Upma, Boiled Egg, Omelette, Tea/Coffee/Milk' },
+    lunch: { items: 'Aloo Gobhi Adraki, Dal Makhni, Plain Rice, Chapati, Boondi Raita, Iced Tea', is_special: false },
+    dinner: { items: 'Kadhai Soya/Chilli Soya, Maa Ki Dal, Jeera Rice, Chapati, Three Bean Salad, Rice/Seviyan Kheer', is_special: false }
   }
 };
 
@@ -102,154 +70,6 @@ const MEAL_WINDOWS = {
   dinner: { start: 19 * 60, end: 21 * 60, label: '7:00 PM - 9:00 PM' }
 };
 const MEAL_PRICES = { breakfast: 30, regular: 50, special: 75 };
-
-function getIstNow() {
-  const ist = new Date(Date.now() + 330 * 60000);
-  return { day: ist.getUTCDay(), minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes(), date: ist.toISOString().split('T')[0] };
-}
-
-function getCurrentMeal(minutes) {
-  return Object.keys(MEAL_WINDOWS).find(m => minutes >= MEAL_WINDOWS[m].start && minutes < MEAL_WINDOWS[m].end) || null;
-}
-
-function getMealPrice(day, meal) {
-  if (meal === 'breakfast') return MEAL_PRICES.breakfast;
-  return db.weekly_menu[day][meal].is_special ? MEAL_PRICES.special : MEAL_PRICES.regular;
-}
-
-function signMessQr(messId) {
-  return crypto.createHmac('sha256', QR_SECRET).update(`MESS:${messId}`).digest('hex');
-}
-
-function isAdmin(user) {
-  return user && user.role === 'admin';
-}
-
-function isGuard(user) {
-  return user && (user.role === 'guard' || user.role === 'admin');
-}
-
-let DatabaseSync;
-try {
-  ({ DatabaseSync } = require('node:sqlite'));
-} catch (e) {
-  console.error(`CampusEDGE needs Node.js 22.5 or newer (built-in SQLite). You have ${process.version}.`);
-  process.exit(1);
-}
-
-const DATA_DIR = path.join(__dirname, 'data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
-const sql = new DatabaseSync(process.env.DB_FILE || path.join(DATA_DIR, 'campusedge.db'));
-
-sql.exec(`
-  PRAGMA foreign_keys = ON;
-  PRAGMA journal_mode = WAL;
-
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    roll_no TEXT NOT NULL UNIQUE,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin', 'guard')),
-    gender TEXT CHECK (gender IN ('M', 'F')),
-    cgpa REAL CHECK (cgpa BETWEEN 0 AND 10),
-    hostel_block TEXT DEFAULT 'Not Allotted',
-    room_number TEXT DEFAULT '-',
-    phone TEXT,
-    guardian_name TEXT,
-    guardian_phone TEXT,
-    address TEXT,
-    course TEXT,
-    year TEXT,
-    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-  );
-
-  CREATE TABLE IF NOT EXISTS allotment_groups (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    leader_id INTEGER NOT NULL REFERENCES users(id),
-    gender TEXT NOT NULL CHECK (gender IN ('M', 'F')),
-    invite_code TEXT NOT NULL UNIQUE,
-    preferences TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS group_members (
-    group_id INTEGER NOT NULL REFERENCES allotment_groups(id) ON DELETE CASCADE,
-    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    joined_at TEXT NOT NULL,
-    PRIMARY KEY (group_id, user_id)
-  );
-
-  CREATE TABLE IF NOT EXISTS allotment_round (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'ALLOTTED', 'PUBLISHED')),
-    run_at TEXT,
-    published_at TEXT
-  );
-
-  CREATE TABLE IF NOT EXISTS allotment_results (
-    group_id INTEGER PRIMARY KEY REFERENCES allotment_groups(id) ON DELETE CASCADE,
-    rank INTEGER NOT NULL,
-    avg_cgpa REAL NOT NULL,
-    room_id TEXT,
-    pref_rank INTEGER,
-    note TEXT,
-    reason TEXT
-  );
-
-  CREATE TABLE IF NOT EXISTS allotment_previous (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    hostel_block TEXT,
-    room_number TEXT
-  );
-
-  CREATE TABLE IF NOT EXISTS allotment_assignments (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    group_id INTEGER NOT NULL REFERENCES allotment_groups(id) ON DELETE CASCADE,
-    room_id TEXT NOT NULL
-  );
-
-  INSERT OR IGNORE INTO allotment_round (id, status) VALUES (1, 'OPEN');
-`);
-
-const q = {
-  get: (query, ...params) => sql.prepare(query).get(...params),
-  all: (query, ...params) => sql.prepare(query).all(...params),
-  run: (query, ...params) => sql.prepare(query).run(...params)
-};
-
-function transaction(fn) {
-  sql.exec('BEGIN');
-  try {
-    const result = fn();
-    sql.exec('COMMIT');
-    return result;
-  } catch (e) {
-    sql.exec('ROLLBACK');
-    throw e;
-  }
-}
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
-}
-
-function checkPassword(password, stored) {
-  const [salt, hash] = (stored || '').split(':');
-  if (!salt || !hash) return false;
-  const expected = Buffer.from(hash, 'hex');
-  const actual = crypto.scryptSync(password, salt, 64);
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-}
-
-const USER_FIELDS = 'id, roll_no, name, email, role, gender, cgpa, hostel_block, room_number, phone, guardian_name, guardian_phone, address, course, year, created_at';
-
-function getUser(id) {
-  const row = q.get(`SELECT ${USER_FIELDS} FROM users WHERE id = ?`, id);
-  return row ? { ...row } : null;
-}
 
 const ROOM_TYPES = {
   SINGLE_AC: { label: 'Single AC', capacity: 1 },
@@ -265,6 +85,13 @@ const HOSTELS = [
   { id: 'B', name: 'Hostel B', gender: 'M', layout: { SINGLE_AC: 2, SINGLE: 4, DOUBLE_AC: 5, TRIPLE: 6, QUAD: 6 } },
   { id: 'C', name: 'Hostel C', gender: 'F', layout: { SINGLE_AC: 3, SINGLE: 3, DOUBLE_AC: 5, TRIPLE: 4, QUAD: 6 } },
   { id: 'D', name: 'Hostel D', gender: 'F', layout: { SINGLE_AC: 2, SINGLE: 3, DOUBLE_AC: 5, TRIPLE: 4, QUAD: 5 } }
+];
+
+const RATING_CATEGORIES = [
+  { key: 'cleanliness', label: 'Cleanliness' },
+  { key: 'ventilation', label: 'Ventilation & Light' },
+  { key: 'furniture', label: 'Furniture' },
+  { key: 'noise', label: 'Quietness' }
 ];
 
 function buildRooms() {
@@ -285,6 +112,60 @@ function buildRooms() {
 
 const ROOMS = buildRooms();
 
+function getIstNow() {
+  const ist = new Date(Date.now() + 330 * 60000);
+  return { day: ist.getUTCDay(), minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes(), date: ist.toISOString().split('T')[0] };
+}
+
+function getCurrentMeal(minutes) {
+  return Object.keys(MEAL_WINDOWS).find(m => minutes >= MEAL_WINDOWS[m].start && minutes < MEAL_WINDOWS[m].end) || null;
+}
+
+function getMealPrice(day, meal) {
+  if (meal === 'breakfast') return MEAL_PRICES.breakfast;
+  return WEEKLY_MENU[day][meal].is_special ? MEAL_PRICES.special : MEAL_PRICES.regular;
+}
+
+function signMessQr(messId) {
+  return crypto.createHmac('sha256', QR_SECRET).update(`MESS:${messId}`).digest('hex');
+}
+
+function formatIstTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function round1(n) {
+  return Math.round(n * 10) / 10;
+}
+
+function isAdmin(user) {
+  return user && user.role === 'admin';
+}
+
+function isGuard(user) {
+  return user && (user.role === 'guard' || user.role === 'admin');
+}
+
+function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
+}
+
+function checkPassword(password, stored) {
+  const [salt, hash] = (stored || '').split(':');
+  if (!salt || !hash) return false;
+  const expected = Buffer.from(hash, 'hex');
+  const actual = crypto.scryptSync(password, salt, 64);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
 function seededRandom(seed) {
   let x = seed;
   return () => {
@@ -293,21 +174,282 @@ function seededRandom(seed) {
   };
 }
 
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const { Schema, model } = mongoose;
+const opts = { versionKey: false };
+
+const Counter = model('Counter', new Schema({ _id: String, seq: { type: Number, default: 0 } }, opts));
+
+const User = model('User', new Schema({
+  id: { type: Number, required: true, unique: true },
+  roll_no: { type: String, required: true, unique: true },
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password_hash: { type: String, required: true },
+  role: { type: String, enum: ['student', 'admin', 'guard'], default: 'student' },
+  gender: { type: String, enum: ['M', 'F'] },
+  cgpa: { type: Number, min: 0, max: 10, default: null },
+  hostel_block: { type: String, default: 'Not Allotted' },
+  room_number: { type: String, default: '-' },
+  phone: { type: String, default: null },
+  guardian_name: { type: String, default: null },
+  guardian_phone: { type: String, default: null },
+  address: { type: String, default: null },
+  course: { type: String, default: null },
+  year: { type: String, default: null },
+  created_at: { type: String, default: nowIso }
+}, opts));
+
+const Group = model('Group', new Schema({
+  id: { type: Number, required: true, unique: true },
+  name: { type: String, required: true },
+  leader_id: { type: Number, required: true },
+  gender: { type: String, enum: ['M', 'F'], required: true },
+  invite_code: { type: String, required: true, unique: true },
+  preferences: { type: [String], default: [] },
+  created_at: { type: String, default: nowIso }
+}, opts));
+
+const GroupMember = model('GroupMember', new Schema({
+  group_id: { type: Number, required: true, index: true },
+  user_id: { type: Number, required: true, unique: true },
+  joined_at: { type: String, default: nowIso }
+}, opts));
+
+const AllotmentRound = model('AllotmentRound', new Schema({
+  _id: { type: String, default: 'current' },
+  status: { type: String, enum: ['OPEN', 'ALLOTTED', 'PUBLISHED'], default: 'OPEN' },
+  run_at: { type: String, default: null },
+  published_at: { type: String, default: null }
+}, opts));
+
+const AllotmentResult = model('AllotmentResult', new Schema({
+  group_id: { type: Number, required: true, unique: true },
+  rank: Number,
+  avg_cgpa: Number,
+  room_id: { type: String, default: null },
+  pref_rank: { type: Number, default: null },
+  note: { type: String, default: null },
+  reason: { type: String, default: null }
+}, opts));
+
+const AllotmentAssignment = model('AllotmentAssignment', new Schema({
+  user_id: { type: Number, required: true, unique: true },
+  group_id: { type: Number, required: true },
+  room_id: { type: String, required: true }
+}, opts));
+
+const AllotmentPrevious = model('AllotmentPrevious', new Schema({
+  user_id: { type: Number, required: true, unique: true },
+  hostel_block: String,
+  room_number: String
+}, opts));
+
+const GatePass = model('GatePass', new Schema({
+  id: { type: Number, required: true, unique: true },
+  student_id: { type: Number, required: true, index: true },
+  roll_no: String,
+  student_name: String,
+  hostel_block: String,
+  room_number: String,
+  destination: String,
+  reason: String,
+  leave_at: String,
+  return_by: String,
+  status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
+  reject_reason: { type: String, default: null },
+  created_at: { type: String, default: nowIso },
+  reviewed_at: { type: String, default: null },
+  reviewed_by: { type: String, default: null }
+}, opts));
+
+const Movement = model('Movement', new Schema({
+  id: { type: Number, required: true, unique: true },
+  student_id: { type: Number, required: true, index: true },
+  roll_no: String,
+  student_name: String,
+  hostel_block: String,
+  room_number: String,
+  movement_type: { type: String, enum: ['ENTRY', 'EXIT'] },
+  gate_location: String,
+  scanned_at: { type: String, default: nowIso },
+  scanned_by_guard: String,
+  is_late: { type: Boolean, default: false },
+  late_minutes: { type: Number, default: 0 },
+  qr_token_id: String,
+  notes: String
+}, opts));
+
+const MessWallet = model('MessWallet', new Schema({
+  id: { type: Number, required: true, unique: true },
+  student_id: { type: Number, required: true, unique: true },
+  total_semester_fee: { type: Number, default: 20000 },
+  min_required_deposit: { type: Number, default: 10000 },
+  total_recharged: { type: Number, default: 0 },
+  current_points: { type: Number, default: 0 },
+  is_activated: { type: Boolean, default: false },
+  updated_at: { type: String, default: nowIso }
+}, opts));
+
+const MessRecharge = model('MessRecharge', new Schema({
+  id: { type: Number, required: true, unique: true },
+  wallet_id: Number,
+  student_id: { type: Number, index: true },
+  amount_paid: Number,
+  points_credited: Number,
+  payment_method: String,
+  transaction_ref: String,
+  recharged_at: { type: String, default: nowIso }
+}, opts));
+
+const messTxnSchema = new Schema({
+  id: { type: Number, required: true, unique: true },
+  wallet_id: Number,
+  student_id: { type: Number, required: true },
+  item_id: { type: Number, default: null },
+  item_name: String,
+  items: String,
+  meal: { type: String, required: true },
+  meal_date: { type: String, required: true },
+  mess_id: String,
+  mess_name: String,
+  points_deducted: Number,
+  balance_after: { type: Number, default: null },
+  scanned_at: { type: String, default: nowIso },
+  qr_token_id: String
+}, opts);
+messTxnSchema.index({ student_id: 1, meal_date: 1, meal: 1 }, { unique: true });
+const MessTransaction = model('MessTransaction', messTxnSchema);
+
+const VisitorPass = model('VisitorPass', new Schema({
+  id: { type: Number, required: true, unique: true },
+  student_id: { type: Number, index: true },
+  roll_no: String,
+  visitor_name: String,
+  visitor_roll: String,
+  target_hostel: String,
+  target_room: String,
+  visit_date: String,
+  purpose: String,
+  status: String
+}, opts));
+
+const VacationLeave = model('VacationLeave', new Schema({
+  id: { type: Number, required: true, unique: true },
+  student_id: { type: Number, index: true },
+  roll_no: String,
+  reason: String,
+  destination: String,
+  start_date: String,
+  return_date: String,
+  parent_phone: String,
+  status: String
+}, opts));
+
+const Complaint = model('Complaint', new Schema({
+  id: { type: Number, required: true, unique: true },
+  student_id: { type: Number, index: true },
+  roll_no: String,
+  category: String,
+  title: String,
+  description: String,
+  status: { type: String, default: 'submitted' },
+  created_at: { type: String, default: nowIso }
+}, opts));
+
+const Notice = model('Notice', new Schema({
+  id: { type: Number, required: true, unique: true },
+  title: String,
+  category: String,
+  date: String,
+  content: String,
+  posted_by: String,
+  is_important: { type: Boolean, default: false }
+}, opts));
+
+const Bill = model('Bill', new Schema({
+  id: { type: String, required: true, unique: true },
+  student_id: { type: Number, required: true, index: true },
+  title: String,
+  amount: Number,
+  due_date: String,
+  status: { type: String, enum: ['PAID', 'UNPAID'], default: 'UNPAID' },
+  receipt_no: { type: String, default: null },
+  paid_at: { type: String, default: null }
+}, opts));
+
+const Holiday = model('Holiday', new Schema({
+  date: String,
+  event: String,
+  type: String
+}, opts));
+
+const ratingSchema = new Schema({
+  id: { type: Number, required: true, unique: true },
+  room_id: { type: String, required: true, index: true },
+  hostel_id: { type: String, required: true, index: true },
+  user_id: { type: Number, required: true },
+  user_name: String,
+  cleanliness: { type: Number, min: 1, max: 5, required: true },
+  ventilation: { type: Number, min: 1, max: 5, required: true },
+  furniture: { type: Number, min: 1, max: 5, required: true },
+  noise: { type: Number, min: 1, max: 5, required: true },
+  overall: Number,
+  comment: { type: String, default: '' },
+  semester: String,
+  created_at: { type: String, default: nowIso },
+  updated_at: { type: String, default: nowIso }
+}, opts);
+ratingSchema.index({ room_id: 1, user_id: 1 }, { unique: true });
+const RoomRating = model('RoomRating', ratingSchema);
+
+const ALL_MODELS = [Counter, User, Group, GroupMember, AllotmentRound, AllotmentResult, AllotmentAssignment, AllotmentPrevious, GatePass, Movement, MessWallet, MessRecharge, MessTransaction, VisitorPass, VacationLeave, Complaint, Notice, Bill, Holiday, RoomRating];
+
+function clean(doc) {
+  if (!doc) return null;
+  const { _id, __v, password_hash, ...rest } = doc;
+  return rest;
+}
+
+const cleanAll = docs => docs.map(clean);
+
+async function nextId(name, count = 1) {
+  const counter = await Counter.findOneAndUpdate({ _id: name }, { $inc: { seq: count } }, { upsert: true, returnDocument: 'after' }).lean();
+  return counter.seq - count + 1;
+}
+
+async function getUser(id) {
+  return clean(await User.findOne({ id }).lean());
+}
+
 function newInviteCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 6 }, () => chars[crypto.randomInt(chars.length)]).join('');
+}
+
+async function uniqueInviteCode() {
   let code;
-  do {
-    code = Array.from({ length: 6 }, () => chars[crypto.randomInt(chars.length)]).join('');
-  } while (q.get('SELECT 1 FROM allotment_groups WHERE invite_code = ?', code));
+  do { code = newInviteCode(); } while (await Group.exists({ invite_code: code }));
   return code;
 }
 
-const insertUserSql = `INSERT INTO users (roll_no, name, email, password_hash, role, gender, cgpa, hostel_block, room_number, phone, guardian_name, guardian_phone, address, course, year)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+async function createStudentBill(user) {
+  await Bill.create({
+    id: `BILL-${user.id}-${CURRENT_SEMESTER.replace(/\s+/g, '').toUpperCase()}`,
+    student_id: user.id,
+    title: `Semester Accommodation Fee (${CURRENT_SEMESTER})`,
+    amount: 35000,
+    due_date: 'Dec 15, 2026',
+    status: 'UNPAID'
+  });
+}
 
-function seedDatabase() {
-  if (q.get('SELECT COUNT(*) AS n FROM users').n > 0) return;
-  console.log('First run: creating demo data in data/campusedge.db ...');
+async function seedDatabase() {
+  if (await User.countDocuments({}) > 0) return false;
+  console.log('Empty database: creating demo data ...');
   const rand = seededRandom(2026);
   const pick = arr => arr[Math.floor(rand() * arr.length)];
   const boys = ['Aarav', 'Arjun', 'Kabir', 'Rohan', 'Vihaan', 'Ishaan', 'Aditya', 'Karan', 'Manav', 'Dhruv', 'Harsh', 'Yash', 'Siddharth', 'Kunal', 'Pranav', 'Rahul', 'Gurpreet', 'Jaskaran', 'Armaan', 'Nikhil'];
@@ -316,87 +458,115 @@ function seedDatabase() {
   const groupNames = ['Night Owls', 'Code Crew', 'Chai Squad', 'Backbenchers', 'The Debuggers', 'Hostel Hustlers', 'Midnight Maggi', 'Room Raiders', 'Lab Rats', 'Exam Warriors', 'Byte Club', 'Wi-Fi Hunters', 'Canteen Kings', 'Quiet Corner', 'Study Buddies'];
   const demoHash = hashPassword('student123');
 
-  transaction(() => {
-    const insertUser = sql.prepare(insertUserSql);
-    insertUser.run('1024170407', 'Naman Bansal', 'naman@campusedge.edu', demoHash, 'student', 'M', 8.62, 'Hostel J', '213', '+91 8427338684', 'Deepak Bansal', '+91 9812345678', 'Budhlada, Mansa, Punjab', 'B.Tech Computer Science & Engineering', '3rd Year (Semester 5)');
-    insertUser.run('WARDEN01', 'Hostel Warden', 'warden@campusedge.edu', hashPassword('admin123'), 'admin', null, null, 'Hostel J', 'Office', '+91 9876500000', null, null, null, null, null);
-    insertUser.run('GUARD01', 'Guard Rajesh Singh', 'guard@campusedge.edu', hashPassword('guard123'), 'guard', 'M', null, 'Main Gate 1', 'Security Post', '+91 9876543210', null, null, 'Main Security Gate, TIET', null, null);
+  const firstId = await nextId('users', 203);
+  const users = [
+    { id: firstId, roll_no: '1024170407', name: 'Naman Bansal', email: 'naman@campusedge.edu', password_hash: demoHash, role: 'student', gender: 'M', cgpa: 8.62, hostel_block: 'Hostel J', room_number: '213', phone: '+91 8427338684', guardian_name: 'Deepak Bansal', guardian_phone: '+91 9812345678', address: 'Budhlada, Mansa, Punjab', course: 'B.Tech Computer Science & Engineering', year: '3rd Year (Semester 5)' },
+    { id: firstId + 1, roll_no: 'WARDEN01', name: 'Hostel Warden', email: 'warden@campusedge.edu', password_hash: hashPassword('admin123'), role: 'admin', hostel_block: 'Hostel J', room_number: 'Office', phone: '+91 9876500000' },
+    { id: firstId + 2, roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword('guard123'), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' }
+  ];
+  const students = [];
+  for (let i = 0; i < 200; i++) {
+    const gender = i < 110 ? 'M' : 'F';
+    const first = pick(gender === 'M' ? boys : girls);
+    const last = pick(surnames);
+    const roll = String(1024171000 + i);
+    const student = {
+      id: firstId + 3 + i, roll_no: roll, name: `${first} ${last}`, email: `${first.toLowerCase()}.${roll.slice(-4)}@campusedge.edu`,
+      password_hash: demoHash, role: 'student', gender, cgpa: round2(5.5 + rand() * 4.4),
+      course: 'B.Tech Computer Science & Engineering', year: '2nd Year (Semester 3)'
+    };
+    students.push(student);
+    users.push(student);
+  }
+  await User.insertMany(users);
+  const naman = users[0];
 
-    const students = [];
-    for (let i = 0; i < 200; i++) {
-      const gender = i < 110 ? 'M' : 'F';
-      const first = pick(gender === 'M' ? boys : girls);
-      const last = pick(surnames);
-      const roll = String(1024171000 + i);
-      const cgpa = Math.round((5.5 + rand() * 4.4) * 100) / 100;
-      const r = insertUser.run(roll, `${first} ${last}`, `${first.toLowerCase()}.${roll.slice(-4)}@campusedge.edu`, demoHash, 'student', gender, cgpa, 'Not Allotted', '-', null, null, null, null, 'B.Tech Computer Science & Engineering', '2nd Year (Semester 3)');
-      students.push({ id: Number(r.lastInsertRowid), gender });
+  const groups = [];
+  const members = [];
+  const usedCodes = new Set();
+  let created = Date.now() - 86400000 * 7;
+  ['M', 'F'].forEach(gender => {
+    const pool = students.filter(s => s.gender === gender).sort(() => rand() - 0.5);
+    const hostelIds = HOSTELS.filter(h => h.gender === gender).map(h => h.id);
+    while (pool.length) {
+      const r = rand();
+      const size = r < 0.08 ? 0 : r < 0.18 ? 1 : r < 0.38 ? 2 : r < 0.58 ? 3 : 4;
+      if (size === 0) { pool.shift(); continue; }
+      const picked = pool.splice(0, size);
+      created += Math.floor(rand() * 3600000);
+      const at = new Date(created).toISOString();
+      const id = groups.length + 1;
+      let code = newInviteCode();
+      while (usedCodes.has(code)) code = newInviteCode();
+      usedCodes.add(code);
+      groups.push({ id, name: `${pick(groupNames)} ${id}`, leader_id: picked[0].id, gender, invite_code: code, preferences: rand() < 0.5 ? hostelIds : [...hostelIds].reverse(), created_at: at });
+      picked.forEach(m => members.push({ group_id: id, user_id: m.id, joined_at: at }));
     }
-
-    const insertGroup = sql.prepare('INSERT INTO allotment_groups (name, leader_id, gender, invite_code, preferences, created_at) VALUES (?, ?, ?, ?, ?, ?)');
-    const insertMember = sql.prepare('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)');
-    let created = Date.now() - 86400000 * 7;
-    let count = 0;
-    ['M', 'F'].forEach(gender => {
-      const pool = students.filter(s => s.gender === gender).sort(() => rand() - 0.5);
-      const hostelIds = HOSTELS.filter(h => h.gender === gender).map(h => h.id);
-      while (pool.length) {
-        const r = rand();
-        const size = r < 0.08 ? 0 : r < 0.18 ? 1 : r < 0.38 ? 2 : r < 0.58 ? 3 : 4;
-        if (size === 0) { pool.shift(); continue; }
-        const members = pool.splice(0, size);
-        created += Math.floor(rand() * 3600000);
-        count++;
-        const at = new Date(created).toISOString();
-        const prefs = rand() < 0.5 ? hostelIds : [...hostelIds].reverse();
-        const g = insertGroup.run(`${pick(groupNames)} ${count}`, members[0].id, gender, newInviteCode(), JSON.stringify(prefs), at);
-        members.forEach(m => insertMember.run(Number(g.lastInsertRowid), m.id, at));
-      }
-    });
   });
-  console.log('Demo data ready: 1 demo student, 1 warden, 200 allotment students.');
+  await nextId('groups', groups.length);
+  await Group.insertMany(groups);
+  await GroupMember.insertMany(members);
+  await AllotmentRound.updateOne({ _id: 'current' }, { $setOnInsert: { status: 'OPEN' } }, { upsert: true });
+
+  const ago = ms => new Date(Date.now() - ms).toISOString();
+  await nextId('movements', 2);
+  await Movement.insertMany([
+    { id: 1, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, movement_type: 'EXIT', gate_location: 'Main Gate 1', scanned_at: ago(14400000), scanned_by_guard: 'Guard Rajesh', is_late: false, late_minutes: 0, qr_token_id: 'pass-init-1' },
+    { id: 2, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, movement_type: 'ENTRY', gate_location: 'Main Gate 1', scanned_at: ago(7200000), scanned_by_guard: 'Guard Suresh', is_late: true, late_minutes: 35, qr_token_id: 'pass-init-2' }
+  ]);
+  await nextId('wallets', 1);
+  await MessWallet.create({ id: 1, student_id: naman.id, total_recharged: 12000, current_points: 12000, is_activated: true });
+  await nextId('recharges', 1);
+  await MessRecharge.create({ id: 1, wallet_id: 1, student_id: naman.id, amount_paid: 12000, points_credited: 12000, payment_method: 'UPI / Online Banking', transaction_ref: 'TXN_INIT_12000_SEMESTER', recharged_at: ago(86400000 * 5) });
+  await nextId('complaints', 1);
+  await Complaint.create({ id: 1, student_id: naman.id, roll_no: naman.roll_no, category: 'Electricity', title: 'Study lamp socket malfunctioning', description: 'Socket near Bed 1 has no power supply.', status: 'in_progress', created_at: ago(172800000) });
+  await nextId('notices', 2);
+  await Notice.insertMany([
+    { id: 1, title: 'Hostel Maintenance Water Supply Shutdown', category: 'Maintenance Alert', date: 'Sep 05, 2026', content: 'Water tank maintenance on Sunday 10 AM - 2 PM.', posted_by: 'Warden Office', is_important: true },
+    { id: 2, title: 'Hostel Closing Time Policy (8:30 PM)', category: 'Hostel Circular', date: 'Sep 01, 2026', content: 'All residents enter before 8:30 PM.', posted_by: 'Warden Office', is_important: true }
+  ]);
+  await Bill.create({ id: 'BILL-2026-01', student_id: naman.id, title: 'Semester Accommodation Fee (Autumn 2026)', amount: 35000, due_date: 'Sep 15, 2026', status: 'PAID', receipt_no: 'REC-2026-88401' });
+  await nextId('visitor_passes', 1);
+  await VisitorPass.create({ id: 1, student_id: naman.id, roll_no: naman.roll_no, visitor_name: 'Bhavya', visitor_roll: '1024170250', target_hostel: 'Hostel C', target_room: '102', visit_date: '2026-09-04', purpose: 'Group Study', status: 'APPROVED' });
+  await nextId('vacation_leaves', 1);
+  await VacationLeave.create({ id: 1, student_id: naman.id, roll_no: naman.roll_no, reason: 'Diwali Vacation', destination: 'Chandigarh', start_date: '2026-10-15', return_date: '2026-10-22', parent_phone: '+91 9812345678', status: 'APPROVED' });
+  await Holiday.create({ date: 'Sep 05, 2026', event: "Teachers' Day Celebration", type: 'Institute Event' });
+  await nextId('gate_passes', 1);
+  await GatePass.create({ id: 1, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, destination: 'Patiala City', reason: 'Market visit', leave_at: '2026-10-10T16:00', return_by: '2026-10-10T20:00', status: 'APPROVED', created_at: ago(86400000 * 4), reviewed_at: ago(86400000 * 4 - 1800000), reviewed_by: 'Hostel Warden' });
+
+  const bias = {
+    A: { cleanliness: 4.3, ventilation: 3.7, furniture: 4.0, noise: 3.0 },
+    B: { cleanliness: 3.4, ventilation: 4.2, furniture: 3.2, noise: 4.2 },
+    C: { cleanliness: 4.4, ventilation: 3.6, furniture: 4.2, noise: 3.8 },
+    D: { cleanliness: 3.6, ventilation: 4.0, furniture: 3.4, noise: 4.4 }
+  };
+  const goodComments = ['Spacious and well maintained.', 'Great natural light, cleaners come daily.', 'Comfortable beds and good storage.', 'Quiet wing, perfect for studying.', 'Loved the room, would pick it again.'];
+  const okComments = ['Decent room, cupboard hinge is loose.', 'Fine overall but gets warm in the afternoon.', 'Average, Wi-Fi drops near the window.', 'Okay room, corridor gets noisy at night.', ''];
+  const badComments = ['Seepage on one wall, reported twice.', 'Very noisy because of the common room next door.', 'Fan makes noise and the window does not close properly.', 'Bathroom on this floor needs more cleaning.'];
+  const ratings = [];
+  const raters = students.filter((s, i) => i % 10 < 7);
+  const ratingFirst = await nextId('ratings', raters.length);
+  raters.forEach((s, i) => {
+    const hostelIds = HOSTELS.filter(h => h.gender === s.gender).map(h => h.id);
+    const room = pick(ROOMS.filter(r => hostelIds.includes(r.hostel_id)));
+    const b = bias[room.hostel_id];
+    const score = key => Math.max(1, Math.min(5, Math.round(b[key] + (rand() - 0.5) * 2.4)));
+    const scores = { cleanliness: score('cleanliness'), ventilation: score('ventilation'), furniture: score('furniture'), noise: score('noise') };
+    const overall = round1((scores.cleanliness + scores.ventilation + scores.furniture + scores.noise) / 4);
+    const comment = overall >= 4 ? pick(goodComments) : overall >= 3 ? pick(okComments) : pick(badComments);
+    const at = ago(86400000 * (150 + Math.floor(rand() * 60)));
+    ratings.push({ id: ratingFirst + i, room_id: room.id, hostel_id: room.hostel_id, user_id: s.id, user_name: s.name, ...scores, overall, comment, semester: 'Spring 2026', created_at: at, updated_at: at });
+  });
+  await RoomRating.insertMany(ratings);
+
+  console.log('Demo data ready: student, warden, guard, 200 allotment students, 140 past room ratings.');
+  return true;
 }
 
-seedDatabase();
-
-// Ensure demo guard exists even if database was created previously
-if (!q.get('SELECT 1 FROM users WHERE roll_no = ?', 'GUARD01')) {
-  q.run(insertUserSql, 'GUARD01', 'Guard Rajesh Singh', 'guard@campusedge.edu', hashPassword('guard123'), 'guard', 'M', null, 'Main Gate 1', 'Security Post', '+91 9876543210', null, null, 'Main Security Gate, TIET', null, null);
+async function ensureGuard() {
+  if (await User.exists({ roll_no: 'GUARD01' })) return;
+  await User.create({ id: await nextId('users'), roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword('guard123'), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' });
   console.log('Demo security guard ensured: guard@campusedge.edu / guard123');
-}
-
-const GROUP_SUMMARY_SQL = `
-  SELECT g.id, g.name, g.gender, g.leader_id, g.invite_code, g.preferences, g.created_at,
-         COUNT(gm.user_id) AS size, ROUND(AVG(u.cgpa), 2) AS avg_cgpa
-  FROM allotment_groups g
-  JOIN group_members gm ON gm.group_id = g.id
-  JOIN users u ON u.id = gm.user_id`;
-
-function parseGroup(row) {
-  return row ? { ...row, preferences: JSON.parse(row.preferences) } : null;
-}
-
-function groupSummaries() {
-  return q.all(`${GROUP_SUMMARY_SQL} GROUP BY g.id`).map(parseGroup);
-}
-
-function getGroupSummary(groupId) {
-  return parseGroup(q.get(`${GROUP_SUMMARY_SQL} WHERE g.id = ? GROUP BY g.id`, groupId));
-}
-
-function findUserGroup(userId) {
-  const row = q.get('SELECT group_id FROM group_members WHERE user_id = ?', userId);
-  return row ? getGroupSummary(row.group_id) : null;
-}
-
-function groupMembers(groupId) {
-  return q.all(`SELECT u.id, u.name, u.roll_no, u.cgpa, u.hostel_block, u.room_number
-    FROM group_members gm JOIN users u ON u.id = gm.user_id
-    WHERE gm.group_id = ? ORDER BY gm.joined_at, u.id`, groupId).map(r => ({ ...r }));
-}
-
-function roundState() {
-  return { ...q.get('SELECT status, run_at, published_at FROM allotment_round WHERE id = 1') };
 }
 
 function hostelName(id) {
@@ -410,7 +580,52 @@ function describeRoom(roomId) {
   return { id: room.id, hostel_id: room.hostel_id, hostel: hostelName(room.hostel_id), number: room.number, type: room.type, type_label: ROOM_TYPES[room.type].label, capacity: room.capacity };
 }
 
-function publicGroup(group, viewerId) {
+function roomForUser(user) {
+  return ROOMS.find(r => hostelName(r.hostel_id) === user.hostel_block && r.number === user.room_number) || null;
+}
+
+async function roundState() {
+  const round = await AllotmentRound.findOneAndUpdate({ _id: 'current' }, { $setOnInsert: { status: 'OPEN' } }, { upsert: true, returnDocument: 'after' }).lean();
+  return { status: round.status, run_at: round.run_at || null, published_at: round.published_at || null };
+}
+
+async function groupSummaries(filter = {}) {
+  const groups = await Group.find(filter).lean();
+  if (!groups.length) return [];
+  const members = await GroupMember.find({ group_id: { $in: groups.map(g => g.id) } }).sort({ joined_at: 1, user_id: 1 }).lean();
+  const users = await User.find({ id: { $in: members.map(m => m.user_id) } }, { id: 1, cgpa: 1 }).lean();
+  const cgpaById = new Map(users.map(u => [u.id, u.cgpa || 0]));
+  const byGroup = new Map();
+  members.forEach(m => {
+    if (!byGroup.has(m.group_id)) byGroup.set(m.group_id, []);
+    byGroup.get(m.group_id).push(m.user_id);
+  });
+  return groups.map(g => {
+    const ids = byGroup.get(g.id) || [];
+    if (!ids.length) return null;
+    const avg = ids.reduce((sum, id) => sum + (cgpaById.get(id) || 0), 0) / ids.length;
+    return { id: g.id, name: g.name, gender: g.gender, leader_id: g.leader_id, invite_code: g.invite_code, preferences: g.preferences, created_at: g.created_at, size: ids.length, avg_cgpa: round2(avg), member_ids: ids };
+  }).filter(Boolean);
+}
+
+async function getGroupSummary(groupId) {
+  return (await groupSummaries({ id: groupId }))[0] || null;
+}
+
+async function findUserGroup(userId) {
+  const m = await GroupMember.findOne({ user_id: userId }).lean();
+  return m ? getGroupSummary(m.group_id) : null;
+}
+
+async function groupMembers(groupId) {
+  const members = await GroupMember.find({ group_id: groupId }).sort({ joined_at: 1, user_id: 1 }).lean();
+  const users = await User.find({ id: { $in: members.map(m => m.user_id) } }, { id: 1, name: 1, roll_no: 1, cgpa: 1, hostel_block: 1, room_number: 1 }).lean();
+  const byId = new Map(users.map(u => [u.id, u]));
+  return members.map(m => byId.get(m.user_id)).filter(Boolean).map(u => ({ id: u.id, name: u.name, roll_no: u.roll_no, cgpa: u.cgpa, hostel_block: u.hostel_block, room_number: u.room_number }));
+}
+
+async function publicGroup(group, viewerId) {
+  const members = await groupMembers(group.id);
   return {
     id: group.id,
     name: group.name,
@@ -423,7 +638,7 @@ function publicGroup(group, viewerId) {
     invite_code: group.invite_code,
     preferences: group.preferences,
     created_at: group.created_at,
-    members: groupMembers(group.id).map(m => ({ id: m.id, name: m.name, roll_no: m.roll_no, cgpa: m.cgpa, is_leader: m.id === group.leader_id }))
+    members: members.map(m => ({ id: m.id, name: m.name, roll_no: m.roll_no, cgpa: m.cgpa, is_leader: m.id === group.leader_id }))
   };
 }
 
@@ -441,11 +656,11 @@ function splitRooms(freeRooms, size) {
   return picked;
 }
 
-function runAllotment() {
+async function runAllotment() {
   const taken = new Set();
-  const rows = [];
+  const results = [];
   const assignments = [];
-  const ranked = groupSummaries().sort((a, b) => b.avg_cgpa - a.avg_cgpa || a.created_at.localeCompare(b.created_at) || a.id - b.id);
+  const ranked = (await groupSummaries()).sort((a, b) => b.avg_cgpa - a.avg_cgpa || a.created_at.localeCompare(b.created_at) || a.id - b.id);
 
   ranked.forEach((group, index) => {
     const block = HOSTELS.filter(h => h.gender === group.gender).map(h => h.id);
@@ -472,38 +687,55 @@ function runAllotment() {
     }
 
     if (!rooms) {
-      rows.push([group.id, index + 1, group.avg_cgpa, null, null, null, 'No beds left in your hostel block']);
+      results.push({ group_id: group.id, rank: index + 1, avg_cgpa: group.avg_cgpa, room_id: null, pref_rank: null, note: null, reason: 'No beds left in your hostel block' });
       return;
     }
 
     rooms.forEach(r => taken.add(r.id));
     const prefRank = prefs.indexOf(rooms[0].hostel_id) + 1 || null;
     if (!prefRank) note = note ? `Outside preferences · ${note}` : 'Outside preferences (preferred hostels were full)';
-    rows.push([group.id, index + 1, group.avg_cgpa, rooms[0].id, prefRank, note, null]);
+    results.push({ group_id: group.id, rank: index + 1, avg_cgpa: group.avg_cgpa, room_id: rooms[0].id, pref_rank: prefRank, note, reason: null });
 
-    const members = groupMembers(group.id);
     let m = 0;
     rooms.forEach(room => {
-      for (let seat = 0; seat < room.capacity && m < members.length; seat++, m++) {
-        assignments.push([members[m].id, group.id, room.id]);
+      for (let seat = 0; seat < room.capacity && m < group.member_ids.length; seat++, m++) {
+        assignments.push({ user_id: group.member_ids[m], group_id: group.id, room_id: room.id });
       }
     });
   });
 
-  transaction(() => {
-    q.run('DELETE FROM allotment_assignments');
-    q.run('DELETE FROM allotment_results');
-    const insert = sql.prepare('INSERT INTO allotment_results (group_id, rank, avg_cgpa, room_id, pref_rank, note, reason) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    rows.forEach(r => insert.run(...r));
-    const assign = sql.prepare('INSERT INTO allotment_assignments (user_id, group_id, room_id) VALUES (?, ?, ?)');
-    assignments.forEach(a => assign.run(...a));
-    q.run("UPDATE allotment_round SET status = 'ALLOTTED', run_at = ?, published_at = NULL WHERE id = 1", new Date().toISOString());
-  });
-  return { allotted: rows.filter(r => r[3]).length, unallotted: rows.filter(r => !r[3]).length, split: rows.filter(r => r[5] && r[5].includes('Split')).length };
+  await AllotmentAssignment.deleteMany({});
+  await AllotmentResult.deleteMany({});
+  if (results.length) await AllotmentResult.insertMany(results);
+  if (assignments.length) await AllotmentAssignment.insertMany(assignments);
+  await AllotmentRound.updateOne({ _id: 'current' }, { $set: { status: 'ALLOTTED', run_at: nowIso(), published_at: null } }, { upsert: true });
+  return { allotted: results.filter(r => r.room_id).length, unallotted: results.filter(r => !r.room_id).length, split: results.filter(r => r.note && r.note.includes('Split')).length };
 }
 
-function formatIstTime(iso) {
-  return new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+function ratingSummary(list) {
+  if (!list.length) return { count: 0, overall: null, categories: Object.fromEntries(RATING_CATEGORIES.map(c => [c.key, null])) };
+  const avg = key => round1(list.reduce((sum, r) => sum + r[key], 0) / list.length);
+  return { count: list.length, overall: avg('overall'), categories: Object.fromEntries(RATING_CATEGORIES.map(c => [c.key, avg(c.key)])) };
+}
+
+function shortName(name) {
+  const parts = String(name || 'Student').trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+}
+
+function publicReview(r) {
+  return { id: r.id, room_id: r.room_id, name: shortName(r.user_name), overall: r.overall, cleanliness: r.cleanliness, ventilation: r.ventilation, furniture: r.furniture, noise: r.noise, comment: r.comment, semester: r.semester, created_at: r.created_at, updated_at: r.updated_at };
+}
+
+function hostelRatingSummaries(ratings) {
+  return HOSTELS.map(h => {
+    const list = ratings.filter(r => r.hostel_id === h.id);
+    const roomTypes = Object.keys(ROOM_TYPES).map(type => {
+      const ofType = list.filter(r => (ROOMS.find(x => x.id === r.room_id) || {}).type === type);
+      return { type, label: ROOM_TYPES[type].label, ...ratingSummary(ofType) };
+    }).filter(t => t.count > 0);
+    return { id: h.id, name: h.name, gender: h.gender, ...ratingSummary(list), room_types: roomTypes };
+  });
 }
 
 function generateToken(user) {
@@ -513,7 +745,7 @@ function generateToken(user) {
   return `${body}.${signature}`;
 }
 
-function verifyAuthToken(req) {
+async function verifyAuthToken(req) {
   const header = req.headers['authorization'] || '';
   const token = header.startsWith('Bearer ') ? header.substring(7) : null;
   if (!token) return null;
@@ -521,19 +753,55 @@ function verifyAuthToken(req) {
   if (!body || !signature) return null;
   const expected = crypto.createHmac('sha256', JWT_SECRET).update(body).digest('hex');
   if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  let payload;
   try {
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8'));
-    if (!payload.exp || Date.now() > payload.exp) return null;
-    return getUser(payload.id);
+    payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8'));
   } catch (e) {
     return null;
   }
+  if (!payload.exp || Date.now() > payload.exp) return null;
+  return getUser(payload.id);
+}
+
+async function requireUser(req, res) {
+  const user = await verifyAuthToken(req);
+  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
+  return user;
+}
+
+async function requireStudent(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return null;
+  if (user.role !== 'student' || !user.gender) { res.status(403).json({ success: false, message: 'Only students can take part in hostel allotment.' }); return null; }
+  return user;
+}
+
+async function requireAdmin(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return null;
+  if (!isAdmin(user)) { res.status(403).json({ success: false, message: 'Admin access required.' }); return null; }
+  return user;
+}
+
+async function requireGuard(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return null;
+  if (!isGuard(user)) { res.status(403).json({ success: false, message: 'Security Guard access required.' }); return null; }
+  return user;
+}
+
+async function requireOpenRound(res) {
+  if ((await roundState()).status !== 'OPEN') {
+    res.status(400).json({ success: false, message: 'Group changes are locked because the allotment has already been run.' });
+    return false;
+  }
+  return true;
 }
 
 function createSignedQr(student, passType, extra = {}, reqHost = 'localhost:5000') {
   const issuedAt = Date.now();
   const expiresAt = issuedAt + 5 * 60 * 1000;
-  const tokenId = `qr-${passType.toLowerCase()}-${student.id}-${Date.now()}-${Math.floor(Math.random()*10000)}`;
+  const tokenId = `qr-${passType.toLowerCase()}-${student.id}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   const payload = {
     tokenId, studentId: student.id, rollNo: student.roll_no, email: student.email,
     studentName: student.name, hostelBlock: student.hostel_block || 'Hostel J', roomNumber: student.room_number || '213',
@@ -547,69 +815,71 @@ function createSignedQr(student, passType, extra = {}, reqHost = 'localhost:5000
   return { payload, qrString: verificationUrl, base64Data, verificationUrl };
 }
 
-app.get('/api/status', (req, res) => res.json({ message: 'CampusEDGE Backend is running!', version: '2.1.0' }));
+function decodeMovementQr(data) {
+  const payload = JSON.parse(Buffer.from(decodeURIComponent(data), 'base64').toString('utf-8'));
+  if (!payload || !payload.signature || !payload.expiresAt) return { payload: null };
+  const isExpired = Date.now() > payload.expiresAt;
+  const rawSig = `${payload.tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${payload.passType}:${payload.issuedAt}:${payload.expiresAt}`;
+  const expectedSig = crypto.createHmac('sha256', QR_SECRET).update(rawSig).digest('hex');
+  return { payload, isExpired, isSignatureValid: expectedSig === payload.signature };
+}
+
+async function lastMovementsByStudent() {
+  const all = await Movement.find({}).sort({ id: 1 }).lean();
+  const last = new Map();
+  all.forEach(m => last.set(m.roll_no, m));
+  return { all, last };
+}
+
+app.get('/api/status', (req, res) => res.json({ success: true, message: 'CampusEDGE Backend is running!', version: '3.0.0', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
+
 app.get('/api/qr/verify', (req, res) => {
   const data = req.query.data;
   if (!data) return res.status(400).json({ success: false, message: 'Missing QR payload data.' });
   try {
-    const decodedStr = Buffer.from(decodeURIComponent(data), 'base64').toString('utf-8');
-    const payload = JSON.parse(decodedStr);
-
-    if (!payload || !payload.signature || !payload.expiresAt) {
-      return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
-    }
-
-    const isExpired = Date.now() > payload.expiresAt;
-    const rawSig = `${payload.tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${payload.passType}:${payload.issuedAt}:${payload.expiresAt}`;
-    const expectedSig = crypto.createHmac('sha256', QR_SECRET).update(rawSig).digest('hex');
-    const isSignatureValid = (expectedSig === payload.signature);
-
+    const { payload, isExpired, isSignatureValid } = decodeMovementQr(data);
+    if (!payload) return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
     return res.json({
       success: true,
       valid: isSignatureValid && !isExpired,
       isExpired,
       isSignatureValid,
       payload,
-      student: {
-        name: payload.studentName,
-        roll_no: payload.rollNo,
-        email: payload.email,
-        hostel_block: payload.hostelBlock,
-        room_number: payload.roomNumber
-      }
+      student: { name: payload.studentName, roll_no: payload.rollNo, email: payload.email, hostel_block: payload.hostelBlock, room_number: payload.roomNumber }
     });
   } catch (e) {
     return res.status(400).json({ success: false, message: 'Invalid or corrupt QR Pass data.' });
   }
 });
-app.post('/api/auth/login', (req, res) => {
+
+app.post('/api/auth/login', async (req, res) => {
   const { email, roll_no, rollNo, username, identifier, password } = req.body || {};
   const loginId = String(email || roll_no || rollNo || username || identifier || '').trim();
   if (!loginId || !password) return res.status(400).json({ success: false, message: 'Enter your email / roll number and password.' });
-  const row = q.get('SELECT id, password_hash FROM users WHERE email = ? COLLATE NOCASE OR roll_no = ?', loginId, loginId.toUpperCase());
+  const row = await User.findOne({ $or: [{ email: loginId.toLowerCase() }, { roll_no: loginId.toUpperCase() }] }).lean();
   if (!row || !checkPassword(String(password), row.password_hash)) {
     return res.status(401).json({ success: false, message: 'Invalid Email, Roll Number or Password.' });
   }
-  const user = getUser(row.id);
+  const user = clean(row);
   res.json({ success: true, message: 'Login successful!', token: generateToken(user), student: user });
 });
 
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   const b = req.body || {};
-  const clean = v => String(v ?? '').trim();
+  const str = v => String(v ?? '').trim();
   const data = {
-    name: clean(b.name).replace(/\s+/g, ' '),
-    roll_no: clean(b.roll_no),
-    email: clean(b.email).toLowerCase(),
+    name: str(b.name).replace(/\s+/g, ' '),
+    roll_no: str(b.roll_no),
+    email: str(b.email).toLowerCase(),
     password: String(b.password ?? ''),
-    gender: clean(b.gender).toUpperCase(),
+    gender: str(b.gender).toUpperCase(),
     cgpa: Number(b.cgpa),
-    phone: clean(b.phone) || null,
-    guardian_name: clean(b.guardian_name) || null,
-    guardian_phone: clean(b.guardian_phone) || null,
-    address: clean(b.address) || null,
-    course: clean(b.course) || 'B.Tech Computer Science & Engineering',
-    year: clean(b.year) || '1st Year (Semester 1)'
+    phone: str(b.phone) || null,
+    guardian_name: str(b.guardian_name) || null,
+    guardian_phone: str(b.guardian_phone) || null,
+    address: str(b.address) || null,
+    course: str(b.course) || 'B.Tech Computer Science & Engineering',
+    year: str(b.year) || '1st Year (Semester 1)'
   };
   const phoneOk = v => !v || /^\+?[\d\s-]{10,16}$/.test(v);
   const errors = [];
@@ -618,400 +888,130 @@ app.post('/api/auth/register', (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.push('Enter a valid email address.');
   if (data.password.length < 8) errors.push('Password must be at least 8 characters.');
   if (!['M', 'F'].includes(data.gender)) errors.push('Select your gender.');
-  if (clean(b.cgpa) === '' || !(data.cgpa >= 0 && data.cgpa <= 10)) errors.push('CGPA must be between 0 and 10.');
+  if (str(b.cgpa) === '' || !(data.cgpa >= 0 && data.cgpa <= 10)) errors.push('CGPA must be between 0 and 10.');
   if (!phoneOk(data.phone)) errors.push('Enter a valid phone number.');
   if (!phoneOk(data.guardian_phone)) errors.push("Enter a valid guardian's phone number.");
   if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
-  if (q.get('SELECT 1 FROM users WHERE email = ? COLLATE NOCASE', data.email)) return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
-  if (q.get('SELECT 1 FROM users WHERE roll_no = ?', data.roll_no)) return res.status(409).json({ success: false, message: 'An account with this roll number already exists.' });
+  if (await User.exists({ email: data.email })) return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+  if (await User.exists({ roll_no: data.roll_no })) return res.status(409).json({ success: false, message: 'An account with this roll number already exists.' });
 
-  const result = q.run(insertUserSql,
-    data.roll_no, data.name, data.email, hashPassword(data.password), 'student', data.gender, Math.round(data.cgpa * 100) / 100,
-    'Not Allotted', '-', data.phone, data.guardian_name, data.guardian_phone, data.address, data.course, data.year);
-  const user = getUser(Number(result.lastInsertRowid));
+  let doc;
+  try {
+    doc = await User.create({
+      id: await nextId('users'), roll_no: data.roll_no, name: data.name, email: data.email, password_hash: hashPassword(data.password),
+      role: 'student', gender: data.gender, cgpa: round2(data.cgpa), phone: data.phone, guardian_name: data.guardian_name,
+      guardian_phone: data.guardian_phone, address: data.address, course: data.course, year: data.year
+    });
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json({ success: false, message: 'An account with this email or roll number already exists.' });
+    throw e;
+  }
+  const user = clean(doc.toObject());
+  await createStudentBill(user);
   res.status(201).json({ success: true, message: `Welcome to CampusEDGE, ${user.name}!`, token: generateToken(user), student: user });
 });
 
-app.get('/api/auth/me', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+app.get('/api/auth/me', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
   res.json({ success: true, student: user });
 });
 
-app.get('/api/student/dashboard', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const wallet = db.mess_wallets.find(w => w.student_id === user.id) || {};
-  const movements = db.hostel_movements.filter(m => m.student_id === user.id);
-  const complaints = db.complaints.filter(c => c.student_id === user.id);
-  const visitorPasses = db.visitor_passes.filter(v => v.student_id === user.id);
-  const lastMovement = movements.length > 0 ? movements[movements.length - 1] : null;
-
+app.get('/api/student/dashboard', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const [wallet, movements, complaints, visitorPasses, unpaidBills, notices, transactions] = await Promise.all([
+    MessWallet.findOne({ student_id: user.id }).lean(),
+    Movement.find({ student_id: user.id }).sort({ id: 1 }).lean(),
+    Complaint.find({ student_id: user.id }).lean(),
+    VisitorPass.find({ student_id: user.id }).sort({ id: 1 }).lean(),
+    Bill.countDocuments({ student_id: user.id, status: 'UNPAID' }),
+    Notice.find({}).sort({ id: 1 }).limit(3).lean(),
+    MessTransaction.find({ student_id: user.id }).sort({ id: -1 }).limit(3).lean()
+  ]);
+  const w = wallet || {};
+  const lastMovement = movements.length ? clean(movements[movements.length - 1]) : null;
   res.json({
     success: true,
     overview: {
       student: user,
       current_movement_status: (lastMovement && lastMovement.movement_type === 'EXIT') ? 'OUTSIDE_HOSTEL' : 'INSIDE_HOSTEL',
       last_movement: lastMovement,
-      mess_wallet: { current_points: wallet.current_points || 0, total_recharged: wallet.total_recharged || 0, is_activated: wallet.is_activated || false, min_required_deposit: wallet.min_required_deposit || 10000.00 },
-      stats: { total_movements: movements.length, late_entries_count: movements.filter(m => m.is_late).length, pending_complaints: complaints.filter(c => c.status !== 'resolved').length, unpaid_bills_count: db.bills.filter(b => b.status === 'UNPAID').length },
-      visitor_passes: visitorPasses,
-      recent_notices: db.notices.slice(0, 3), recent_transactions: db.mess_transactions.slice(-3).reverse()
+      mess_wallet: { current_points: w.current_points || 0, total_recharged: w.total_recharged || 0, is_activated: w.is_activated || false, min_required_deposit: w.min_required_deposit || 10000 },
+      stats: { total_movements: movements.length, late_entries_count: movements.filter(m => m.is_late).length, pending_complaints: complaints.filter(c => c.status !== 'resolved').length, unpaid_bills_count: unpaidBills },
+      visitor_passes: cleanAll(visitorPasses),
+      recent_notices: cleanAll(notices),
+      recent_transactions: cleanAll(transactions)
     }
   });
 });
 
-app.post('/api/qr/generate/movement', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const type = (req.body.pass_type && req.body.pass_type.toUpperCase() === 'EXIT') ? 'EXIT' : 'ENTRY';
-  const reqHost = req.headers.host || 'localhost:5000';
-  const qrData = createSignedQr(user, type, { gateLocation: req.body.gate_location || 'Main Gate 1' }, reqHost);
-  res.json({
-    success: true,
-    message: `Dynamic ${type} Gate Pass generated.`,
-    pass_type: type,
-    qr_payload: qrData.qrString,
-    verification_url: qrData.verificationUrl,
-    raw_payload: qrData.payload
-  });
+app.post('/api/qr/generate/movement', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const type = (req.body && req.body.pass_type && String(req.body.pass_type).toUpperCase() === 'EXIT') ? 'EXIT' : 'ENTRY';
+  const qrData = createSignedQr(user, type, { gateLocation: (req.body && req.body.gate_location) || 'Main Gate 1' }, req.headers.host || 'localhost:5000');
+  res.json({ success: true, message: `Dynamic ${type} Gate Pass generated.`, pass_type: type, qr_payload: qrData.qrString, verification_url: qrData.verificationUrl, raw_payload: qrData.payload });
 });
 
-app.post('/api/qr/generate/visitor', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const reqHost = req.headers.host || 'localhost:5000';
-  const qrData = createSignedQr(user, 'INTER_HOSTEL_VISITOR', { targetHostel: req.body.target_hostel }, reqHost);
-  const passRecord = { id: db.visitor_passes.length + 1, student_id: user.id, roll_no: user.roll_no, visitor_name: user.name, visitor_roll: user.roll_no, target_hostel: req.body.target_hostel || 'Hostel C', target_room: req.body.target_room || '101', visit_date: new Date().toISOString().split('T')[0], purpose: req.body.purpose || 'Academic Work', status: 'APPROVED' };
-  db.visitor_passes.push(passRecord);
-  res.json({
-    success: true,
-    message: 'Visitor Pass generated.',
-    pass: passRecord,
-    qr_payload: qrData.qrString,
-    verification_url: qrData.verificationUrl
-  });
+app.post('/api/qr/generate/visitor', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const b = req.body || {};
+  const qrData = createSignedQr(user, 'INTER_HOSTEL_VISITOR', { targetHostel: b.target_hostel }, req.headers.host || 'localhost:5000');
+  const pass = await VisitorPass.create({ id: await nextId('visitor_passes'), student_id: user.id, roll_no: user.roll_no, visitor_name: user.name, visitor_roll: user.roll_no, target_hostel: b.target_hostel || 'Hostel C', target_room: b.target_room || '101', visit_date: new Date().toISOString().split('T')[0], purpose: b.purpose || 'Academic Work', status: 'APPROVED' });
+  res.json({ success: true, message: 'Visitor Pass generated.', pass: clean(pass.toObject()), qr_payload: qrData.qrString, verification_url: qrData.verificationUrl });
 });
 
-app.get('/api/mess/wallet', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  res.json({ success: true, wallet: db.mess_wallets.find(w => w.student_id === user.id), recharges: db.mess_recharges.filter(r => r.student_id === user.id) });
+app.get('/api/mess/wallet', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const [wallet, recharges] = await Promise.all([
+    MessWallet.findOne({ student_id: user.id }).lean(),
+    MessRecharge.find({ student_id: user.id }).sort({ id: 1 }).lean()
+  ]);
+  res.json({ success: true, wallet: clean(wallet) || undefined, recharges: cleanAll(recharges) });
 });
 
-app.post('/api/mess/recharge', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const amount = parseFloat(req.body.amount_paid);
-  if (isNaN(amount) || amount <= 0) return res.status(400).json({ success: false, message: 'Invalid recharge amount.' });
-  let wallet = db.mess_wallets.find(w => w.student_id === user.id);
+app.post('/api/mess/recharge', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const amount = parseFloat(req.body && req.body.amount_paid);
+  if (isNaN(amount) || amount <= 0 || amount > 100000) return res.status(400).json({ success: false, message: 'Invalid recharge amount.' });
+  let wallet = await MessWallet.findOne({ student_id: user.id }).lean();
   if (!wallet) {
-    wallet = { id: db.mess_wallets.length + 1, student_id: user.id, total_semester_fee: 20000.00, min_required_deposit: 10000.00, total_recharged: 0, current_points: 0, is_activated: false, updated_at: new Date().toISOString() };
-    db.mess_wallets.push(wallet);
+    try {
+      wallet = (await MessWallet.create({ id: await nextId('wallets'), student_id: user.id })).toObject();
+    } catch (e) {
+      if (e.code !== 11000) throw e;
+      wallet = await MessWallet.findOne({ student_id: user.id }).lean();
+    }
   }
-  const projected = wallet.total_recharged + amount;
-  if (!wallet.is_activated && projected < wallet.min_required_deposit) {
+  if (!wallet.is_activated && wallet.total_recharged + amount < wallet.min_required_deposit) {
     return res.status(400).json({ success: false, message: `Mandatory Initial Recharge Rule: Minimum 50% (₹${wallet.min_required_deposit}) deposit required.` });
   }
-  wallet.total_recharged += amount;
-  wallet.current_points += amount;
-  if (wallet.total_recharged >= wallet.min_required_deposit) wallet.is_activated = true;
-  res.json({ success: true, message: `Recharged ₹${amount}. Balance: ${wallet.current_points} Pts.`, wallet });
-});
-
-app.get('/api/mess/menu', (req, res) => res.json({ success: true, items: db.mess_items }));
-app.get('/api/mess/transactions', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  res.json({ success: true, transactions: db.mess_transactions.filter(t => t.student_id === user.id).reverse() });
-});
-
-app.get('/api/notices', (req, res) => res.json({ success: true, notices: db.notices }));
-app.get('/api/bills', (req, res) => res.json({ success: true, bills: db.bills }));
-app.post('/api/bills/pay', (req, res) => {
-  const bill = db.bills.find(b => b.id === req.body.bill_id);
-  if (!bill) return res.status(404).json({ success: false, message: 'Bill not found' });
-  bill.status = 'PAID';
-  bill.paid_at = new Date().toISOString().split('T')[0];
-  bill.receipt_no = `REC-2026-${Math.floor(10000 + Math.random() * 90000)}`;
-  res.json({ success: true, message: `Bill Paid Successfully! Receipt #${bill.receipt_no}`, bill });
-});
-
-app.get('/api/vacation-leaves', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  res.json({ success: true, leaves: db.vacation_leaves.filter(v => v.student_id === user.id) });
-});
-
-app.post('/api/vacation-leaves', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const newLeave = { id: db.vacation_leaves.length + 1, student_id: user.id, roll_no: user.roll_no, reason: req.body.reason, destination: req.body.destination, start_date: req.body.start_date || '2026-10-15', return_date: req.body.return_date || '2026-10-22', parent_phone: req.body.parent_phone || '+91 9812345678', status: 'APPROVED' };
-  db.vacation_leaves.push(newLeave);
-  res.json({ success: true, message: 'Vacation Leave Pass Approved!', leave: newLeave });
-});
-
-app.get('/api/holidays', (req, res) => res.json({ success: true, holidays: db.holidays }));
-app.get('/api/complaints', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  res.json({ success: true, complaints: db.complaints.filter(c => c.student_id === user.id).reverse() });
-});
-
-app.post('/api/complaints', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const complaint = { id: db.complaints.length + 1, student_id: user.id, roll_no: user.roll_no, category: req.body.category || 'Electricity', title: req.body.title, description: req.body.description, status: 'submitted', created_at: new Date().toISOString() };
-  db.complaints.push(complaint);
-  res.json({ success: true, message: 'Complaint submitted!', complaint });
-});
-
-app.get('/api/movements', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  res.json({ success: true, movements: db.hostel_movements.filter(m => m.student_id === user.id).reverse() });
-});
-
-app.post('/api/gatepass', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  const { destination, reason, leave_at, return_by } = req.body || {};
-  if (!destination || !reason || !leave_at || !return_by) return res.status(400).json({ success: false, message: 'All fields are required.' });
-  if (new Date(return_by) <= new Date(leave_at)) return res.status(400).json({ success: false, message: 'Return time must be after leaving time.' });
-  const pass = { id: db.gate_passes.length + 1, student_id: user.id, roll_no: user.roll_no, student_name: user.name, hostel_block: user.hostel_block, room_number: user.room_number, destination, reason, leave_at, return_by, status: 'PENDING', reject_reason: null, created_at: new Date().toISOString(), reviewed_at: null, reviewed_by: null };
-  db.gate_passes.push(pass);
-  res.json({ success: true, message: 'Gate pass request submitted. Waiting for warden approval.', pass });
-});
-
-app.get('/api/gatepass/history', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  res.json({ success: true, passes: db.gate_passes.filter(p => p.student_id === user.id).sort((a, b) => b.id - a.id) });
-});
-
-app.get('/api/admin/gatepass', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  if (!isAdmin(user)) return res.status(403).json({ success: false, message: 'Admin access required.' });
-  const status = (req.query.status || '').toUpperCase();
-  const passes = db.gate_passes.filter(p => !status || p.status === status).sort((a, b) => b.id - a.id);
-  res.json({ success: true, passes, pending_count: db.gate_passes.filter(p => p.status === 'PENDING').length });
-});
-
-function reviewGatePass(req, res, status) {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  if (!isAdmin(user)) return res.status(403).json({ success: false, message: 'Admin access required.' });
-  const pass = db.gate_passes.find(p => p.id === parseInt(req.params.id));
-  if (!pass) return res.status(404).json({ success: false, message: 'Gate pass not found.' });
-  if (pass.status !== 'PENDING') return res.status(400).json({ success: false, message: `Gate pass already ${pass.status.toLowerCase()}.` });
-  pass.status = status;
-  pass.reviewed_at = new Date().toISOString();
-  pass.reviewed_by = user.name;
-  if (status === 'REJECTED') pass.reject_reason = ((req.body && req.body.reason) || '').trim() || null;
-  res.json({ success: true, message: `Gate pass #${pass.id} ${status.toLowerCase()}.`, pass });
-}
-
-app.patch('/api/admin/gatepass/:id/approve', (req, res) => reviewGatePass(req, res, 'APPROVED'));
-app.patch('/api/admin/gatepass/:id/reject', (req, res) => reviewGatePass(req, res, 'REJECTED'));
-
-// ==========================================
-// SECURITY GUARD PORTAL API ENDPOINTS
-// ==========================================
-
-app.get('/api/guard/dashboard', (req, res) => {
-  const guard = requireGuard(req, res);
-  if (!guard) return;
-
-  const ist = getIstNow();
-  const curfewMinutes = 20 * 60 + 30; // 8:30 PM = 1230 minutes
-  const isCurfewActive = ist.minutes >= curfewMinutes;
-
-  const todayDate = ist.date;
-  const todayMovements = db.hostel_movements.filter(m => (m.scanned_at || '').startsWith(todayDate));
-  const lateEntries = db.hostel_movements.filter(m => m.is_late);
-
-  const lastMovementByRoll = new Map();
-  db.hostel_movements.forEach(m => {
-    lastMovementByRoll.set(m.roll_no, m);
-  });
-  let outsideCount = 0;
-  lastMovementByRoll.forEach(m => {
-    if (m.movement_type === 'EXIT') outsideCount++;
-  });
-
-  res.json({
-    success: true,
-    guard: {
-      id: guard.id,
-      name: guard.name,
-      roll_no: guard.roll_no,
-      role: guard.role,
-      gate_location: guard.hostel_block || 'Main Gate 1',
-      phone: guard.phone
-    },
-    system_status: {
-      ist_date: ist.date,
-      ist_time: formatIstTime(new Date()),
-      curfew_cutoff: '8:30 PM (20:30 IST)',
-      is_curfew_active: isCurfewActive
-    },
-    stats: {
-      total_movements_today: todayMovements.length || db.hostel_movements.length,
-      late_entries_count: lateEntries.length,
-      students_outside: outsideCount
-    },
-    recent_movements: [...db.hostel_movements].reverse().slice(0, 30),
-    active_late_violations: lateEntries.slice(-10).reverse()
-  });
-});
-
-app.post('/api/guard/verify-scan', (req, res) => {
-  const guard = requireGuard(req, res);
-  if (!guard) return;
-
-  let rawData = req.body.qr_data || '';
-  if (!rawData) return res.status(400).json({ success: false, message: 'Please provide QR Pass data.' });
-
-  if (rawData.includes('data=')) {
-    try {
-      const url = new URL(rawData.startsWith('http') ? rawData : `http://localhost/${rawData}`);
-      rawData = url.searchParams.get('data') || rawData;
-    } catch (e) {
-      const idx = rawData.indexOf('data=');
-      rawData = rawData.substring(idx + 5).split('&')[0];
-    }
+  let updated = await MessWallet.findOneAndUpdate({ student_id: user.id }, { $inc: { total_recharged: amount, current_points: amount }, $set: { updated_at: nowIso() } }, { returnDocument: 'after' }).lean();
+  if (!updated.is_activated && updated.total_recharged >= updated.min_required_deposit) {
+    updated = await MessWallet.findOneAndUpdate({ student_id: user.id }, { $set: { is_activated: true } }, { returnDocument: 'after' }).lean();
   }
-
-  try {
-    const decodedStr = Buffer.from(decodeURIComponent(rawData), 'base64').toString('utf-8');
-    const payload = JSON.parse(decodedStr);
-
-    if (!payload || !payload.signature || !payload.expiresAt) {
-      return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
-    }
-
-    const isExpired = Date.now() > payload.expiresAt;
-    const rawSig = `${payload.tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${payload.passType}:${payload.issuedAt}:${payload.expiresAt}`;
-    const expectedSig = crypto.createHmac('sha256', QR_SECRET).update(rawSig).digest('hex');
-    const isSignatureValid = (expectedSig === payload.signature);
-
-    const student = getUser(payload.studentId) || q.get('SELECT * FROM users WHERE roll_no = ?', payload.rollNo);
-
-    const ist = getIstNow();
-    const curfewMinutes = 20 * 60 + 30; // 8:30 PM
-    const isLate = (payload.passType === 'ENTRY' && ist.minutes > curfewMinutes);
-    const lateMinutes = isLate ? (ist.minutes - curfewMinutes) : 0;
-
-    const approvedPass = db.gate_passes.find(p => p.roll_no === payload.rollNo && p.status === 'APPROVED');
-
-    return res.json({
-      success: true,
-      valid: isSignatureValid && !isExpired,
-      isExpired,
-      isSignatureValid,
-      isLate,
-      lateMinutes,
-      payload,
-      approvedGatePass: approvedPass || null,
-      student: student ? {
-        id: student.id,
-        name: student.name,
-        roll_no: student.roll_no,
-        email: student.email,
-        hostel_block: student.hostel_block,
-        room_number: student.room_number,
-        phone: student.phone,
-        guardian_phone: student.guardian_phone
-      } : {
-        name: payload.studentName,
-        roll_no: payload.rollNo,
-        email: payload.email,
-        hostel_block: payload.hostelBlock,
-        room_number: payload.roomNumber
-      }
-    });
-  } catch (e) {
-    return res.status(400).json({ success: false, message: 'Invalid or corrupted QR pass data.' });
-  }
+  await MessRecharge.create({ id: await nextId('recharges'), wallet_id: updated.id, student_id: user.id, amount_paid: amount, points_credited: amount, payment_method: 'UPI / Online Banking', transaction_ref: `TXN_${Date.now()}_${user.id}` });
+  res.json({ success: true, message: `Recharged ₹${amount}. Balance: ${updated.current_points} Pts.`, wallet: clean(updated) });
 });
 
-app.post('/api/guard/record-movement', (req, res) => {
-  const guard = requireGuard(req, res);
-  if (!guard) return;
+app.get('/api/mess/menu', (req, res) => res.json({ success: true, items: MESS_ITEMS }));
 
-  const { student_id, roll_no, movement_type, gate_location, qr_token_id, notes } = req.body || {};
-  if (!roll_no || !movement_type) {
-    return res.status(400).json({ success: false, message: 'Roll number and movement type (ENTRY/EXIT) are required.' });
-  }
-
-  const student = (student_id ? getUser(student_id) : null) || q.get('SELECT * FROM users WHERE roll_no = ?', roll_no);
-  if (!student) {
-    return res.status(404).json({ success: false, message: `Student with roll number ${roll_no} not found.` });
-  }
-
-  const type = movement_type.toUpperCase() === 'EXIT' ? 'EXIT' : 'ENTRY';
-  const ist = getIstNow();
-  const curfewMinutes = 20 * 60 + 30; // 8:30 PM
-  const isLate = (type === 'ENTRY' && ist.minutes > curfewMinutes);
-  const lateMinutes = isLate ? (ist.minutes - curfewMinutes) : 0;
-
-  const movementRecord = {
-    id: db.hostel_movements.length + 1,
-    student_id: student.id,
-    roll_no: student.roll_no,
-    student_name: student.name,
-    hostel_block: student.hostel_block || 'Hostel J',
-    room_number: student.room_number || '-',
-    movement_type: type,
-    gate_location: gate_location || guard.hostel_block || 'Main Gate 1',
-    scanned_at: new Date().toISOString(),
-    scanned_by_guard: guard.name,
-    is_late: isLate,
-    late_minutes: lateMinutes,
-    qr_token_id: qr_token_id || `guard-scan-${Date.now()}`,
-    notes: notes || (isLate ? `Entry after 8:30 PM curfew (${lateMinutes} mins late)` : 'Authorized movement')
-  };
-
-  db.hostel_movements.push(movementRecord);
-
-  res.json({
-    success: true,
-    message: `${type} movement logged successfully for ${student.name} (${student.roll_no})${isLate ? ` [FLAGGED LATE: +${lateMinutes}m]` : ''}.`,
-    movement: movementRecord
-  });
+app.get('/api/mess/transactions', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  res.json({ success: true, transactions: cleanAll(await MessTransaction.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
 });
 
-app.get('/api/guard/students/search', (req, res) => {
-  const guard = requireGuard(req, res);
-  if (!guard) return;
-
-  const query = String(req.query.q || '').trim();
-  if (!query) return res.json({ success: true, students: [] });
-
-  const rows = q.all(`SELECT id, roll_no, name, email, gender, hostel_block, room_number, phone, guardian_phone, course, year
-    FROM users WHERE (roll_no LIKE ? OR name LIKE ?) AND role = 'student' LIMIT 10`, `%${query}%`, `%${query}%`);
-
-  const results = rows.map(s => {
-    const moves = db.hostel_movements.filter(m => m.student_id === s.id);
-    const last = moves.length > 0 ? moves[moves.length - 1] : null;
-    const currentStatus = (last && last.movement_type === 'EXIT') ? 'OUTSIDE_HOSTEL' : 'INSIDE_HOSTEL';
-    return {
-      ...s,
-      current_movement_status: currentStatus,
-      last_movement: last
-    };
-  });
-
-  res.json({ success: true, students: results });
-});
-
-app.get('/api/mess/today', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+app.get('/api/mess/today', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
   const now = getIstNow();
-  const menu = db.weekly_menu[now.day];
-  const taken = db.mess_transactions.filter(t => t.student_id === user.id && t.meal_date === now.date);
+  const menu = WEEKLY_MENU[now.day];
+  const taken = await MessTransaction.find({ student_id: user.id, meal_date: now.date }).lean();
   const meals = Object.keys(MEAL_WINDOWS).map(m => {
     const txn = taken.find(t => t.meal === m);
     return { meal: m, items: menu[m].items, is_special: !!menu[m].is_special, price: getMealPrice(now.day, m), window: MEAL_WINDOWS[m].label, taken: !!txn, taken_at: txn ? txn.scanned_at : null };
@@ -1019,22 +1019,20 @@ app.get('/api/mess/today', (req, res) => {
   res.json({ success: true, date: now.date, current_meal: getCurrentMeal(now.minutes), meals });
 });
 
-app.get('/api/mess/weekly-menu', (req, res) => res.json({ success: true, menu: db.weekly_menu, windows: MEAL_WINDOWS, prices: MEAL_PRICES }));
+app.get('/api/mess/weekly-menu', (req, res) => res.json({ success: true, menu: WEEKLY_MENU, windows: MEAL_WINDOWS, prices: MEAL_PRICES }));
 
-app.get('/api/admin/mess/qr/:messId', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  if (!isAdmin(user)) return res.status(403).json({ success: false, message: 'Admin access required.' });
-  const mess = db.messes.find(m => m.id === req.params.messId);
+app.get('/api/admin/mess/qr/:messId', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const mess = MESSES.find(m => m.id === req.params.messId);
   if (!mess) return res.status(404).json({ success: false, message: 'Mess not found.' });
   res.json({ success: true, mess, sig: signMessQr(mess.id), windows: MEAL_WINDOWS, prices: MEAL_PRICES });
 });
 
-app.post('/api/mess/scan', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+app.post('/api/mess/scan', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
   const { mess_id, sig } = req.body || {};
-  const mess = db.messes.find(m => m.id === mess_id);
+  const mess = MESSES.find(m => m.id === mess_id);
   if (!mess || sig !== signMessQr(mess_id)) return res.status(400).json({ success: false, message: 'Invalid mess QR code.' });
   if (user.role !== 'student') return res.status(403).json({ success: false, message: 'Only students can mark mess entry.' });
 
@@ -1043,51 +1041,234 @@ app.post('/api/mess/scan', (req, res) => {
   if (!meal) return res.status(400).json({ success: false, message: 'No meal is being served right now. Breakfast 7-9 AM, Lunch 12-3 PM, Dinner 7-9 PM.' });
 
   const mealName = meal.charAt(0).toUpperCase() + meal.slice(1);
-  const already = db.mess_transactions.find(t => t.student_id === user.id && t.meal_date === now.date && t.meal === meal);
-  if (already) return res.status(409).json({ success: false, message: `${mealName} already taken today at ${formatIstTime(already.scanned_at)} (${already.mess_name}).` });
+  const alreadyMsg = t => `${mealName} already taken today at ${formatIstTime(t.scanned_at)} (${t.mess_name}).`;
+  const already = await MessTransaction.findOne({ student_id: user.id, meal_date: now.date, meal }).lean();
+  if (already) return res.status(409).json({ success: false, message: alreadyMsg(already) });
 
-  const wallet = db.mess_wallets.find(w => w.student_id === user.id);
+  const wallet = await MessWallet.findOne({ student_id: user.id }).lean();
   if (!wallet || !wallet.is_activated) return res.status(400).json({ success: false, message: 'Mess wallet is not activated. Please recharge first.' });
-
   const price = getMealPrice(now.day, meal);
   if (wallet.current_points < price) return res.status(400).json({ success: false, message: `Insufficient balance. ${price} Pts required, you have ${wallet.current_points} Pts.` });
 
-  wallet.current_points -= price;
-  wallet.updated_at = new Date().toISOString();
-  const menu = db.weekly_menu[now.day][meal];
-  const txn = { id: db.mess_transactions.length + 1, wallet_id: wallet.id, student_id: user.id, item_id: null, item_name: `${mealName}${menu.is_special ? ' (Special)' : ''}`, items: menu.items, meal, meal_date: now.date, mess_id: mess.id, mess_name: mess.name, points_deducted: price, balance_after: wallet.current_points, scanned_at: new Date().toISOString(), qr_token_id: `mess-${mess.id}-${user.id}-${Date.now()}` };
-  db.mess_transactions.push(txn);
-  res.json({ success: true, message: `${mealName} entry recorded at ${mess.name}. ${price} Pts deducted.`, transaction: txn, wallet });
+  const menu = WEEKLY_MENU[now.day][meal];
+  let txn;
+  try {
+    txn = await MessTransaction.create({ id: await nextId('mess_transactions'), wallet_id: wallet.id, student_id: user.id, item_name: `${mealName}${menu.is_special ? ' (Special)' : ''}`, items: menu.items, meal, meal_date: now.date, mess_id: mess.id, mess_name: mess.name, points_deducted: price, qr_token_id: `mess-${mess.id}-${user.id}-${Date.now()}` });
+  } catch (e) {
+    if (e.code !== 11000) throw e;
+    const dup = await MessTransaction.findOne({ student_id: user.id, meal_date: now.date, meal }).lean();
+    return res.status(409).json({ success: false, message: alreadyMsg(dup) });
+  }
+  const updated = await MessWallet.findOneAndUpdate(
+    { student_id: user.id, is_activated: true, current_points: { $gte: price } },
+    { $inc: { current_points: -price }, $set: { updated_at: nowIso() } },
+    { returnDocument: 'after' }
+  ).lean();
+  if (!updated) {
+    await MessTransaction.deleteOne({ id: txn.id });
+    return res.status(400).json({ success: false, message: `Insufficient balance. ${price} Pts required.` });
+  }
+  const saved = await MessTransaction.findOneAndUpdate({ id: txn.id }, { $set: { balance_after: updated.current_points } }, { returnDocument: 'after' }).lean();
+  res.json({ success: true, message: `${mealName} entry recorded at ${mess.name}. ${price} Pts deducted.`, transaction: clean(saved), wallet: clean(updated) });
 });
 
-function requireStudent(req, res) {
-  const user = verifyAuthToken(req);
-  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
-  if (user.role !== 'student' || !user.gender) { res.status(403).json({ success: false, message: 'Only students can take part in hostel allotment.' }); return null; }
-  return user;
+app.get('/api/notices', async (req, res) => res.json({ success: true, notices: cleanAll(await Notice.find({}).sort({ id: 1 }).lean()) }));
+
+app.get('/api/bills', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  res.json({ success: true, bills: cleanAll(await Bill.find({ student_id: user.id }).lean()) });
+});
+
+app.post('/api/bills/pay', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const bill = await Bill.findOne({ id: req.body && req.body.bill_id, student_id: user.id }).lean();
+  if (!bill) return res.status(404).json({ success: false, message: 'Bill not found' });
+  if (bill.status === 'PAID') return res.status(400).json({ success: false, message: `Bill already paid. Receipt #${bill.receipt_no}` });
+  const updated = await Bill.findOneAndUpdate({ id: bill.id }, { $set: { status: 'PAID', paid_at: new Date().toISOString().split('T')[0], receipt_no: `REC-2026-${Math.floor(10000 + Math.random() * 90000)}` } }, { returnDocument: 'after' }).lean();
+  res.json({ success: true, message: `Bill Paid Successfully! Receipt #${updated.receipt_no}`, bill: clean(updated) });
+});
+
+app.get('/api/vacation-leaves', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  res.json({ success: true, leaves: cleanAll(await VacationLeave.find({ student_id: user.id }).sort({ id: 1 }).lean()) });
+});
+
+app.post('/api/vacation-leaves', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const b = req.body || {};
+  if (!String(b.reason || '').trim() || !String(b.destination || '').trim()) return res.status(400).json({ success: false, message: 'Reason and destination are required.' });
+  const leave = await VacationLeave.create({ id: await nextId('vacation_leaves'), student_id: user.id, roll_no: user.roll_no, reason: b.reason, destination: b.destination, start_date: b.start_date || '2026-10-15', return_date: b.return_date || '2026-10-22', parent_phone: b.parent_phone || user.guardian_phone || '+91 9812345678', status: 'APPROVED' });
+  res.json({ success: true, message: 'Vacation Leave Pass Approved!', leave: clean(leave.toObject()) });
+});
+
+app.get('/api/holidays', async (req, res) => res.json({ success: true, holidays: cleanAll(await Holiday.find({}).lean()) }));
+
+app.get('/api/complaints', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  res.json({ success: true, complaints: cleanAll(await Complaint.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
+});
+
+app.post('/api/complaints', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const b = req.body || {};
+  const title = String(b.title || '').trim();
+  const description = String(b.description || '').trim();
+  if (!title || !description) return res.status(400).json({ success: false, message: 'Title and description are required.' });
+  const complaint = await Complaint.create({ id: await nextId('complaints'), student_id: user.id, roll_no: user.roll_no, category: b.category || 'Electricity', title: title.slice(0, 120), description: description.slice(0, 1000), status: 'submitted' });
+  res.json({ success: true, message: 'Complaint submitted!', complaint: clean(complaint.toObject()) });
+});
+
+app.get('/api/movements', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  res.json({ success: true, movements: cleanAll(await Movement.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
+});
+
+app.post('/api/gatepass', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const { destination, reason, leave_at, return_by } = req.body || {};
+  if (!destination || !reason || !leave_at || !return_by) return res.status(400).json({ success: false, message: 'All fields are required.' });
+  if (new Date(return_by) <= new Date(leave_at)) return res.status(400).json({ success: false, message: 'Return time must be after leaving time.' });
+  const pass = await GatePass.create({ id: await nextId('gate_passes'), student_id: user.id, roll_no: user.roll_no, student_name: user.name, hostel_block: user.hostel_block, room_number: user.room_number, destination, reason, leave_at, return_by, status: 'PENDING' });
+  res.json({ success: true, message: 'Gate pass request submitted. Waiting for warden approval.', pass: clean(pass.toObject()) });
+});
+
+app.get('/api/gatepass/history', async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  res.json({ success: true, passes: cleanAll(await GatePass.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
+});
+
+app.get('/api/admin/gatepass', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const status = String(req.query.status || '').toUpperCase();
+  const [passes, pending] = await Promise.all([
+    GatePass.find(status ? { status } : {}).sort({ id: -1 }).lean(),
+    GatePass.countDocuments({ status: 'PENDING' })
+  ]);
+  res.json({ success: true, passes: cleanAll(passes), pending_count: pending });
+});
+
+async function reviewGatePass(req, res, status) {
+  const user = await requireAdmin(req, res);
+  if (!user) return;
+  const id = parseInt(req.params.id);
+  const pass = await GatePass.findOne({ id }).lean();
+  if (!pass) return res.status(404).json({ success: false, message: 'Gate pass not found.' });
+  if (pass.status !== 'PENDING') return res.status(400).json({ success: false, message: `Gate pass already ${pass.status.toLowerCase()}.` });
+  const update = { status, reviewed_at: nowIso(), reviewed_by: user.name };
+  if (status === 'REJECTED') update.reject_reason = String((req.body && req.body.reason) || '').trim() || null;
+  const updated = await GatePass.findOneAndUpdate({ id, status: 'PENDING' }, { $set: update }, { returnDocument: 'after' }).lean();
+  if (!updated) return res.status(400).json({ success: false, message: 'Gate pass was already reviewed.' });
+  res.json({ success: true, message: `Gate pass #${id} ${status.toLowerCase()}.`, pass: clean(updated) });
 }
 
-function requireAdmin(req, res) {
-  const user = verifyAuthToken(req);
-  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
-  if (!isAdmin(user)) { res.status(403).json({ success: false, message: 'Admin access required.' }); return null; }
-  return user;
-}
+app.patch('/api/admin/gatepass/:id/approve', (req, res) => reviewGatePass(req, res, 'APPROVED'));
+app.patch('/api/admin/gatepass/:id/reject', (req, res) => reviewGatePass(req, res, 'REJECTED'));
 
-function requireGuard(req, res) {
-  const user = verifyAuthToken(req);
-  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return null; }
-  if (!isGuard(user)) { res.status(403).json({ success: false, message: 'Security Guard access required.' }); return null; }
-  return user;
-}
+app.get('/api/guard/dashboard', async (req, res) => {
+  const guard = await requireGuard(req, res);
+  if (!guard) return;
+  const ist = getIstNow();
+  const { all, last } = await lastMovementsByStudent();
+  const todayMovements = all.filter(m => (m.scanned_at || '').startsWith(ist.date));
+  const lateEntries = all.filter(m => m.is_late);
+  let outsideCount = 0;
+  last.forEach(m => { if (m.movement_type === 'EXIT') outsideCount++; });
+  res.json({
+    success: true,
+    guard: { id: guard.id, name: guard.name, roll_no: guard.roll_no, role: guard.role, gate_location: guard.hostel_block || 'Main Gate 1', phone: guard.phone },
+    system_status: { ist_date: ist.date, ist_time: formatIstTime(new Date()), curfew_cutoff: '8:30 PM (20:30 IST)', is_curfew_active: ist.minutes >= CURFEW_MINUTES },
+    stats: { total_movements_today: todayMovements.length || all.length, late_entries_count: lateEntries.length, students_outside: outsideCount },
+    recent_movements: cleanAll([...all].reverse().slice(0, 30)),
+    active_late_violations: cleanAll(lateEntries.slice(-10).reverse())
+  });
+});
 
-function requireOpenRound(res) {
-  if (roundState().status !== 'OPEN') {
-    res.status(400).json({ success: false, message: 'Group changes are locked because the allotment has already been run.' });
-    return false;
+app.post('/api/guard/verify-scan', async (req, res) => {
+  const guard = await requireGuard(req, res);
+  if (!guard) return;
+  let rawData = String((req.body && req.body.qr_data) || '');
+  if (!rawData) return res.status(400).json({ success: false, message: 'Please provide QR Pass data.' });
+  if (rawData.includes('data=')) {
+    try {
+      const url = new URL(rawData.startsWith('http') ? rawData : `http://localhost/${rawData}`);
+      rawData = url.searchParams.get('data') || rawData;
+    } catch (e) {
+      rawData = rawData.substring(rawData.indexOf('data=') + 5).split('&')[0];
+    }
   }
-  return true;
-}
+  let decoded;
+  try {
+    decoded = decodeMovementQr(rawData);
+  } catch (e) {
+    return res.status(400).json({ success: false, message: 'Invalid or corrupted QR pass data.' });
+  }
+  const { payload, isExpired, isSignatureValid } = decoded;
+  if (!payload) return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
+  const ist = getIstNow();
+  const isLate = payload.passType === 'ENTRY' && ist.minutes > CURFEW_MINUTES;
+  const lateMinutes = isLate ? ist.minutes - CURFEW_MINUTES : 0;
+  const student = isSignatureValid ? (await getUser(payload.studentId)) || clean(await User.findOne({ roll_no: payload.rollNo }).lean()) : null;
+  const approvedPass = await GatePass.findOne({ roll_no: payload.rollNo, status: 'APPROVED' }).sort({ id: -1 }).lean();
+  res.json({
+    success: true,
+    valid: isSignatureValid && !isExpired,
+    isExpired,
+    isSignatureValid,
+    isLate,
+    lateMinutes,
+    payload,
+    approvedGatePass: clean(approvedPass),
+    student: student
+      ? { id: student.id, name: student.name, roll_no: student.roll_no, email: student.email, hostel_block: student.hostel_block, room_number: student.room_number, phone: student.phone, guardian_phone: student.guardian_phone }
+      : { name: payload.studentName, roll_no: payload.rollNo, email: payload.email, hostel_block: payload.hostelBlock, room_number: payload.roomNumber }
+  });
+});
+
+app.post('/api/guard/record-movement', async (req, res) => {
+  const guard = await requireGuard(req, res);
+  if (!guard) return;
+  const { student_id, roll_no, movement_type, gate_location, qr_token_id, notes } = req.body || {};
+  if (!roll_no || !movement_type) return res.status(400).json({ success: false, message: 'Roll number and movement type (ENTRY/EXIT) are required.' });
+  const student = (student_id ? await getUser(Number(student_id)) : null) || clean(await User.findOne({ roll_no: String(roll_no) }).lean());
+  if (!student) return res.status(404).json({ success: false, message: `Student with roll number ${roll_no} not found.` });
+  const type = String(movement_type).toUpperCase() === 'EXIT' ? 'EXIT' : 'ENTRY';
+  const ist = getIstNow();
+  const isLate = type === 'ENTRY' && ist.minutes > CURFEW_MINUTES;
+  const lateMinutes = isLate ? ist.minutes - CURFEW_MINUTES : 0;
+  const movement = await Movement.create({
+    id: await nextId('movements'), student_id: student.id, roll_no: student.roll_no, student_name: student.name,
+    hostel_block: student.hostel_block || 'Hostel J', room_number: student.room_number || '-', movement_type: type,
+    gate_location: gate_location || guard.hostel_block || 'Main Gate 1', scanned_by_guard: guard.name, is_late: isLate, late_minutes: lateMinutes,
+    qr_token_id: qr_token_id || `guard-scan-${Date.now()}`,
+    notes: notes || (isLate ? `Entry after 8:30 PM curfew (${lateMinutes} mins late)` : 'Authorized movement')
+  });
+  res.json({ success: true, message: `${type} movement logged successfully for ${student.name} (${student.roll_no})${isLate ? ` [FLAGGED LATE: +${lateMinutes}m]` : ''}.`, movement: clean(movement.toObject()) });
+});
+
+app.get('/api/guard/students/search', async (req, res) => {
+  const guard = await requireGuard(req, res);
+  if (!guard) return;
+  const query = String(req.query.q || '').trim();
+  if (!query) return res.json({ success: true, students: [] });
+  const rx = new RegExp(escapeRegex(query), 'i');
+  const rows = await User.find({ role: 'student', $or: [{ roll_no: rx }, { name: rx }] }, { id: 1, roll_no: 1, name: 1, email: 1, gender: 1, hostel_block: 1, room_number: 1, phone: 1, guardian_phone: 1, course: 1, year: 1 }).limit(10).lean();
+  const moves = await Movement.find({ student_id: { $in: rows.map(r => r.id) } }).sort({ id: 1 }).lean();
+  const students = rows.map(s => {
+    const mine = moves.filter(m => m.student_id === s.id);
+    const last = mine.length ? clean(mine[mine.length - 1]) : null;
+    return { ...clean(s), current_movement_status: (last && last.movement_type === 'EXIT') ? 'OUTSIDE_HOSTEL' : 'INSIDE_HOSTEL', last_movement: last };
+  });
+  res.json({ success: true, students });
+});
 
 function hostelSummary(h) {
   const rooms = ROOMS.filter(r => r.hostel_id === h.id);
@@ -1100,32 +1281,32 @@ function hostelSummary(h) {
   };
 }
 
-app.get('/api/allotment/hostels', (req, res) => {
-  const user = verifyAuthToken(req);
-  if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+app.get('/api/allotment/hostels', async (req, res) => {
+  if (!await requireUser(req, res)) return;
   res.json({ success: true, hostels: HOSTELS.map(hostelSummary) });
 });
 
-app.get('/api/allotment/me', (req, res) => {
-  const user = requireStudent(req, res);
+app.get('/api/allotment/me', async (req, res) => {
+  const user = await requireStudent(req, res);
   if (!user) return;
-  const round = roundState();
-  const group = findUserGroup(user.id);
+  const round = await roundState();
+  const group = await findUserGroup(user.id);
   const response = {
     success: true,
     status: round.status,
     published_at: round.published_at,
     student: { id: user.id, name: user.name, roll_no: user.roll_no, gender: user.gender, cgpa: user.cgpa },
     eligible_hostels: HOSTELS.filter(h => h.gender === user.gender).map(hostelSummary),
-    group: group ? publicGroup(group, user.id) : null,
+    group: group ? await publicGroup(group, user.id) : null,
     result: null
   };
   if (group && round.status === 'PUBLISHED') {
-    const r = q.get('SELECT * FROM allotment_results WHERE group_id = ?', group.id);
-    const mine = q.get('SELECT room_id FROM allotment_assignments WHERE user_id = ?', user.id);
+    const r = await AllotmentResult.findOne({ group_id: group.id }).lean();
+    const mine = await AllotmentAssignment.findOne({ user_id: user.id }).lean();
     if (r && r.room_id && mine) {
-      const others = q.all(`SELECT u.name, u.roll_no, a.room_id FROM allotment_assignments a JOIN users u ON u.id = a.user_id
-        WHERE a.group_id = ? AND a.user_id != ? ORDER BY u.name`, group.id, user.id);
+      const seats = await AllotmentAssignment.find({ group_id: group.id, user_id: { $ne: user.id } }).lean();
+      const names = await User.find({ id: { $in: seats.map(s => s.user_id) } }, { id: 1, name: 1, roll_no: 1 }).lean();
+      const others = seats.map(s => ({ ...names.find(n => n.id === s.user_id), room_id: s.room_id })).sort((a, b) => a.name.localeCompare(b.name));
       response.result = {
         allotted: true, rank: r.rank, pref_rank: r.pref_rank, note: r.note || '',
         room: describeRoom(mine.room_id),
@@ -1139,54 +1320,64 @@ app.get('/api/allotment/me', (req, res) => {
   res.json(response);
 });
 
-app.post('/api/allotment/group', (req, res) => {
-  const user = requireStudent(req, res);
-  if (!user || !requireOpenRound(res)) return;
-  if (findUserGroup(user.id)) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
+app.post('/api/allotment/group', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user || !await requireOpenRound(res)) return;
+  if (await GroupMember.exists({ user_id: user.id })) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
   const name = String((req.body && req.body.name) || '').trim().slice(0, 40);
   if (!name) return res.status(400).json({ success: false, message: 'Group name is required.' });
-  const now = new Date().toISOString();
-  const prefs = HOSTELS.filter(h => h.gender === user.gender).map(h => h.id);
-  const groupId = transaction(() => {
-    const g = q.run('INSERT INTO allotment_groups (name, leader_id, gender, invite_code, preferences, created_at) VALUES (?, ?, ?, ?, ?, ?)', name, user.id, user.gender, newInviteCode(), JSON.stringify(prefs), now);
-    q.run('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)', Number(g.lastInsertRowid), user.id, now);
-    return Number(g.lastInsertRowid);
-  });
-  res.status(201).json({ success: true, message: `Group "${name}" created. Share the invite link with your friends.`, group: publicGroup(getGroupSummary(groupId), user.id) });
+  const now = nowIso();
+  const id = await nextId('groups');
+  await Group.create({ id, name, leader_id: user.id, gender: user.gender, invite_code: await uniqueInviteCode(), preferences: HOSTELS.filter(h => h.gender === user.gender).map(h => h.id), created_at: now });
+  try {
+    await GroupMember.create({ group_id: id, user_id: user.id, joined_at: now });
+  } catch (e) {
+    await Group.deleteOne({ id });
+    if (e.code === 11000) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
+    throw e;
+  }
+  res.status(201).json({ success: true, message: `Group "${name}" created. Share the invite link with your friends.`, group: await publicGroup(await getGroupSummary(id), user.id) });
 });
 
-app.post('/api/allotment/group/join', (req, res) => {
-  const user = requireStudent(req, res);
-  if (!user || !requireOpenRound(res)) return;
-  if (findUserGroup(user.id)) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
+app.post('/api/allotment/group/join', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user || !await requireOpenRound(res)) return;
+  if (await GroupMember.exists({ user_id: user.id })) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
   const code = String((req.body && req.body.code) || '').trim().toUpperCase();
-  const row = q.get('SELECT id FROM allotment_groups WHERE invite_code = ?', code);
+  const row = code ? await Group.findOne({ invite_code: code }).lean() : null;
   if (!row) return res.status(404).json({ success: false, message: 'Invalid invite code.' });
-  const group = getGroupSummary(row.id);
+  const group = await getGroupSummary(row.id);
   if (group.gender !== user.gender) return res.status(400).json({ success: false, message: 'This group is for a different hostel block (boys/girls).' });
   if (group.size >= MAX_GROUP_SIZE) return res.status(400).json({ success: false, message: `This group is full (max ${MAX_GROUP_SIZE}).` });
-  q.run('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)', group.id, user.id, new Date().toISOString());
-  res.json({ success: true, message: `You joined "${group.name}".`, group: publicGroup(getGroupSummary(group.id), user.id) });
+  try {
+    await GroupMember.create({ group_id: group.id, user_id: user.id, joined_at: nowIso() });
+  } catch (e) {
+    if (e.code === 11000) return res.status(400).json({ success: false, message: 'You are already in a group. Leave it first.' });
+    throw e;
+  }
+  if (await GroupMember.countDocuments({ group_id: group.id }) > MAX_GROUP_SIZE) {
+    await GroupMember.deleteOne({ user_id: user.id });
+    return res.status(400).json({ success: false, message: `This group is full (max ${MAX_GROUP_SIZE}).` });
+  }
+  res.json({ success: true, message: `You joined "${group.name}".`, group: await publicGroup(await getGroupSummary(group.id), user.id) });
 });
 
-app.post('/api/allotment/group/leave', (req, res) => {
-  const user = requireStudent(req, res);
-  if (!user || !requireOpenRound(res)) return;
-  const group = findUserGroup(user.id);
+app.post('/api/allotment/group/leave', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user || !await requireOpenRound(res)) return;
+  const group = await findUserGroup(user.id);
   if (!group) return res.status(400).json({ success: false, message: 'You are not in a group.' });
-  transaction(() => {
-    q.run('DELETE FROM group_members WHERE user_id = ?', user.id);
-    const next = q.get('SELECT user_id FROM group_members WHERE group_id = ? ORDER BY joined_at, user_id LIMIT 1', group.id);
-    if (!next) q.run('DELETE FROM allotment_groups WHERE id = ?', group.id);
-    else if (group.leader_id === user.id) q.run('UPDATE allotment_groups SET leader_id = ? WHERE id = ?', next.user_id, group.id);
-  });
+  await GroupMember.deleteOne({ user_id: user.id });
+  const next = await GroupMember.findOne({ group_id: group.id }).sort({ joined_at: 1, user_id: 1 }).lean();
+  if (!next) await Group.deleteOne({ id: group.id });
+  else if (group.leader_id === user.id) await Group.updateOne({ id: group.id }, { $set: { leader_id: next.user_id } });
   res.json({ success: true, message: `You left "${group.name}".` });
 });
 
-app.put('/api/allotment/group/preferences', (req, res) => {
-  const user = requireStudent(req, res);
-  if (!user || !requireOpenRound(res)) return;
-  const group = findUserGroup(user.id);
+app.put('/api/allotment/group/preferences', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user || !await requireOpenRound(res)) return;
+  const group = await findUserGroup(user.id);
   if (!group) return res.status(400).json({ success: false, message: 'You are not in a group.' });
   if (group.leader_id !== user.id) return res.status(403).json({ success: false, message: 'Only the group leader can change preferences.' });
   const allowed = HOSTELS.filter(h => h.gender === group.gender).map(h => h.id);
@@ -1194,28 +1385,25 @@ app.put('/api/allotment/group/preferences', (req, res) => {
   if (!prefs.length || prefs.some(p => !allowed.includes(p)) || new Set(prefs).size !== prefs.length) {
     return res.status(400).json({ success: false, message: 'Invalid hostel preferences.' });
   }
-  q.run('UPDATE allotment_groups SET preferences = ? WHERE id = ?', JSON.stringify(prefs), group.id);
-  res.json({ success: true, message: 'Hostel preferences saved.', group: publicGroup(getGroupSummary(group.id), user.id) });
+  await Group.updateOne({ id: group.id }, { $set: { preferences: prefs } });
+  res.json({ success: true, message: 'Hostel preferences saved.', group: await publicGroup(await getGroupSummary(group.id), user.id) });
 });
 
-app.get('/api/admin/allotment', (req, res) => {
-  if (!requireAdmin(req, res)) return;
-  const round = roundState();
-  const groups = groupSummaries();
+app.get('/api/admin/allotment', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const round = await roundState();
+  const groups = await groupSummaries();
   const groupById = new Map(groups.map(g => [g.id, g]));
-  const memberNames = new Map();
-  q.all(`SELECT gm.group_id, u.name FROM group_members gm JOIN users u ON u.id = gm.user_id ORDER BY gm.joined_at, u.id`).forEach(r => {
-    if (!memberNames.has(r.group_id)) memberNames.set(r.group_id, []);
-    memberNames.get(r.group_id).push(r.name);
-  });
+  const nameRows = await User.find({ id: { $in: groups.flatMap(g => g.member_ids) } }, { id: 1, name: 1 }).lean();
+  const nameById = new Map(nameRows.map(u => [u.id, u.name]));
   const mapGroup = id => {
     const g = groupById.get(id);
-    return g ? { id: g.id, name: g.name, gender: g.gender, size: g.size, members: memberNames.get(id) || [] } : null;
+    return g ? { id: g.id, name: g.name, gender: g.gender, size: g.size, members: g.member_ids.map(m => nameById.get(m)) } : null;
   };
-  const rows = q.all('SELECT * FROM allotment_results ORDER BY rank').map(r => ({ ...r }));
+  const rows = await AllotmentResult.find({}).sort({ rank: 1 }).lean();
   const allotted = rows.filter(r => r.room_id);
   const unallotted = rows.filter(r => !r.room_id);
-  const seats = q.all('SELECT group_id, room_id FROM allotment_assignments');
+  const seats = await AllotmentAssignment.find({}).lean();
   const roomsByGroup = new Map();
   seats.forEach(a => {
     if (!roomsByGroup.has(a.group_id)) roomsByGroup.set(a.group_id, []);
@@ -1223,17 +1411,14 @@ app.get('/api/admin/allotment', (req, res) => {
     if (!list.includes(a.room_id)) list.push(a.room_id);
   });
   const usedRooms = new Set(seats.map(a => a.room_id));
-  const occupancy = HOSTELS.map(h => {
-    return {
-      ...hostelSummary(h),
-      filled: seats.filter(a => a.room_id.startsWith(`${h.id}-`)).length,
-      rooms_used: ROOMS.filter(r => r.hostel_id === h.id && usedRooms.has(r.id)).length,
-      rooms_total: ROOMS.filter(r => r.hostel_id === h.id).length
-    };
-  });
-  const students = q.get("SELECT COUNT(*) AS n FROM users WHERE role = 'student' AND gender IS NOT NULL").n;
-  const grouped = q.get('SELECT COUNT(*) AS n FROM group_members').n;
-
+  const occupancy = HOSTELS.map(h => ({
+    ...hostelSummary(h),
+    filled: seats.filter(a => a.room_id.startsWith(`${h.id}-`)).length,
+    rooms_used: ROOMS.filter(r => r.hostel_id === h.id && usedRooms.has(r.id)).length,
+    rooms_total: ROOMS.filter(r => r.hostel_id === h.id).length
+  }));
+  const students = await User.countDocuments({ role: 'student', gender: { $in: ['M', 'F'] } });
+  const grouped = await GroupMember.countDocuments({});
   res.json({
     success: true,
     status: round.status,
@@ -1255,53 +1440,136 @@ app.get('/api/admin/allotment', (req, res) => {
   });
 });
 
-app.post('/api/admin/allotment/run', (req, res) => {
-  if (!requireAdmin(req, res)) return;
-  if (roundState().status === 'PUBLISHED') return res.status(400).json({ success: false, message: 'Results are already published. Reset the round first.' });
-  const { allotted, unallotted, split } = runAllotment();
+app.post('/api/admin/allotment/run', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  if ((await roundState()).status === 'PUBLISHED') return res.status(400).json({ success: false, message: 'Results are already published. Reset the round first.' });
+  const { allotted, unallotted, split } = await runAllotment();
   res.json({ success: true, message: `Allotment complete: ${allotted} groups allotted${split ? ` (${split} split across rooms)` : ''}, ${unallotted} without a room. Review and publish.` });
 });
 
-app.post('/api/admin/allotment/publish', (req, res) => {
-  if (!requireAdmin(req, res)) return;
-  if (roundState().status !== 'ALLOTTED') return res.status(400).json({ success: false, message: 'Run the allotment before publishing.' });
-  transaction(() => {
-    q.run('DELETE FROM allotment_previous');
-    const savePrev = sql.prepare('INSERT INTO allotment_previous (user_id, hostel_block, room_number) VALUES (?, ?, ?)');
-    const setRoom = sql.prepare('UPDATE users SET hostel_block = ?, room_number = ? WHERE id = ?');
-    q.all(`SELECT a.user_id, a.room_id, u.hostel_block, u.room_number FROM allotment_assignments a JOIN users u ON u.id = a.user_id`).forEach(a => {
-      const room = describeRoom(a.room_id);
-      savePrev.run(a.user_id, a.hostel_block, a.room_number);
-      setRoom.run(room.hostel, room.number, a.user_id);
-    });
-    q.run("UPDATE allotment_round SET status = 'PUBLISHED', published_at = ? WHERE id = 1", new Date().toISOString());
-  });
+app.post('/api/admin/allotment/publish', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  if ((await roundState()).status !== 'ALLOTTED') return res.status(400).json({ success: false, message: 'Run the allotment before publishing.' });
+  const seats = await AllotmentAssignment.find({}).lean();
+  const users = await User.find({ id: { $in: seats.map(s => s.user_id) } }, { id: 1, hostel_block: 1, room_number: 1 }).lean();
+  const byId = new Map(users.map(u => [u.id, u]));
+  await AllotmentPrevious.deleteMany({});
+  if (seats.length) {
+    await AllotmentPrevious.insertMany(seats.map(s => ({ user_id: s.user_id, hostel_block: byId.get(s.user_id)?.hostel_block, room_number: byId.get(s.user_id)?.room_number })));
+    await User.bulkWrite(seats.map(s => {
+      const room = describeRoom(s.room_id);
+      return { updateOne: { filter: { id: s.user_id }, update: { $set: { hostel_block: room.hostel, room_number: room.number } } } };
+    }));
+  }
+  await AllotmentRound.updateOne({ _id: 'current' }, { $set: { status: 'PUBLISHED', published_at: nowIso() } });
   res.json({ success: true, message: 'Results published. Students can now see their rooms.' });
 });
 
-app.post('/api/admin/allotment/reset', (req, res) => {
-  if (!requireAdmin(req, res)) return;
-  transaction(() => {
-    q.run(`UPDATE users SET
-      hostel_block = (SELECT p.hostel_block FROM allotment_previous p WHERE p.user_id = users.id),
-      room_number = (SELECT p.room_number FROM allotment_previous p WHERE p.user_id = users.id)
-      WHERE id IN (SELECT user_id FROM allotment_previous)`);
-    q.run('DELETE FROM allotment_previous');
-    q.run('DELETE FROM allotment_assignments');
-    q.run('DELETE FROM allotment_results');
-    q.run("UPDATE allotment_round SET status = 'OPEN', run_at = NULL, published_at = NULL WHERE id = 1");
-  });
+app.post('/api/admin/allotment/reset', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const previous = await AllotmentPrevious.find({}).lean();
+  if (previous.length) {
+    await User.bulkWrite(previous.map(p => ({ updateOne: { filter: { id: p.user_id }, update: { $set: { hostel_block: p.hostel_block, room_number: p.room_number } } } })));
+  }
+  await AllotmentPrevious.deleteMany({});
+  await AllotmentAssignment.deleteMany({});
+  await AllotmentResult.deleteMany({});
+  await AllotmentRound.updateOne({ _id: 'current' }, { $set: { status: 'OPEN', run_at: null, published_at: null } }, { upsert: true });
   res.json({ success: true, message: 'Allotment reset. Group formation is open again.' });
+});
+
+app.get('/api/ratings/summary', async (req, res) => {
+  if (!await requireUser(req, res)) return;
+  const ratings = await RoomRating.find({}).lean();
+  res.json({ success: true, categories: RATING_CATEGORIES, hostels: hostelRatingSummaries(ratings) });
+});
+
+app.get('/api/ratings/room/:roomId', async (req, res) => {
+  if (!await requireUser(req, res)) return;
+  const room = describeRoom(req.params.roomId);
+  if (!room) return res.status(404).json({ success: false, message: 'Room not found.' });
+  const ratings = await RoomRating.find({ room_id: room.id }).sort({ updated_at: -1 }).lean();
+  res.json({ success: true, room, ...ratingSummary(ratings), reviews: ratings.slice(0, 20).map(publicReview) });
+});
+
+app.get('/api/ratings/me', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user) return;
+  const room = roomForUser(user);
+  const myRatings = await RoomRating.find({ user_id: user.id }).sort({ updated_at: -1 }).lean();
+  const current = room ? myRatings.find(r => r.room_id === room.id) || null : null;
+  let roomSummary = null;
+  if (room) {
+    const list = await RoomRating.find({ room_id: room.id }).sort({ updated_at: -1 }).lean();
+    roomSummary = { ...ratingSummary(list), reviews: list.slice(0, 10).map(publicReview) };
+  }
+  res.json({
+    success: true,
+    categories: RATING_CATEGORIES,
+    room: room ? describeRoom(room.id) : null,
+    can_rate: !!room,
+    reason: room ? null : 'You can rate a room once you have been allotted one through hostel allotment.',
+    my_rating: current ? publicReview(current) : null,
+    room_summary: roomSummary,
+    past_ratings: myRatings.filter(r => !room || r.room_id !== room.id).map(r => ({ ...publicReview(r), room: describeRoom(r.room_id) }))
+  });
+});
+
+app.post('/api/ratings', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user) return;
+  const room = roomForUser(user);
+  if (!room) return res.status(403).json({ success: false, message: 'You can only rate the room you have been allotted.' });
+  const b = req.body || {};
+  const scores = {};
+  for (const c of RATING_CATEGORIES) {
+    const v = Number(b[c.key]);
+    if (!Number.isInteger(v) || v < 1 || v > 5) return res.status(400).json({ success: false, message: `${c.label} must be a whole number from 1 to 5.` });
+    scores[c.key] = v;
+  }
+  const comment = String(b.comment || '').trim();
+  if (comment.length > 500) return res.status(400).json({ success: false, message: 'Comment must be 500 characters or less.' });
+  const overall = round1(RATING_CATEGORIES.reduce((sum, c) => sum + scores[c.key], 0) / RATING_CATEGORIES.length);
+  const existing = await RoomRating.findOne({ room_id: room.id, user_id: user.id }).lean();
+  let saved;
+  if (existing) {
+    saved = await RoomRating.findOneAndUpdate({ id: existing.id }, { $set: { ...scores, overall, comment, user_name: user.name, semester: CURRENT_SEMESTER, updated_at: nowIso() } }, { returnDocument: 'after' }).lean();
+  } else {
+    try {
+      saved = (await RoomRating.create({ id: await nextId('ratings'), room_id: room.id, hostel_id: room.hostel_id, user_id: user.id, user_name: user.name, ...scores, overall, comment, semester: CURRENT_SEMESTER })).toObject();
+    } catch (e) {
+      if (e.code === 11000) return res.status(409).json({ success: false, message: 'You have already rated this room. Refresh and edit your rating.' });
+      throw e;
+    }
+  }
+  res.status(existing ? 200 : 201).json({ success: true, message: existing ? 'Your rating was updated.' : 'Thanks! Your room rating was saved.', rating: publicReview(saved) });
+});
+
+app.get('/api/admin/ratings', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const ratings = await RoomRating.find({}).lean();
+  const byRoom = new Map();
+  ratings.forEach(r => {
+    if (!byRoom.has(r.room_id)) byRoom.set(r.room_id, []);
+    byRoom.get(r.room_id).push(r);
+  });
+  const rooms = [...byRoom.entries()].map(([roomId, list]) => ({ room: describeRoom(roomId), ...ratingSummary(list) }));
+  const recent = [...ratings].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 15);
+  res.json({
+    success: true,
+    categories: RATING_CATEGORIES,
+    total: ratings.length,
+    hostels: hostelRatingSummaries(ratings),
+    lowest_rooms: rooms.sort((a, b) => a.overall - b.overall || b.count - a.count).slice(0, 10),
+    recent_reviews: recent.map(r => ({ ...publicReview(r), room: describeRoom(r.room_id) }))
+  });
 });
 
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'API route not found.' }));
 
-// Serve frontend static files and fallback to index.html for SPA routes
 app.use(express.static(path.join(__dirname, '../frontend')));
 app.use((req, res, next) => {
-  if (!req.path.startsWith('/api') && req.method === 'GET') {
-    return res.sendFile(path.join(__dirname, '../frontend/index.html'));
-  }
+  if (!req.path.startsWith('/api') && req.method === 'GET') return res.sendFile(path.join(__dirname, '../frontend/index.html'));
   next();
 });
 
@@ -1311,7 +1579,29 @@ app.use((err, req, res, next) => {
   res.status(badJson ? 400 : 500).json({ success: false, message: badJson ? 'Invalid JSON in request body.' : 'Something went wrong on the server.' });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+async function start() {
+  const where = MONGODB_URI.includes('mongodb+srv://') ? 'MongoDB Atlas' : MONGODB_URI.replace(/\/\/[^@]*@/, '//***@');
+  console.log(`Connecting to ${where} (database "${MONGODB_DB}") ...`);
+  try {
+    await mongoose.connect(MONGODB_URI, { dbName: MONGODB_DB, serverSelectionTimeoutMS: 10000 });
+  } catch (e) {
+    console.error(`\nCould not connect to MongoDB: ${e.message}`);
+    console.error('Fix: put your Atlas connection string in code/backend/.env as MONGODB_URI=mongodb+srv://USER:PASS@cluster.../');
+    console.error('Also check Atlas -> Network Access allows your IP (0.0.0.0/0 for testing) and the username/password are right.\n');
+    process.exit(1);
+  }
+  if (process.argv.includes('--reset-db')) {
+    await mongoose.connection.dropDatabase();
+    console.log(`Database "${MONGODB_DB}" deleted. Demo data will be recreated on next start.`);
+    await mongoose.disconnect();
+    return;
+  }
+  await Promise.all(ALL_MODELS.map(m => m.init()));
+  await seedDatabase();
+  await ensureGuard();
+  await roundState();
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT} (MongoDB connected)`));
+}
+
+start();
