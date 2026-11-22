@@ -363,6 +363,7 @@
       const [joinCode, setJoinCode] = useState(() => new URLSearchParams(window.location.search).get('join') || '');
       const [msg, setMsg] = useState(null);
       const [copied, setCopied] = useState(false);
+      const [hostelRatings, setHostelRatings] = useState({});
 
       async function load(syncPrefs = true) {
         const res = await apiRequest('/allotment/me');
@@ -376,6 +377,9 @@
 
       useEffect(() => {
         load();
+        apiRequest('/ratings/summary').then(res => {
+          if (res.success) setHostelRatings(Object.fromEntries(res.hostels.map(h => [h.id, h])));
+        });
         const timer = setInterval(() => load(false), 10000);
         return () => clearInterval(timer);
       }, []);
@@ -519,7 +523,17 @@
                       <span className="mono" style={{ fontSize: '20px', fontWeight: 600, width: '28px', color: i === 0 ? 'var(--gold-700)' : 'var(--blue-700)' }}>{i + 1}</span>
                       <div style={{ flex: 1 }}>
                         <b>{h ? h.name : id}</b>
+                        {hostelRatings[id] && hostelRatings[id].count > 0 && (
+                          <span className="badge badge-gold" style={{ marginLeft: '8px' }} title={`Based on ${hostelRatings[id].count} resident ratings`}>
+                            <span style={{ color: 'var(--gold-500)' }}>★</span> {hostelRatings[id].overall} · {hostelRatings[id].count} ratings
+                          </span>
+                        )}
                         {h && <p className="muted" style={{ fontSize: '11px' }}>{h.beds} beds • {h.room_types.map(t => `${t.label} ×${t.count}`).join(' • ')}</p>}
+                        {hostelRatings[id] && hostelRatings[id].count > 0 && (
+                          <p className="muted" style={{ fontSize: '11px' }}>
+                            Clean {hostelRatings[id].categories.cleanliness} • Air & light {hostelRatings[id].categories.ventilation} • Furniture {hostelRatings[id].categories.furniture} • Quiet {hostelRatings[id].categories.noise}
+                          </p>
+                        )}
                       </div>
                       {group.is_leader && !locked && (
                         <div style={{ display: 'flex', gap: '4px' }}>
@@ -563,6 +577,235 @@
           {!group && locked && status !== 'PUBLISHED' && (
             <div className="card"><p style={{ fontSize: '14px' }}>Group formation is closed for this round and you are not in a group.</p></div>
           )}
+        </div>
+      );
+    }
+
+    function Stars({ value, size = 14 }) {
+      const v = Number(value) || 0;
+      return (
+        <span style={{ fontSize: `${size}px`, letterSpacing: '1px', whiteSpace: 'nowrap' }} title={v ? `${v} / 5` : 'No ratings yet'}>
+          {[1, 2, 3, 4, 5].map(n => <span key={n} style={{ color: n <= Math.round(v) ? 'var(--gold-500)' : '#CBD5E1' }}>★</span>)}
+        </span>
+      );
+    }
+
+    function StarInput({ value, onChange, label }) {
+      const [hover, setHover] = useState(0);
+      const shown = hover || value;
+      const words = ['', 'Poor', 'Below average', 'Okay', 'Good', 'Excellent'];
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
+          <span style={{ width: '150px', fontSize: '13px', fontWeight: 600 }}>{label}</span>
+          <span onMouseLeave={() => setHover(0)} role="radiogroup" aria-label={label}>
+            {[1, 2, 3, 4, 5].map(n => (
+              <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                onMouseEnter={() => setHover(n)} onClick={() => onChange(n)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '24px', padding: '0 2px', lineHeight: 1, color: n <= shown ? 'var(--gold-500)' : '#CBD5E1' }}>★</button>
+            ))}
+          </span>
+          <span className="muted" style={{ fontSize: '12px', minWidth: '90px' }}>{words[shown] || 'Tap to rate'}</span>
+        </div>
+      );
+    }
+
+    function RatingBars({ categories, summary }) {
+      return (
+        <div>
+          {categories.map(c => {
+            const v = summary.categories[c.key];
+            return (
+              <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0', fontSize: '12px' }}>
+                <span style={{ width: '120px' }}>{c.label}</span>
+                <div style={{ flex: 1, height: '8px', background: 'var(--blue-100)', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: `${v ? v / 5 * 100 : 0}%`, height: '100%', background: 'var(--gold-gradient)' }}></div>
+                </div>
+                <span className="mono" style={{ width: '28px', textAlign: 'right' }}>{v ?? '-'}</span>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    function ReviewList({ reviews, showRoom }) {
+      if (!reviews || !reviews.length) return <p className="muted" style={{ fontSize: '13px' }}>No reviews yet.</p>;
+      return (
+        <div>
+          {reviews.map(r => (
+            <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <Stars value={r.overall} />
+                <b className="mono" style={{ fontSize: '13px' }}>{r.overall}</b>
+                <span style={{ fontSize: '12px' }}>{r.name}</span>
+                {showRoom && r.room && <span className="badge">{r.room.hostel} · {r.room.number}</span>}
+                <span className="muted" style={{ fontSize: '11px' }}>{r.semester}</span>
+              </div>
+              {r.comment && <p style={{ fontSize: '13px', marginTop: '4px' }}>{r.comment}</p>}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function RoomRatingModule() {
+      const blank = { cleanliness: 0, ventilation: 0, furniture: 0, noise: 0, comment: '' };
+      const [me, setMe] = useState(null);
+      const [summary, setSummary] = useState(null);
+      const [form, setForm] = useState(blank);
+      const [msg, setMsg] = useState(null);
+      const [saving, setSaving] = useState(false);
+
+      async function load() {
+        const [m, s] = await Promise.all([apiRequest('/ratings/me'), apiRequest('/ratings/summary')]);
+        if (m.success) {
+          setMe(m);
+          setForm(m.my_rating ? { cleanliness: m.my_rating.cleanliness, ventilation: m.my_rating.ventilation, furniture: m.my_rating.furniture, noise: m.my_rating.noise, comment: m.my_rating.comment || '' } : blank);
+        } else {
+          setMsg({ ok: false, text: m.message });
+        }
+        if (s.success) setSummary(s);
+      }
+
+      useEffect(() => { load(); }, []);
+
+      async function save(e) {
+        e.preventDefault();
+        if (!me.categories.every(c => form[c.key] >= 1)) { setMsg({ ok: false, text: 'Please rate all four categories.' }); return; }
+        setSaving(true);
+        const res = await apiRequest('/ratings', 'POST', form);
+        setSaving(false);
+        setMsg({ ok: res.success, text: res.message });
+        if (res.success) load();
+      }
+
+      if (!me) return <div className="card">{msg ? msg.text : 'Loading room ratings...'}</div>;
+      const mine = summary ? summary.hostels.filter(h => !me.room || h.gender === summary.hostels.find(x => x.id === me.room.hostel_id).gender) : [];
+      const preview = me.categories.every(c => form[c.key] >= 1) ? Math.round(me.categories.reduce((sum, c) => sum + form[c.key], 0) / me.categories.length * 10) / 10 : null;
+
+      return (
+        <div>
+          {msg && <div className={`card ${msg.ok ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 18px' }}><p style={{ fontSize: '13px', fontWeight: 600 }}>{msg.text}</p></div>}
+
+          {me.can_rate ? (
+            <div className="grid-2">
+              <div className="card card-gold">
+                <span className="badge badge-gold">{me.my_rating ? 'EDIT YOUR RATING' : 'RATE YOUR ROOM'}</span>
+                <h2 style={{ margin: '10px 0 2px' }}>{me.room.hostel} · Room <span className="mono">{me.room.number}</span></h2>
+                <p className="muted" style={{ fontSize: '13px', marginBottom: '10px' }}>{me.room.type_label} • Your rating helps juniors choose hostels</p>
+                <form onSubmit={save}>
+                  {me.categories.map(c => <StarInput key={c.key} label={c.label} value={form[c.key]} onChange={v => setForm({ ...form, [c.key]: v })} />)}
+                  <div className="form-group" style={{ marginTop: '12px' }}>
+                    <label>Comment (optional, shown with your first name)</label>
+                    <textarea className="input" rows={3} maxLength={500} value={form.comment} onChange={e => setForm({ ...form, comment: e.target.value })} placeholder="What should future residents know about this room?" />
+                    <p className="muted" style={{ fontSize: '11px', textAlign: 'right' }}>{form.comment.length}/500</p>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <button type="submit" className="btn-gold" disabled={saving}><i className="fa-solid fa-star"></i> {saving ? 'Saving...' : me.my_rating ? 'Update rating' : 'Submit rating'}</button>
+                    {preview && <span style={{ fontSize: '13px' }}>Overall <b className="mono">{preview}</b> <Stars value={preview} /></span>}
+                  </div>
+                </form>
+              </div>
+              <div className="card">
+                <h3>Room {me.room.number} reviews</h3>
+                {me.room_summary && me.room_summary.count > 0 ? (
+                  <div>
+                    <p style={{ margin: '6px 0 10px', fontSize: '13px' }}><Stars value={me.room_summary.overall} size={18} /> <b className="mono">{me.room_summary.overall}</b> from {me.room_summary.count} rating{me.room_summary.count > 1 ? 's' : ''}</p>
+                    <RatingBars categories={me.categories} summary={me.room_summary} />
+                    <div style={{ marginTop: '10px' }}><ReviewList reviews={me.room_summary.reviews} /></div>
+                  </div>
+                ) : <p className="muted" style={{ fontSize: '13px', marginTop: '6px' }}>No one has rated this room yet. Be the first!</p>}
+              </div>
+            </div>
+          ) : (
+            <div className="card">
+              <h3>Rate your room</h3>
+              <p className="muted" style={{ fontSize: '13px', marginTop: '6px' }}>{me.reason}</p>
+            </div>
+          )}
+
+          {me.past_ratings && me.past_ratings.length > 0 && (
+            <div className="card">
+              <h3 style={{ marginBottom: '6px' }}>Your past ratings</h3>
+              <ReviewList reviews={me.past_ratings} showRoom />
+            </div>
+          )}
+
+          {summary && (
+            <div className="card">
+              <h3>Hostel ratings by residents</h3>
+              <p className="muted" style={{ fontSize: '12px', margin: '4px 0 14px' }}>Average of all resident ratings (1–5). Use these when ranking your hostel preferences.</p>
+              <div className="grid-2">
+                {(mine.length ? mine : summary.hostels).map(h => (
+                  <div key={h.id} className="panel" style={{ background: '#FFFFFF' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <b>{h.name}</b>
+                      <span><Stars value={h.overall} /> <b className="mono">{h.overall ?? '-'}</b> <span className="muted" style={{ fontSize: '11px' }}>({h.count})</span></span>
+                    </div>
+                    <RatingBars categories={summary.categories} summary={h} />
+                    {h.room_types.length > 0 && (
+                      <p className="muted" style={{ fontSize: '11px', marginTop: '6px' }}>{h.room_types.map(t => `${t.label} ★${t.overall}`).join(' • ')}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AdminRatingsModule() {
+      const [data, setData] = useState(null);
+      const [error, setError] = useState('');
+
+      useEffect(() => {
+        apiRequest('/admin/ratings').then(res => { if (res.success) setData(res); else setError(res.message); });
+      }, []);
+
+      if (error) return <div className="card card-danger"><p>{error}</p></div>;
+      if (!data) return <div className="card">Loading ratings...</div>;
+
+      return (
+        <div>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h3>Room Ratings</h3>
+              <p className="muted" style={{ fontSize: '12px', marginTop: '4px' }}>{data.total} ratings from residents across all hostels</p>
+            </div>
+          </div>
+          <div className="grid-2">
+            {data.hostels.map(h => (
+              <div key={h.id} className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <h3>{h.name} <span className={`badge ${h.gender === 'F' ? 'badge-gold' : ''}`}>{h.gender === 'F' ? 'GIRLS' : 'BOYS'}</span></h3>
+                  <span><Stars value={h.overall} size={16} /> <b className="mono">{h.overall ?? '-'}</b> <span className="muted" style={{ fontSize: '11px' }}>({h.count})</span></span>
+                </div>
+                <RatingBars categories={data.categories} summary={h} />
+              </div>
+            ))}
+          </div>
+          <div className="card card-danger">
+            <h3 style={{ marginBottom: '10px' }}>Rooms needing attention (lowest rated)</h3>
+            <table style={{ background: '#FFFFFF' }}>
+              <thead><tr><th>Room</th><th>Type</th><th>Overall</th>{data.categories.map(c => <th key={c.key}>{c.label}</th>)}<th>Ratings</th></tr></thead>
+              <tbody>
+                {data.lowest_rooms.map(r => (
+                  <tr key={r.room.id}>
+                    <td><b>{r.room.hostel}</b> · <span className="mono">{r.room.number}</span></td>
+                    <td>{r.room.type_label}</td>
+                    <td><Stars value={r.overall} /> <b className="mono">{r.overall}</b></td>
+                    {data.categories.map(c => <td key={c.key} className="mono">{r.categories[c.key]}</td>)}
+                    <td className="mono">{r.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="card">
+            <h3 style={{ marginBottom: '6px' }}>Recent reviews</h3>
+            <ReviewList reviews={data.recent_reviews} showRoom />
+          </div>
         </div>
       );
     }
@@ -744,13 +987,14 @@
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-            {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Pass Requests'], ['mess-qr', 'Mess QR']].map(([id, label]) => (
+            {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Pass Requests'], ['mess-qr', 'Mess QR'], ['ratings', 'Room Ratings']].map(([id, label]) => (
               <button key={id} className={`nav-btn ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
             ))}
           </div>
           {activeTab === 'gate-passes' && <AdminGatePassModule />}
           {activeTab === 'mess-qr' && <AdminMessQrModule />}
           {activeTab === 'allotment' && <AdminAllotmentModule />}
+          {activeTab === 'ratings' && <AdminRatingsModule />}
         </div>
       );
     }
@@ -2539,6 +2783,7 @@
         { id: 'qr-pass', label: 'Exit / Entry QR' },
         { id: 'visitor-pass', label: 'Visitor Pass' },
         { id: 'mess-wallet', label: 'Mess Points' },
+        { id: 'room-rating', label: 'Room Rating' },
         { id: 'notices', label: 'Notices' },
         { id: 'bills', label: 'Fee Bills' },
         { id: 'vacation', label: 'Vacation Leave' },
@@ -2560,6 +2805,7 @@
           case 'holidays': return <HolidayCalendarModule />;
           case 'complaints': return <ComplaintsModule />;
           case 'movements': return <MovementsModule />;
+          case 'room-rating': return <RoomRatingModule />;
           default: return <StudentDashboard />;
         }
       }
