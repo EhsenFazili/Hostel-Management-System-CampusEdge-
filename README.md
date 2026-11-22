@@ -17,7 +17,7 @@ A hostel management portal for students and wardens: hostel allotment, gate pass
 | 🔐 | **Signed QR passes** | HMAC-signed Exit/Entry and visitor QR passes that guards can verify. |
 | 🛡️ | **Guard portal** | Security guards scan student QR passes with a camera, log entries and exits, and flag curfew violations after 8:30 PM. |
 | ⭐ | **Room ratings** | Residents rate their room on 4 categories. Hostel averages show while students rank preferences, and the warden sees the lowest-rated rooms. |
-| 🎨 | **Blue & gold theme** | A clean, responsive UI built on a shared design system. |
+| 🎨 | **Blue & gold theme + dark mode** | A clean, responsive UI built on a shared design system, with a light/dark toggle in the header. |
 
 ---
 
@@ -290,6 +290,8 @@ All protected routes need the header `Authorization: Bearer <token>`. Every resp
 | Status | green = approved/paid · amber = pending/special · red = rejected/late |
 | Fonts | **Outfit** (UI) · **JetBrains Mono** (numbers, roll numbers, codes) |
 
+**Dark mode:** light is the default. The ☾/☀ button in the header switches themes, and the choice is saved per browser (`localStorage` key `campusedge_theme`). Dark colours are defined once under `:root[data-theme="dark"]`, so new components that use the CSS variables (`var(--bg-card)`, `var(--text-main)`, `var(--border-color)`, ...) get dark mode for free. Avoid hardcoded colours like `#FFFFFF` in inline styles. QR codes always stay on white so they can be scanned.
+
 Reusable classes: `.card` `.card-gold` `.btn` `.btn-gold` `.btn-outline` `.btn-danger` `.badge` `.badge-success|gold|danger` `.input` `.panel` `.mono`
 
 ---
@@ -341,3 +343,4 @@ Reusable classes: `.card` `.card-gold` `.btn` `.btn-gold` `.btn-outline` `.btn-d
 | 22 Nov 2026 | Backend moved to **MongoDB Atlas** (Mongoose): every module now persists; full API check (122 automated checks passing) |
 | 22 Nov 2026 | **Room ratings**: residents rate their room on 4 categories; hostel stars in preferences; warden ratings dashboard |
 | 22 Nov 2026 | Fixes: per-student bills (no more paying others' bills), dashboard no longer shows other students' mess transactions, complaints need a title and description |
+| 22 Nov 2026 | **Dark mode**: header toggle, light by default, choice remembered per browser; covers all portals including Guard |
