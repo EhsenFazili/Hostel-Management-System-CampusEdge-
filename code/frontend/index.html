@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/campusedge-192.svg">
   <title>CampusEDGE — Hostel Management System & Student Portal</title>
   
   <!-- Google Fonts -->
@@ -183,6 +189,16 @@
       .header-nav, .no-print { display: none !important; }
       .card { box-shadow: none; border: none; }
     }
+    @media (max-width: 700px) {
+      .header-nav { height: auto; min-height: 58px; padding: 10px 14px; gap: 10px; flex-wrap: wrap; }
+      .header-nav > div { gap: 8px !important; flex-wrap: wrap; }
+      .header-nav .nav-btn { padding: 7px 10px; font-size: 12px; }
+      .card, .glass-card { padding: 16px; border-radius: 16px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr !important; gap: 12px; }
+      table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+      input, select, textarea, button { font-size: 16px; }
+      body { padding-bottom: env(safe-area-inset-bottom); }
+    }
   </style>
 </head>
 <body>
@@ -191,7 +207,7 @@
   <script type="text/babel">
     const { useState, useEffect, useContext, useRef, createContext } = React;
 
-    const BASE_URL = `http://${window.location.hostname}:5000/api`;
+    const BASE_URL = `${window.location.origin}/api`;
 
     async function apiRequest(endpoint, method = 'GET', body = null) {
       const token = localStorage.getItem('campusedge_token');
@@ -1939,9 +1955,9 @@
               </p>
             )}
             <div className="panel-dashed" style={{ marginTop: '14px', textAlign: 'center', fontSize: '11px' }}>
-              Demo account: <span className="mono">{demoEmail}</span> / <span className="mono">{demoPassword}</span>
+              Demo account: <span className="mono">{demoEmail}</span> (enter the demo password)
               <br />
-              <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11px' }} onClick={() => { setEmail(demoEmail); setPassword(demoPassword); }}>Use demo account</button>
+              <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11px' }} onClick={() => setEmail(demoEmail)}>Use demo account</button>
             </div>
           </div>
         </div>
@@ -2919,6 +2935,9 @@
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<AuthProvider><App /></AuthProvider>);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
+    }
   </script>
 </body>
 </html>

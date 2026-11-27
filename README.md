@@ -62,6 +62,27 @@ The whole team can share one Atlas cluster: everyone puts the same `MONGODB_URI`
 No Atlas? Leave `MONGODB_URI` unset and the server uses a local MongoDB at `mongodb://127.0.0.1:27017`.
 </details>
 
+## Install on a phone
+
+CampusEDGE can be installed as a Progressive Web App (PWA) on Android and iPhone. The phone app uses the same web frontend and API, so keep the Express server and MongoDB database deployed and reachable. For a real deployment, set `MONGODB_URI`, `JWT_SECRET`, and `QR_HMAC_SECRET` in the host's environment and serve the app over HTTPS. The frontend and `/api` must share the same origin; the backend serves the frontend from `code/frontend`.
+
+After deploying, open the HTTPS site on your phone:
+
+- **Android / Chrome:** use the browser menu and choose **Install app** or **Add to Home screen**.
+- **iPhone / Safari:** tap **Share**, then **Add to Home Screen**.
+
+The app needs an internet connection for sign-in and hostel data. Camera-based QR scanning requires browser permission and a secure HTTPS connection. To run the project locally, open `http://localhost:5000` on the same computer; phones cannot use their own `localhost` to reach a server running on another device.
+
+## Public demo deployment (Render + MongoDB Atlas)
+
+The repository includes a Render Blueprint at [`render.yaml`](render.yaml). The app needs a Node web service and MongoDB; the Blueprint creates the web service, while Atlas stores the data.
+
+1. Push this project to a GitHub repository, then create a free MongoDB Atlas cluster and database user. Add `0.0.0.0/0` to the Atlas IP access list so Render can connect, and use a strong database password.
+2. In Atlas, copy the application connection string. In Render, choose **New → Blueprint**, connect the repository, and select this Blueprint. Fill the prompted `MONGODB_URI` and the three `DEMO_*_PASSWORD` values. Use unique passwords of at least 16 characters; share the demo login details only with your presenter. The Blueprint generates the signing secrets.
+3. Wait for the first deploy to finish, then open the `onrender.com` URL from Render. The first startup seeds the empty database with sample records. Log in using the demo email addresses in the login screens and the passwords you configured.
+
+For this demo deployment, use a fresh Atlas database: existing accounts are not overwritten when demo passwords change. The free Render web service sleeps after 15 minutes without traffic and may take about a minute to wake, so open the URL shortly before the presentation. See [Render's free service limits](https://render.com/docs/free) and [MongoDB Atlas free cluster setup](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/).
+
 <details>
 <summary><b>Windows notes</b></summary>
 

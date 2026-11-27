@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "CampusEDGE Hostel Management",
+  "short_name": "CampusEDGE",
+  "description": "Hostel services for CampusEDGE students, wardens, and security staff.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0284c7",
+  "icons": [
+    { "src": "/icons/campusedge-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/campusedge-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

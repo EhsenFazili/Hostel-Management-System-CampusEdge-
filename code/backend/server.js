@@ -12,6 +12,9 @@ app.use(express.json());
 
 const JWT_SECRET = process.env.JWT_SECRET || 'campusedge_secret_key_2026';
 const QR_SECRET = process.env.QR_HMAC_SECRET || 'campusedge_qr_hmac_secret_8832';
+const DEMO_STUDENT_PASSWORD = process.env.DEMO_STUDENT_PASSWORD || 'student123';
+const DEMO_WARDEN_PASSWORD = process.env.DEMO_WARDEN_PASSWORD || 'admin123';
+const DEMO_GUARD_PASSWORD = process.env.DEMO_GUARD_PASSWORD || 'guard123';
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/campusedge';
 const MONGODB_DB = process.env.MONGODB_DB || 'campusedge';
 const CURRENT_SEMESTER = 'Autumn 2026';
@@ -456,13 +459,13 @@ async function seedDatabase() {
   const girls = ['Ananya', 'Diya', 'Ishita', 'Kavya', 'Meera', 'Riya', 'Saanvi', 'Tanya', 'Simran', 'Jasleen', 'Aditi', 'Nisha', 'Pooja', 'Sneha', 'Harleen', 'Muskan', 'Navya', 'Prisha', 'Khushi', 'Avneet'];
   const surnames = ['Sharma', 'Verma', 'Singh', 'Gupta', 'Kohli', 'Bansal', 'Mehta', 'Arora', 'Malhotra', 'Chopra', 'Sethi', 'Gill', 'Sandhu', 'Jain', 'Kapoor', 'Bhatia', 'Saini', 'Grewal', 'Dhillon', 'Khanna'];
   const groupNames = ['Night Owls', 'Code Crew', 'Chai Squad', 'Backbenchers', 'The Debuggers', 'Hostel Hustlers', 'Midnight Maggi', 'Room Raiders', 'Lab Rats', 'Exam Warriors', 'Byte Club', 'Wi-Fi Hunters', 'Canteen Kings', 'Quiet Corner', 'Study Buddies'];
-  const demoHash = hashPassword('student123');
+  const demoHash = hashPassword(DEMO_STUDENT_PASSWORD);
 
   const firstId = await nextId('users', 203);
   const users = [
     { id: firstId, roll_no: '1024170407', name: 'Naman Bansal', email: 'naman@campusedge.edu', password_hash: demoHash, role: 'student', gender: 'M', cgpa: 8.62, hostel_block: 'Hostel J', room_number: '213', phone: '+91 8427338684', guardian_name: 'Deepak Bansal', guardian_phone: '+91 9812345678', address: 'Budhlada, Mansa, Punjab', course: 'B.Tech Computer Science & Engineering', year: '3rd Year (Semester 5)' },
-    { id: firstId + 1, roll_no: 'WARDEN01', name: 'Hostel Warden', email: 'warden@campusedge.edu', password_hash: hashPassword('admin123'), role: 'admin', hostel_block: 'Hostel J', room_number: 'Office', phone: '+91 9876500000' },
-    { id: firstId + 2, roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword('guard123'), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' }
+    { id: firstId + 1, roll_no: 'WARDEN01', name: 'Hostel Warden', email: 'warden@campusedge.edu', password_hash: hashPassword(DEMO_WARDEN_PASSWORD), role: 'admin', hostel_block: 'Hostel J', room_number: 'Office', phone: '+91 9876500000' },
+    { id: firstId + 2, roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword(DEMO_GUARD_PASSWORD), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' }
   ];
   const students = [];
   for (let i = 0; i < 200; i++) {
@@ -565,8 +568,8 @@ async function seedDatabase() {
 
 async function ensureGuard() {
   if (await User.exists({ roll_no: 'GUARD01' })) return;
-  await User.create({ id: await nextId('users'), roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword('guard123'), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' });
-  console.log('Demo security guard ensured: guard@campusedge.edu / guard123');
+  await User.create({ id: await nextId('users'), roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword(DEMO_GUARD_PASSWORD), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' });
+  console.log('Demo security guard account ensured.');
 }
 
 function hostelName(id) {
@@ -1580,6 +1583,20 @@ app.use((err, req, res, next) => {
 });
 
 async function start() {
+  if (process.env.NODE_ENV === 'production') {
+    const required = {
+      JWT_SECRET: process.env.JWT_SECRET,
+      QR_HMAC_SECRET: process.env.QR_HMAC_SECRET,
+      DEMO_STUDENT_PASSWORD: process.env.DEMO_STUDENT_PASSWORD,
+      DEMO_WARDEN_PASSWORD: process.env.DEMO_WARDEN_PASSWORD,
+      DEMO_GUARD_PASSWORD: process.env.DEMO_GUARD_PASSWORD
+    };
+    const missing = Object.entries(required).filter(([, value]) => !value || value.length < 16).map(([name]) => name);
+    if (missing.length) {
+      console.error(`Production configuration missing or too short (minimum 16 characters): ${missing.join(', ')}`);
+      process.exit(1);
+    }
+  }
   const where = MONGODB_URI.includes('mongodb+srv://') ? 'MongoDB Atlas' : MONGODB_URI.replace(/\/\/[^@]*@/, '//***@');
   console.log(`Connecting to ${where} (database "${MONGODB_DB}") ...`);
   try {

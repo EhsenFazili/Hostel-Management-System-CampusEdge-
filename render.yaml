@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: campusedge-hostel
+    runtime: node
+    plan: free
+    rootDir: code/backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: campusedge
+      - key: JWT_SECRET
+        generateValue: true
+      - key: QR_HMAC_SECRET
+        generateValue: true
+      - key: DEMO_STUDENT_PASSWORD
+        sync: false
+      - key: DEMO_WARDEN_PASSWORD
+        sync: false
+      - key: DEMO_GUARD_PASSWORD
+        sync: false
