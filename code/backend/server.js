@@ -10,6 +10,54 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+let databaseReady;
+
+function validateProductionConfig() {
+  if (process.env.NODE_ENV !== 'production') return;
+  const required = {
+    MONGODB_URI: process.env.MONGODB_URI,
+    JWT_SECRET: process.env.JWT_SECRET,
+    QR_HMAC_SECRET: process.env.QR_HMAC_SECRET,
+    DEMO_STUDENT_PASSWORD: process.env.DEMO_STUDENT_PASSWORD,
+    DEMO_WARDEN_PASSWORD: process.env.DEMO_WARDEN_PASSWORD,
+    DEMO_GUARD_PASSWORD: process.env.DEMO_GUARD_PASSWORD
+  };
+  const missing = Object.entries(required).filter(([, value]) => !value || value.length < 16).map(([name]) => name);
+  if (missing.length) throw new Error(`Production configuration missing or too short (minimum 16 characters): ${missing.join(', ')}`);
+}
+
+async function initializeDatabase() {
+  validateProductionConfig();
+  if (!databaseReady) {
+    databaseReady = (async () => {
+      const where = MONGODB_URI.includes('mongodb+srv://') ? 'MongoDB Atlas' : MONGODB_URI.replace(/\/\/[^@]*@/, '//***@');
+      console.log(`Connecting to ${where} (database "${MONGODB_DB}") ...`);
+      if (mongoose.connection.readyState !== 1) {
+        await mongoose.connect(MONGODB_URI, { dbName: MONGODB_DB, serverSelectionTimeoutMS: 10000 });
+      }
+      await Promise.all(ALL_MODELS.map(model => model.init()));
+      await seedDatabase();
+      await ensureGuard();
+      await roundState();
+      console.log('MongoDB connected and initialized.');
+    })().catch(error => {
+      databaseReady = null;
+      throw error;
+    });
+  }
+  await databaseReady;
+}
+
+app.use('/api', async (req, res, next) => {
+  try {
+    await initializeDatabase();
+    next();
+  } catch (error) {
+    console.error('Database initialization failed:', error.message);
+    res.status(503).json({ success: false, message: 'The database is temporarily unavailable. Please try again shortly.' });
+  }
+});
+
 const JWT_SECRET = process.env.JWT_SECRET || 'campusedge_secret_key_2026';
 const QR_SECRET = process.env.QR_HMAC_SECRET || 'campusedge_qr_hmac_secret_8832';
 const DEMO_STUDENT_PASSWORD = process.env.DEMO_STUDENT_PASSWORD || 'student123';
@@ -1572,6 +1620,7 @@ app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'A
 
 app.use(express.static(path.join(__dirname, '../frontend')));
 app.use((req, res, next) => {
+  if (!req.path.startsWith('/api') && req.method === 'GET' && process.env.VERCEL) return res.status(404).send('Not found');
   if (!req.path.startsWith('/api') && req.method === 'GET') return res.sendFile(path.join(__dirname, '../frontend/index.html'));
   next();
 });
@@ -1583,42 +1632,22 @@ app.use((err, req, res, next) => {
 });
 
 async function start() {
-  if (process.env.NODE_ENV === 'production') {
-    const required = {
-      JWT_SECRET: process.env.JWT_SECRET,
-      QR_HMAC_SECRET: process.env.QR_HMAC_SECRET,
-      DEMO_STUDENT_PASSWORD: process.env.DEMO_STUDENT_PASSWORD,
-      DEMO_WARDEN_PASSWORD: process.env.DEMO_WARDEN_PASSWORD,
-      DEMO_GUARD_PASSWORD: process.env.DEMO_GUARD_PASSWORD
-    };
-    const missing = Object.entries(required).filter(([, value]) => !value || value.length < 16).map(([name]) => name);
-    if (missing.length) {
-      console.error(`Production configuration missing or too short (minimum 16 characters): ${missing.join(', ')}`);
-      process.exit(1);
-    }
-  }
-  const where = MONGODB_URI.includes('mongodb+srv://') ? 'MongoDB Atlas' : MONGODB_URI.replace(/\/\/[^@]*@/, '//***@');
-  console.log(`Connecting to ${where} (database "${MONGODB_DB}") ...`);
-  try {
-    await mongoose.connect(MONGODB_URI, { dbName: MONGODB_DB, serverSelectionTimeoutMS: 10000 });
-  } catch (e) {
-    console.error(`\nCould not connect to MongoDB: ${e.message}`);
-    console.error('Fix: put your Atlas connection string in code/backend/.env as MONGODB_URI=mongodb+srv://USER:PASS@cluster.../');
-    console.error('Also check Atlas -> Network Access allows your IP (0.0.0.0/0 for testing) and the username/password are right.\n');
-    process.exit(1);
-  }
   if (process.argv.includes('--reset-db')) {
+    await mongoose.connect(MONGODB_URI, { dbName: MONGODB_DB, serverSelectionTimeoutMS: 10000 });
     await mongoose.connection.dropDatabase();
     console.log(`Database "${MONGODB_DB}" deleted. Demo data will be recreated on next start.`);
     await mongoose.disconnect();
     return;
   }
-  await Promise.all(ALL_MODELS.map(m => m.init()));
-  await seedDatabase();
-  await ensureGuard();
-  await roundState();
+  await initializeDatabase();
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => console.log(`Server running on port ${PORT} (MongoDB connected)`));
 }
 
-start();
+module.exports = app;
+if (require.main === module) {
+  start().catch(error => {
+    console.error('Server startup failed:', error.message);
+    process.exitCode = 1;
+  });
+}

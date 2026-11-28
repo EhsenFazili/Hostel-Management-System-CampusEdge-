@@ -73,15 +73,16 @@ After deploying, open the HTTPS site on your phone:
 
 The app needs an internet connection for sign-in and hostel data. Camera-based QR scanning requires browser permission and a secure HTTPS connection. To run the project locally, open `http://localhost:5000` on the same computer; phones cannot use their own `localhost` to reach a server running on another device.
 
-## Public demo deployment (Render + MongoDB Atlas)
+## Public demo deployment (Vercel + MongoDB Atlas)
 
-The repository includes a Render Blueprint at [`render.yaml`](render.yaml). The app needs a Node web service and MongoDB; the Blueprint creates the web service, while Atlas stores the data.
+The backend is configured for Vercel's Hobby plan and serves the app as an Express function, while Vercel serves the copied frontend assets from its CDN. The Hobby plan is free for personal and non-commercial projects; this hosting setup is intended for the class demo, not a production hostel system. See [Express on Vercel](https://vercel.com/docs/frameworks/backend/express) and [Hobby plan limits](https://vercel.com/docs/plans/hobby).
 
-1. Push this project to a GitHub repository, then create a free MongoDB Atlas cluster and database user. Add `0.0.0.0/0` to the Atlas IP access list so Render can connect, and use a strong database password.
-2. In Atlas, copy the application connection string. In Render, choose **New → Blueprint**, connect the repository, and select this Blueprint. Fill the prompted `MONGODB_URI` and the three `DEMO_*_PASSWORD` values. Use unique passwords of at least 16 characters; share the demo login details only with your presenter. The Blueprint generates the signing secrets.
-3. Wait for the first deploy to finish, then open the `onrender.com` URL from Render. The first startup seeds the empty database with sample records. Log in using the demo email addresses in the login screens and the passwords you configured.
+1. Create a MongoDB Atlas cluster and database user. Use a strong database password and add `0.0.0.0/0` to the Atlas IP access list so the hosted function can connect.
+2. In Vercel, choose **Add New → Project**, connect the repository, and keep the **Root Directory** at the repository root. If the repository does not appear, ask Naman to authorize Vercel's GitHub app for it or fork the repository into your own GitHub account and import that fork.
+3. Add these environment variables in the Vercel project settings for Production: `MONGODB_URI`, `MONGODB_DB` (`campusedge`), `JWT_SECRET`, `QR_HMAC_SECRET`, `DEMO_STUDENT_PASSWORD`, `DEMO_WARDEN_PASSWORD`, and `DEMO_GUARD_PASSWORD`. Keep them private. Use unique random secrets and demo passwords of at least 16 characters. Never put them in GitHub or chat.
+4. Deploy the project, then open its `vercel.app` URL. The first API request initializes the database and seeds the demo records. Use the demo email addresses shown in the login screens with the passwords you configured.
 
-For this demo deployment, use a fresh Atlas database: existing accounts are not overwritten when demo passwords change. The free Render web service sleeps after 15 minutes without traffic and may take about a minute to wake, so open the URL shortly before the presentation. See [Render's free service limits](https://render.com/docs/free) and [MongoDB Atlas free cluster setup](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/).
+Use a fresh Atlas database for the demo: existing accounts are not overwritten when demo passwords change. Vercel's Hobby plan has function duration and usage limits; the project sets a 60-second maximum for its first database initialization. See [MongoDB Atlas free cluster setup](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/).
 
 <details>
 <summary><b>Windows notes</b></summary>
