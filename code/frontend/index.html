@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#C2185B">
+  <meta name="theme-color" content="#0F172A">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/campusedge-192.svg">
-  <title>CampusEDGE — Resident App & Hostel Portal</title>
+  <title>CampusEDGE — Smart Hostel Super-App</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
   <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
@@ -29,238 +29,226 @@
 
   <style>
     :root {
-      --rose-50: #fdf2f8; --rose-100: #fce7f3; --rose-200: #fbcfe8; --rose-500: #ec4899; --rose-600: #db2777; --rose-700: #be185d;
-      --blue-50: #eff6ff; --blue-100: #dbeafe; --blue-200: #bfdbfe; --blue-300: #93c5fd; --blue-500: #3b82f6; --blue-600: #2563eb; --blue-700: #1d4ed8; --blue-900: #1e3a8a;
-      --gold-50: #fffbeb; --gold-100: #fef3c7; --gold-200: #fde68a; --gold-400: #facc15; --gold-500: #f59e0b; --gold-600: #d97706; --gold-700: #b45309;
+      --teal-50: #f0fdfa; --teal-100: #ccfbf1; --teal-200: #99f6e4; --teal-500: #14b8a6; --teal-600: #0d9488; --teal-700: #0f766e;
+      --blue-50: #eff6ff; --blue-100: #dbeafe; --blue-200: #bfdbfe; --blue-500: #3b82f6; --blue-600: #2563eb; --blue-700: #1d4ed8; --blue-900: #1e3a8a;
+      --amber-50: #fffbeb; --amber-100: #fef3c7; --amber-200: #fde68a; --amber-400: #fbbf24; --amber-500: #f59e0b; --amber-600: #d97706; --amber-700: #b45309;
       --green-50: #f0fdf4; --green-200: #bbf7d0; --green-700: #15803d;
       --red-50: #fef2f2; --red-100: #fee2e2; --red-200: #fecaca; --red-300: #fca5a5; --red-600: #dc2626; --red-700: #b91c1c;
       --slate-100: #f1f5f9;
-      --bg-main: #f4f6fa;
+      --bg-main: #f5f7fb;
       --bg-card: #ffffff;
-      --bg-soft: #f1f5f9;
-      --border-color: #e5e7eb;
+      --bg-soft: #eef2f8;
+      --border-color: #e2e8f0;
       --input-border: #cbd5e1;
       --text-main: #0f172a;
       --text-muted: #64748b;
       --row-hover: #f8fafc;
       --star-empty: #cbd5e1;
-      --header-bg: rgba(255, 255, 255, 0.92);
-      --hero-student: linear-gradient(135deg, #b80f4e 0%, #db1f66 55%, #e11d48 100%);
-      --hero-profile: linear-gradient(135deg, #1d4ed8 0%, #2563eb 60%, #3b82f6 100%);
-      --hero-admin: linear-gradient(135deg, #312e81 0%, #4338ca 60%, #6366f1 100%);
-      --hero-guard: linear-gradient(135deg, #064e3b 0%, #047857 60%, #10b981 100%);
-      --meal-grad: linear-gradient(135deg, #bbf7d0 0%, #86efac 55%, #6ee7b7 100%);
-      --primary-gradient: linear-gradient(135deg, #db1f66 0%, #b80f4e 100%);
-      --blue-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      --header-bg: rgba(255, 255, 255, 0.88);
+      --hero-student: linear-gradient(135deg, #0f172a 0%, #1e293b 48%, #0f766e 100%);
+      --hero-profile: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+      --hero-admin: linear-gradient(135deg, #111827 0%, #1f2937 60%, #b45309 100%);
+      --hero-guard: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #059669 100%);
+      --meal-bento: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+      --accent-grad: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
       --gold-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      --font-ui: 'Outfit', system-ui, -apple-system, sans-serif;
+      --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-      --radius: 18px;
-      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.08);
+      --radius: 20px;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 12px 32px -8px rgba(15, 23, 42, 0.12);
       color-scheme: light;
     }
 
     :root[data-theme="dark"] {
-      --rose-50: #2b0f1c; --rose-100: #421429; --rose-200: #701a42; --rose-500: #f472b6; --rose-600: #ec4899; --rose-700: #f9a8d4;
-      --blue-50: #0f1f3a; --blue-100: #172a4f; --blue-200: #1e3a6d; --blue-300: #2b5499; --blue-500: #60a5fa; --blue-600: #3b82f6; --blue-700: #93c5fd; --blue-900: #dbeafe;
-      --gold-50: #261c09; --gold-100: #38280c; --gold-200: #6b4c12; --gold-400: #facc15; --gold-500: #fbbf24; --gold-600: #f59e0b; --gold-700: #fde68a;
-      --green-50: #0a2618; --green-200: #166534; --green-700: #4ade80;
+      --teal-50: #042f2e; --teal-100: #134e4a; --teal-200: #115e59; --teal-500: #2dd4bf; --teal-600: #14b8a6; --teal-700: #5eead4;
+      --blue-50: #0f172a; --blue-100: #1e293b; --blue-200: #334155; --blue-500: #60a5fa; --blue-600: #3b82f6; --blue-700: #93c5fd; --blue-900: #dbeafe;
+      --amber-50: #261c09; --amber-100: #3a290c; --amber-200: #6b4c12; --amber-400: #fbbf24; --amber-500: #f59e0b; --amber-600: #f59e0b; --amber-700: #fde68a;
+      --green-50: #052e16; --green-200: #166534; --green-700: #4ade80;
       --red-50: #2a1215; --red-100: #3b171b; --red-200: #7f1d1d; --red-300: #b91c1c; --red-600: #f87171; --red-700: #fca5a5;
       --slate-100: #1e293b;
-      --bg-main: #090d16;
-      --bg-card: #111827;
-      --bg-soft: #1f2937;
-      --border-color: #1f2937;
-      --input-border: #374151;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --row-hover: #182234;
-      --star-empty: #374151;
-      --header-bg: rgba(17, 24, 39, 0.92);
-      --meal-grad: linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%);
-      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+      --bg-main: #070b14;
+      --bg-card: #101726;
+      --bg-soft: #1a2438;
+      --border-color: #1f2b42;
+      --input-border: #2e3d59;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --row-hover: #151f33;
+      --star-empty: #334155;
+      --header-bg: rgba(16, 23, 38, 0.88);
+      --meal-bento: linear-gradient(135deg, #0b1324 0%, #115e59 100%);
+      --shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.55);
       color-scheme: dark;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { background: var(--bg-main); color: var(--text-main); font-family: var(--font-ui); min-height: 100vh; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
-    h1, h2, h3, h4, h5 { color: var(--text-main); font-weight: 700; letter-spacing: -0.015em; }
-    a { color: var(--blue-600); }
+    h1, h2, h3, h4, h5 { color: var(--text-main); font-weight: 700; letter-spacing: -0.02em; }
+    a { color: var(--teal-600); }
     .mono { font-family: var(--font-mono); }
     .muted { color: var(--text-muted); }
 
-    /* Top Desktop Portal Bar */
-    .top-portal-bar {
+    /* Top Bar */
+    .top-bar {
       position: sticky; top: 0; z-index: 90;
-      background: var(--header-bg); backdrop-filter: blur(12px);
+      background: var(--header-bg); backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-color);
-      padding: 8px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand-pill { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; font-size: 16px; letter-spacing: 0.4px; }
-    .brand-dot { width: 28px; height: 28px; border-radius: 9px; background: var(--hero-student); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+    .brand-mark { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; font-size: 16px; }
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 10px; background: var(--accent-grad);
+      color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 14px;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+    }
     .portal-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-
     .nav-btn {
-      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color);
-      padding: 6px 13px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 12.5px;
-      font-family: var(--font-ui); transition: all 0.18s ease; display: inline-flex; align-items: center; gap: 6px;
+      background: var(--bg-soft); color: var(--text-muted); border: 1px solid transparent;
+      padding: 7px 14px; border-radius: 11px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+      font-family: var(--font-ui); transition: 0.18s ease; display: inline-flex; align-items: center; gap: 6px;
     }
-    .nav-btn:hover { border-color: var(--rose-500); color: var(--rose-600); }
-    .nav-btn.active { background: var(--hero-student); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(219, 31, 102, 0.25); }
-    .nav-btn.active i { color: #fff; }
+    .nav-btn:hover { color: var(--text-main); border-color: var(--border-color); }
+    .nav-btn.active { background: var(--text-main); color: var(--bg-card); box-shadow: var(--shadow-sm); }
 
-    /* App Container */
-    .app-wrap { max-width: 980px; margin: 0 auto; padding-bottom: 96px; }
-    .app-pad { padding: 14px 16px; }
+    /* App Shell Layout */
+    .app-shell { max-width: 1140px; margin: 0 auto; padding: 16px 16px 104px; }
+    .desktop-split { display: grid; grid-template-columns: 240px 1fr; gap: 18px; align-items: start; }
+    .side-rail {
+      position: sticky; top: 70px; background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 22px; padding: 14px; box-shadow: var(--shadow-sm);
+    }
+    .rail-item {
+      width: 100%; border: none; background: transparent; color: var(--text-muted);
+      padding: 10px 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 600; font-family: var(--font-ui); cursor: pointer; text-align: left;
+      transition: 0.15s ease; margin-bottom: 3px;
+    }
+    .rail-item:hover { background: var(--bg-soft); color: var(--text-main); }
+    .rail-item.active { background: var(--teal-50); color: var(--teal-700); }
+    .rail-section { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 10px 12px 4px; }
 
-    /* Curved Pro Hero */
-    .pro-hero {
-      background: var(--hero-student); color: #fff;
-      padding: 16px 18px 24px; border-radius: 0 0 28px 28px;
-      position: relative; overflow: hidden; box-shadow: var(--shadow-md);
+    /* Hero Banner */
+    .hero-card {
+      background: var(--hero-student); color: #fff; border-radius: 24px; padding: 20px;
+      position: relative; overflow: hidden; box-shadow: var(--shadow-md); margin-bottom: 16px;
     }
-    .pro-hero.profile { background: var(--hero-profile); }
-    .pro-hero.admin { background: var(--hero-admin); }
-    .pro-hero.guard { background: var(--hero-guard); }
-    .pro-hero::before {
-      content: ''; position: absolute; right: -45px; top: -45px; width: 190px; height: 190px;
-      border-radius: 50%; background: rgba(255, 255, 255, 0.1); pointer-events: none;
+    .hero-card.profile { background: var(--hero-profile); }
+    .hero-card.admin { background: var(--hero-admin); }
+    .hero-card.guard { background: var(--hero-guard); }
+    .hero-card::before {
+      content: ''; position: absolute; right: -30px; top: -40px; width: 200px; height: 200px;
+      border-radius: 36px; transform: rotate(24deg);
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.22), rgba(59, 130, 246, 0.06));
+      pointer-events: none;
     }
-    .pro-hero::after {
-      content: ''; position: absolute; right: 55px; bottom: -60px; width: 140px; height: 140px;
-      border-radius: 50%; background: rgba(255, 255, 255, 0.07); pointer-events: none;
+    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; position: relative; z-index: 2; }
+    .hero-btn {
+      width: 36px; height: 36px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1); color: #fff; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 14px;
     }
-    .hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; position: relative; z-index: 2; }
-    .hero-title-group { display: flex; align-items: center; gap: 12px; }
-    .hero-icon-btn {
-      width: 36px; height: 36px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; font-size: 15px; transition: 0.18s;
+    .hero-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero-kpi-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; position: relative; z-index: 2;
     }
-    .hero-icon-btn:hover { background: rgba(255, 255, 255, 0.25); }
-    .hero-body { display: flex; align-items: center; gap: 16px; position: relative; z-index: 2; flex-wrap: wrap; }
-    .hero-body h2, .hero-body p, .hero-top h3 { color: #fff; }
+    .hero-kpi {
+      background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 9px 12px;
+    }
+    .hero-kpi span { font-size: 11px; color: rgba(255,255,255,0.75); display: block; }
+    .hero-kpi b { font-size: 15px; color: #fff; font-family: var(--font-mono); }
 
-    /* Avatar with SVG Ring */
-    .avatar-ring { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
-    .avatar-circle {
-      position: absolute; inset: 6px; border-radius: 50%; background: #e0f2fe; color: #0f172a;
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px;
-      border: 2px solid #fff;
-    }
-    .ring-pct {
-      position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%);
-      background: #fff; color: #059669; font-size: 10px; font-weight: 800;
-      padding: 1px 7px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-    }
-
-    /* Alert Pills */
-    .alert-pill {
-      background: var(--bg-card); border: 1.5px solid var(--rose-200); border-radius: 14px;
-      padding: 12px 15px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
-      cursor: pointer; box-shadow: var(--shadow-sm); transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .alert-pill:hover { transform: translateY(-1px); border-color: var(--rose-500); }
-    .alert-pill-left { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
-    .alert-pill-left i { color: var(--rose-600); font-size: 16px; }
-    .alert-chev { color: var(--rose-600); font-weight: 800; font-size: 14px; }
-
-    /* Featured Today's Meal Card */
-    .meal-card {
-      background: var(--meal-grad); border-radius: 20px; padding: 16px; margin: 14px 0;
-      box-shadow: var(--shadow-sm); border: 1px solid rgba(16, 185, 129, 0.25);
-    }
-    .meal-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .meal-left { display: flex; align-items: center; gap: 12px; }
-    .meal-icon-box {
-      width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 255, 255, 0.55);
-      display: flex; align-items: center; justify-content: center; font-size: 20px; color: #065f46;
-    }
-    .scan-qr-pill {
-      background: #facc15; color: #111827; border: none; border-radius: 999px;
-      padding: 9px 16px; font-weight: 700; font-size: 13.5px; font-family: var(--font-ui);
-      display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
-      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.35); transition: transform 0.15s;
-    }
-    .scan-qr-pill:hover { transform: scale(1.03); }
-    .meal-outlet {
-      margin-top: 12px; background: var(--bg-card); border-radius: 999px;
-      padding: 7px 14px; font-size: 12.5px; font-weight: 600; color: var(--text-main);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-
-    /* Search Bar */
-    .search-box {
-      position: relative; margin: 14px 0;
-    }
-    .search-box input {
-      width: 100%; background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 14px; padding: 12px 42px 12px 16px; font-size: 13.5px;
-      color: var(--text-main); font-family: var(--font-ui); outline: none; box-shadow: var(--shadow-sm);
-    }
-    .search-box input:focus { border-color: var(--blue-500); }
-    .search-box i { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
-
-    /* 4-Tile Quick Actions */
-    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
-    .quick-tile {
-      background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px;
-      padding: 13px 6px; text-align: center; cursor: pointer; transition: 0.18s ease;
-      display: flex; flex-direction: column; align-items: center; gap: 7px; box-shadow: var(--shadow-sm);
-    }
-    .quick-tile:hover { transform: translateY(-2px); border-color: var(--blue-300); }
-    .quick-tile i { font-size: 22px; }
-    .quick-tile span { font-size: 12px; font-weight: 600; color: var(--text-main); }
-
-    /* Cards & Panels */
-    .card, .glass-card {
+    /* Bento Grid & Cards */
+    .bento-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; margin-bottom: 14px; }
+    .card {
       background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius);
-      padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow-sm); transition: border-color 0.2s ease;
+      padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
     }
-    .card-gold { border: 1.5px solid var(--gold-200); background: var(--bg-card); }
+    .card-gold { border: 1.5px solid var(--amber-200); }
     .card-success { border: 1.5px solid var(--green-200); background: var(--green-50); }
     .card-danger { border: 1.5px solid var(--red-200); background: var(--red-50); }
-    .panel { background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px; }
-    .panel-dashed { background: var(--bg-main); border: 1px dashed var(--blue-300); border-radius: 14px; padding: 12px; }
+    .panel { background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px; }
+    .panel-dashed { background: var(--bg-main); border: 1px dashed var(--teal-500); border-radius: 14px; padding: 12px; }
 
-    /* Live Entry/Exit Log Card */
-    .live-badge { background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; }
-    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-    .status-pill-dark { background: #1f2937; color: #fff; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    /* Meal Bento Card (Original Dark-Teal Contrast) */
+    .meal-bento {
+      background: var(--meal-bento); color: #fff; border-radius: 22px; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      box-shadow: var(--shadow-md); position: relative; overflow: hidden;
+    }
+    .meal-bento-cta {
+      background: var(--amber-400); color: #0f172a; border: none; border-radius: 12px;
+      padding: 9px 15px; font-weight: 700; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-ui);
+    }
+    .meal-bento-footer {
+      background: rgba(255,255,255,0.1); border-radius: 12px; padding: 8px 12px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(255,255,255,0.9);
+    }
 
-    /* Horizontal Announcements */
-    .h-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
-    .h-scroll::-webkit-scrollbar { height: 5px; }
-    .h-scroll::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 99px; }
-    .announce-card {
-      min-width: 280px; max-width: 310px; scroll-snap-align: start; flex-shrink: 0;
+    /* Actionable Status Strips */
+    .strip-btn {
+      background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px;
+      padding: 11px 14px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; transition: 0.16s ease; margin-bottom: 10px;
+    }
+    .strip-btn:hover { border-color: var(--teal-500); transform: translateX(2px); }
+    .strip-icon {
+      width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    /* Quick Action Tiles */
+    .quick-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .q-tile {
       background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px;
-      padding: 14px; box-shadow: var(--shadow-sm);
+      padding: 14px 8px; text-align: center; cursor: pointer; transition: 0.18s ease;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .q-tile:hover { border-color: var(--teal-500); transform: translateY(-2px); }
+    .q-tile-ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+    .q-tile span { font-size: 12px; font-weight: 600; }
+
+    /* Search */
+    .search-wrap { position: relative; margin-bottom: 14px; }
+    .search-wrap input {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px;
+      padding: 11px 40px 11px 15px; font-size: 13.5px; color: var(--text-main); font-family: var(--font-ui); outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--teal-500); }
+    .search-wrap i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+    /* Live Tracker */
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Horizontal Carousel */
+    .h-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+    .announce-card {
+      min-width: 265px; max-width: 295px; scroll-snap-align: start; flex-shrink: 0;
+      background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px;
     }
 
     /* Buttons & Badges */
-    .btn, .btn-primary {
-      background: var(--hero-student); color: #fff; border: none; padding: 10px 18px;
-      border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13.5px;
-      font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 7px;
-      box-shadow: 0 4px 12px rgba(219, 31, 102, 0.22); transition: 0.18s;
+    .btn {
+      background: var(--accent-grad); color: #fff; border: none; padding: 10px 18px; border-radius: 12px;
+      font-weight: 600; cursor: pointer; font-size: 13.5px; font-family: var(--font-ui);
+      display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25);
     }
     .btn:hover { transform: translateY(-1px); }
-    .btn-blue { background: var(--blue-gradient); color: #fff; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13.5px; font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 7px; }
     .btn-gold {
-      background: var(--gold-gradient); color: #fff; border: none; padding: 10px 18px;
-      border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13.5px;
-      font-family: var(--font-ui); display: inline-flex; align-items: center; gap: 7px;
+      background: var(--gold-gradient); color: #fff; border: none; padding: 10px 18px; border-radius: 12px;
+      font-weight: 600; cursor: pointer; font-size: 13.5px; font-family: var(--font-ui);
+      display: inline-flex; align-items: center; gap: 7px;
     }
     .btn-outline {
       background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color);
       padding: 8px 14px; border-radius: 11px; font-weight: 600; cursor: pointer; font-size: 13px;
       font-family: var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .btn-outline:hover { border-color: var(--blue-500); color: var(--blue-600); }
+    .btn-outline:hover { border-color: var(--teal-500); color: var(--teal-600); }
     .btn-danger {
       background: var(--red-50); color: var(--red-700); border: 1px solid var(--red-200);
       padding: 8px 14px; border-radius: 11px; font-weight: 600; cursor: pointer; font-size: 13px;
@@ -268,8 +256,8 @@
     }
     .btn:disabled, .btn-gold:disabled, .btn-outline:disabled, .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--blue-200); display: inline-block; background: var(--blue-100); color: var(--blue-700); }
-    .badge-gold { background: var(--gold-100); border-color: var(--gold-200); color: var(--gold-700); }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--teal-200); display: inline-block; background: var(--teal-50); color: var(--teal-700); }
+    .badge-gold { background: var(--amber-100); border-color: var(--amber-200); color: var(--amber-700); }
     .badge-success { background: var(--green-50); border-color: var(--green-200); color: var(--green-700); }
     .badge-danger { background: var(--red-50); border-color: var(--red-200); color: var(--red-700); }
     .badge-neutral { background: var(--slate-100); border-color: var(--border-color); color: var(--text-muted); }
@@ -278,108 +266,79 @@
     .form-group { margin-bottom: 12px; text-align: left; }
     .form-group label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 5px; }
     .input {
-      width: 100%; background: var(--bg-card); border: 1px solid var(--input-border);
-      border-radius: 11px; padding: 10px 13px; color: var(--text-main); font-size: 13.5px;
-      font-family: var(--font-ui); outline: none;
+      width: 100%; background: var(--bg-card); border: 1px solid var(--input-border); border-radius: 11px;
+      padding: 10px 13px; color: var(--text-main); font-size: 13.5px; font-family: var(--font-ui); outline: none;
     }
-    .input:focus { border-color: var(--blue-500); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14); }
+    .input:focus { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14); }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 
     table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 13px; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; }
     th { padding: 10px 12px; color: var(--text-muted); background: var(--bg-soft); border-bottom: 1px solid var(--border-color); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
-    td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-main); vertical-align: top; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
     tbody tr:last-child td { border-bottom: none; }
     tbody tr:hover td { background: var(--row-hover); }
-    tr.row-highlight td { background: var(--gold-50); }
+    tr.row-highlight td { background: var(--amber-50); }
 
     .qr-box { background: #fff; border: 1px solid var(--border-color); padding: 14px; border-radius: 16px; width: 224px; margin: 14px auto; display: flex; justify-content: center; }
-    .stat-value { font-family: var(--font-mono); font-size: 26px; font-weight: 700; margin-top: 4px; color: var(--text-main); }
+    .stat-value { font-family: var(--font-mono); font-size: 25px; font-weight: 700; margin-top: 4px; }
     .stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
 
-    /* Profile Floating Tabs & Info Tiles */
-    .floating-tabs {
-      display: flex; gap: 6px; background: var(--bg-card); padding: 6px; border-radius: 999px;
-      box-shadow: var(--shadow-md); border: 1px solid var(--border-color);
-      margin: -18px auto 16px; max-width: 420px; position: relative; z-index: 5;
-    }
-    .floating-tab {
-      flex: 1; border: none; background: transparent; color: var(--text-muted); font-weight: 600;
-      font-size: 13px; padding: 8px 10px; border-radius: 999px; cursor: pointer; font-family: var(--font-ui);
-    }
-    .floating-tab.active { background: var(--blue-50); color: var(--blue-700); }
-    .info-tile {
-      background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px;
-      padding: 10px 13px; font-size: 13.5px; font-weight: 600; margin-top: 5px;
-    }
+    /* Segmented Tabs & Info Tiles */
+    .seg-tabs { display: flex; gap: 6px; background: var(--bg-soft); padding: 5px; border-radius: 14px; margin-bottom: 14px; }
+    .seg-tab { flex: 1; border: none; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 13px; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-family: var(--font-ui); }
+    .seg-tab.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
+    .info-tile { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 13px; font-size: 13.5px; font-weight: 600; margin-top: 5px; }
 
-    /* Bottom Navigation Bar + Center FAB */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 100%; max-width: 980px; z-index: 95;
-      background: var(--header-bg); backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border-color);
-      display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center;
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+    /* Mobile Floating Pill Dock */
+    .mobile-dock {
+      display: none; position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 24px); max-width: 460px; z-index: 95;
+      background: var(--header-bg); backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color); border-radius: 22px;
+      grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center;
+      padding: 7px 8px; box-shadow: var(--shadow-md);
     }
-    .bnav-item {
+    .dock-item {
       border: none; background: transparent; color: var(--text-muted); cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 11px; font-weight: 600; font-family: var(--font-ui); padding: 4px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10.5px; font-weight: 600; font-family: var(--font-ui); padding: 4px 0;
     }
-    .bnav-item i { font-size: 17px; }
-    .bnav-item.active { color: var(--rose-600); }
-    .bnav-item.emerg i { color: #e11d48; }
-    .fab-btn {
-      width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--bg-card);
-      background: var(--hero-student); color: #fff; font-size: 22px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; margin-top: -26px;
-      box-shadow: 0 8px 20px rgba(219, 31, 102, 0.4); transition: transform 0.18s;
+    .dock-item i { font-size: 16px; }
+    .dock-item.active { color: var(--teal-600); }
+    .dock-fab {
+      width: 46px; height: 46px; border-radius: 16px; border: none;
+      background: var(--accent-grad); color: #fff; font-size: 19px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.38);
     }
-    .fab-btn:hover { transform: scale(1.06); }
 
-    /* Slide-Out Drawer */
+    /* Drawer & Modal */
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 200; display: flex; }
-    .drawer {
-      width: 300px; max-width: 84vw; height: 100%; background: var(--bg-card);
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: 18px 14px; overflow-y: auto; box-shadow: 8px 0 30px rgba(0, 0, 0, 0.25);
-    }
-    .drawer-group-btn {
-      width: 100%; background: var(--rose-50); border: none; border-radius: 12px;
-      padding: 11px 13px; display: flex; align-items: center; justify-content: space-between;
-      font-weight: 600; font-size: 14px; color: var(--text-main); cursor: pointer; font-family: var(--font-ui);
-      margin-bottom: 8px;
-    }
-    .drawer-group-btn.plain { background: var(--bg-soft); color: var(--text-muted); }
-    .drawer-sub-item {
-      padding: 9px 14px 9px 26px; font-size: 13.5px; font-weight: 500; cursor: pointer;
-      display: flex; align-items: center; gap: 10px; border-radius: 10px; color: var(--text-main);
-    }
-    .drawer-sub-item:hover { background: var(--bg-soft); }
-
-    /* Modal / Bottom Sheet */
+    .drawer { width: 290px; max-width: 84vw; height: 100%; background: var(--bg-card); padding: 18px 14px; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 210; display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
-    .modal-sheet {
-      width: 100%; max-width: 540px; max-height: 85vh; overflow-y: auto;
-      background: var(--bg-card); border-radius: 22px; padding: 20px; box-shadow: var(--shadow-md);
-    }
+    .modal-sheet { width: 100%; max-width: 540px; max-height: 85vh; overflow-y: auto; background: var(--bg-card); border-radius: 22px; padding: 20px; box-shadow: var(--shadow-md); }
     @media (min-width: 720px) { .modal-backdrop { align-items: center; } }
 
     .theme-toggle {
       width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-color);
-      background: var(--bg-card); color: var(--gold-500); cursor: pointer;
+      background: var(--bg-card); color: var(--amber-500); cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; font-size: 14px;
     }
 
     @media print {
-      .top-portal-bar, .bottom-nav, .no-print { display: none !important; }
-      .app-wrap { padding-bottom: 0; }
+      .top-bar, .side-rail, .mobile-dock, .no-print { display: none !important; }
+      .desktop-split { display: block; }
       .card { box-shadow: none; border: none; }
     }
+    @media (max-width: 899px) {
+      .desktop-split { display: block; }
+      .side-rail { display: none; }
+      .mobile-dock { display: grid; }
+      .bento-2 { grid-template-columns: 1fr; }
+    }
     @media (max-width: 700px) {
-      .top-portal-bar { padding: 7px 12px; }
+      .top-bar { padding: 8px 12px; }
       .portal-pills .nav-btn { padding: 5px 9px; font-size: 11.5px; }
       .grid-2, .grid-3 { grid-template-columns: 1fr !important; gap: 10px; }
       table { display: block; overflow-x: auto; white-space: nowrap; }
@@ -483,7 +442,7 @@
       const [theme, toggle] = useTheme();
       const dark = theme === 'dark';
       return (
-        <button className="theme-toggle" onClick={toggle} title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
+        <button className="theme-toggle" onClick={toggle} title={dark ? 'Light mode' : 'Dark mode'}>
           <i className={`fa-solid ${dark ? 'fa-sun' : 'fa-moon'}`}></i>
         </button>
       );
@@ -492,9 +451,9 @@
     function Navbar({ currentView, setCurrentView }) {
       const { student, logout } = useContext(AuthContext);
       return (
-        <header className="top-portal-bar no-print">
-          <div className="brand-pill" onClick={() => setCurrentView('student')}>
-            <span className="brand-dot"><i className="fa-solid fa-building-user"></i></span>
+        <header className="top-bar no-print">
+          <div className="brand-mark" onClick={() => setCurrentView('student')}>
+            <span className="brand-badge"><i className="fa-solid fa-layer-group"></i></span>
             <span>CampusEDGE</span>
           </div>
           <div className="portal-pills">
@@ -506,27 +465,12 @@
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <ThemeToggle />
             {student && (
-              <button onClick={logout} className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} title="Logout">
+              <button onClick={logout} className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px' }} title="Logout">
                 <i className="fa-solid fa-right-from-bracket"></i>
               </button>
             )}
           </div>
         </header>
-      );
-    }
-
-    function AvatarRing({ name = 'S', pct = 75, color = '#10b981' }) {
-      const initials = (name || 'S').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-      const r = 32, c = 2 * Math.PI * r, offset = c - (pct / 100) * c;
-      return (
-        <div className="avatar-ring">
-          <svg width="72" height="72" style={{ transform: 'rotate(-90deg)' }}>
-            <circle cx="36" cy="36" r={r} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="4.5" />
-            <circle cx="36" cy="36" r={r} fill="none" stroke={color} strokeWidth="4.5" strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round" />
-          </svg>
-          <div className="avatar-circle">{initials}</div>
-          <span className="ring-pct">{pct}%</span>
-        </div>
       );
     }
 
@@ -543,7 +487,7 @@
       return (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div style={{ flex: 1, height: '8px', background: 'var(--bg-soft)', borderRadius: '999px', overflow: 'hidden' }}>
-            <div style={{ width: `${pct}%`, height: '100%', background: pct > 90 ? 'var(--gold-500)' : 'var(--blue-600)' }}></div>
+            <div style={{ width: `${pct}%`, height: '100%', background: pct > 90 ? 'var(--amber-500)' : 'var(--teal-600)' }}></div>
           </div>
           <span className="mono muted" style={{ fontSize: '12px', minWidth: '36px' }}>{pct}%</span>
         </div>
@@ -554,13 +498,11 @@
       const { student } = useContext(AuthContext);
       if (!student) {
         return (
-          <div className="app-wrap app-pad">
-            <div className="pro-hero" style={{ borderRadius: '24px', marginBottom: '16px' }}>
-              <span className="badge badge-gold">MODULE 1 • ALLOTMENT SYSTEM</span>
+          <div className="app-shell">
+            <div className="hero-card">
+              <span className="badge badge-gold">MODULE 1 • MERIT ALLOTMENT</span>
               <h1 style={{ fontSize: '24px', margin: '10px 0 4px', color: '#fff' }}>CampusEDGE Hostel Allotment</h1>
-              <p style={{ fontSize: '13.5px', color: 'rgba(255,255,255,0.88)' }}>
-                Form a group of up to 4 friends, rank your hostels, and get rooms allotted by group average CGPA.
-              </p>
+              <p style={{ fontSize: '13.5px', color: 'rgba(255,255,255,0.85)' }}>Form groups of up to 4, rank hostels, and get allotted by group average CGPA.</p>
             </div>
             <LoginPage title="Sign in for Hostel Allotment" />
           </div>
@@ -568,23 +510,12 @@
       }
       if (student.role === 'admin') {
         return (
-          <div className="app-wrap app-pad">
-            <div className="card">
-              <h3>Signed in as Warden ({student.name})</h3>
-              <p className="muted" style={{ fontSize: '13px', margin: '6px 0 12px' }}>Use Warden Dashboard to run, publish, or reset the allotment round.</p>
-              <button className="btn" onClick={() => setCurrentView('admin')}><i className="fa-solid fa-user-shield"></i> Open Warden Dashboard</button>
-            </div>
-          </div>
+          <div className="app-shell"><div className="card"><h3>Signed in as Warden ({student.name})</h3><p className="muted" style={{ fontSize: '13px', margin: '6px 0 12px' }}>Use Warden Console to run, publish, or reset allotment.</p><button className="btn" onClick={() => setCurrentView('admin')}>Open Warden Console</button></div></div>
         );
       }
       if (student.role === 'guard') {
         return (
-          <div className="app-wrap app-pad">
-            <div className="card">
-              <h3>Signed in as Guard ({student.name})</h3>
-              <button className="btn" style={{ marginTop: '10px' }} onClick={() => setCurrentView('guard')}><i className="fa-solid fa-shield-halved"></i> Open Guard Portal</button>
-            </div>
-          </div>
+          <div className="app-shell"><div className="card"><h3>Signed in as Guard ({student.name})</h3><button className="btn" style={{ marginTop: '10px' }} onClick={() => setCurrentView('guard')}>Open Guard Portal</button></div></div>
         );
       }
       return <AllotmentPortal />;
@@ -641,7 +572,7 @@
         else window.prompt('Copy this invite link:', link);
       }
 
-      if (!data) return <div className="app-wrap app-pad"><div className="card" style={{ textAlign: 'center' }}>{msg ? msg.text : 'Loading allotment...'}</div></div>;
+      if (!data) return <div className="app-shell"><div className="card" style={{ textAlign: 'center' }}>{msg ? msg.text : 'Loading allotment...'}</div></div>;
 
       const { status, group, result, eligible_hostels: hostels, student: me } = data;
       const locked = status !== 'OPEN';
@@ -650,12 +581,12 @@
       const prefsChanged = group && prefs.join() !== group.preferences.join();
 
       return (
-        <div className="app-wrap">
-          <div className="pro-hero">
-            <div className="hero-top">
+        <div className="app-shell">
+          <div className="hero-card">
+            <div className="hero-top" style={{ marginBottom: 0 }}>
               <div>
                 <h2 style={{ color: '#fff', fontSize: '20px' }}>Hostel Allotment · Autumn 2026</h2>
-                <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12.5px' }}>
+                <p style={{ color: 'rgba(255,255,255,0.82)', fontSize: '12.5px' }}>
                   {blockLabel(me.gender)} block • Your CGPA <b className="mono">{me.cgpa}</b> • Groups of up to 4
                 </p>
               </div>
@@ -663,130 +594,121 @@
             </div>
           </div>
 
-          <div className="app-pad">
-            {msg && <div className={`card ${msg.ok ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 16px' }}><p style={{ fontSize: '13px', fontWeight: 600 }}>{msg.text}</p></div>}
+          {msg && <div className={`card ${msg.ok ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 16px' }}><p style={{ fontSize: '13px', fontWeight: 600 }}>{msg.text}</p></div>}
 
-            {status === 'PUBLISHED' && (
-              result && result.allotted ? (
-                <div className="card card-success">
-                  <span className="badge badge-success">ROOM ALLOTTED</span>
-                  <h1 style={{ fontSize: '26px', margin: '8px 0 4px' }}>{result.room.hostel} · Room <span className="mono">{result.room.number}</span></h1>
-                  <p style={{ fontSize: '13.5px' }}>{result.room.type_label} • {choiceLabel(result.pref_rank)} • Merit rank <b className="mono">#{result.rank}</b></p>
-                  {result.note && <p className="muted" style={{ fontSize: '12.5px', marginTop: '4px' }}>{result.note}</p>}
-                  <p style={{ fontSize: '13px', marginTop: '8px' }}>Roommates: {result.roommates.length ? result.roommates.map(r => r.name).join(', ') : 'None'}</p>
-                  {result.group_elsewhere && result.group_elsewhere.length > 0 && (
-                    <div className="panel" style={{ marginTop: '10px', background: 'var(--bg-card)' }}>
-                      <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Group split across rooms:</p>
-                      {result.group_elsewhere.map(g => (
-                        <p key={g.name} style={{ fontSize: '12.5px' }}>{g.name}: <b>{g.room.hostel}</b>, Room <b className="mono">{g.room.number}</b> ({g.room.type_label})</p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="card card-danger">
-                  <span className="badge badge-danger">NO ROOM ALLOTTED</span>
-                  <p style={{ fontSize: '13.5px', marginTop: '8px' }}>{result ? result.reason : 'You were not in a group when the allotment ran.'}</p>
-                </div>
-              )
-            )}
-
-            {status === 'ALLOTTED' && (
-              <div className="card card-gold">
-                <p style={{ fontSize: '13.5px' }}><b>The allotment has been run</b> and is under warden review. Groups are locked until results publish.</p>
-              </div>
-            )}
-
-            {group ? (
-              <div className="grid-2">
-                <div className="card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <h3>{group.name}</h3>
-                    <span className="badge">{group.size} / {group.max_size} MEMBERS</span>
+          {status === 'PUBLISHED' && (
+            result && result.allotted ? (
+              <div className="card card-success">
+                <span className="badge badge-success">ROOM ALLOTTED</span>
+                <h1 style={{ fontSize: '26px', margin: '8px 0 4px' }}>{result.room.hostel} · Room <span className="mono">{result.room.number}</span></h1>
+                <p style={{ fontSize: '13.5px' }}>{result.room.type_label} • {choiceLabel(result.pref_rank)} • Merit rank <b className="mono">#{result.rank}</b></p>
+                {result.note && <p className="muted" style={{ fontSize: '12.5px', marginTop: '4px' }}>{result.note}</p>}
+                <p style={{ fontSize: '13px', marginTop: '8px' }}>Roommates: {result.roommates.length ? result.roommates.map(r => r.name).join(', ') : 'None'}</p>
+                {result.group_elsewhere && result.group_elsewhere.length > 0 && (
+                  <div className="panel" style={{ marginTop: '10px', background: 'var(--bg-card)' }}>
+                    <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Group split across rooms:</p>
+                    {result.group_elsewhere.map(g => (
+                      <p key={g.name} style={{ fontSize: '12.5px' }}>{g.name}: <b>{g.room.hostel}</b>, Room <b className="mono">{g.room.number}</b> ({g.room.type_label})</p>
+                    ))}
                   </div>
-                  <p style={{ fontSize: '13px', marginBottom: '10px' }}>Group Avg CGPA: <b className="mono" style={{ fontSize: '16px', color: 'var(--blue-700)' }}>{group.avg_cgpa}</b></p>
-                  <table>
-                    <thead><tr><th>Member</th><th>Roll No</th><th>CGPA</th></tr></thead>
-                    <tbody>
-                      {group.members.map(m => (
-                        <tr key={m.id}>
-                          <td><b>{m.name}</b> {m.is_leader && <span className="badge badge-gold">LEADER</span>}</td>
-                          <td className="mono">{m.roll_no}</td>
-                          <td className="mono">{m.cgpa}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!locked && (
-                    <div className="panel" style={{ marginTop: '14px' }}>
-                      <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Invite friends ({blockLabel(group.gender)} block only)</p>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                        <span className="mono" style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '3px', color: 'var(--blue-700)' }}>{group.invite_code}</span>
-                        <button className="btn-outline" onClick={() => copyLink(inviteLink)} disabled={group.size >= group.max_size}>
-                          <i className="fa-solid fa-link"></i> {copied ? 'Copied!' : group.size >= group.max_size ? 'Group full' : 'Copy link'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {!locked && <button className="btn-danger" style={{ marginTop: '12px' }} onClick={leaveGroup}><i className="fa-solid fa-right-from-bracket"></i> Leave group</button>}
-                </div>
-
-                <div className="card">
-                  <h3>Hostel Preferences</h3>
-                  <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>
-                    {group.is_leader ? 'Rank hostels in order of choice.' : 'Only the group leader can reorder.'}
-                  </p>
-                  {prefs.map((id, i) => {
-                    const h = hostelById(id);
-                    return (
-                      <div key={id} className="panel" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px', background: i === 0 ? 'var(--gold-50)' : 'var(--blue-50)', borderColor: i === 0 ? 'var(--gold-200)' : 'var(--blue-100)' }}>
-                        <span className="mono" style={{ fontSize: '18px', fontWeight: 700, width: '24px', color: i === 0 ? 'var(--gold-700)' : 'var(--blue-700)' }}>{i + 1}</span>
-                        <div style={{ flex: 1 }}>
-                          <b>{h ? h.name : id}</b>
-                          {hostelRatings[id] && hostelRatings[id].count > 0 && (
-                            <span className="badge badge-gold" style={{ marginLeft: '6px' }}>★ {hostelRatings[id].overall} · {hostelRatings[id].count}</span>
-                          )}
-                          {h && <p className="muted" style={{ fontSize: '11px' }}>{h.beds} beds • {h.room_types.map(t => `${t.label} ×${t.count}`).join(' • ')}</p>}
-                        </div>
-                        {group.is_leader && !locked && (
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button className="btn-outline" style={{ padding: '4px 9px' }} onClick={() => move(i, -1)} disabled={i === 0}><i className="fa-solid fa-arrow-up"></i></button>
-                            <button className="btn-outline" style={{ padding: '4px 9px' }} onClick={() => move(i, 1)} disabled={i === prefs.length - 1}><i className="fa-solid fa-arrow-down"></i></button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {group.is_leader && !locked && (
-                    <button className="btn" disabled={!prefsChanged} onClick={() => act('/allotment/group/preferences', 'PUT', { preferences: prefs })}>
-                      <i className="fa-solid fa-floppy-disk"></i> {prefsChanged ? 'Save preferences' : 'Saved'}
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             ) : (
-              !locked && (
-                <div className="grid-2">
-                  <div className="card">
-                    <h3>Create a Group</h3>
-                    <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>You become the leader and get an invite code.</p>
-                    <form onSubmit={createGroup}>
-                      <div className="form-group"><label>Group name</label><input className="input" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Night Owls" required /></div>
-                      <button type="submit" className="btn"><i className="fa-solid fa-users"></i> Create group</button>
-                    </form>
-                  </div>
-                  <div className="card">
-                    <h3>Join a Group</h3>
-                    <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>Enter the 6-character invite code.</p>
-                    <form onSubmit={joinGroup}>
-                      <div className="form-group"><label>Invite code</label><input className="input mono" style={{ textTransform: 'uppercase', letterSpacing: '3px' }} maxLength={6} value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="ABC123" required /></div>
-                      <button type="submit" className="btn-gold"><i className="fa-solid fa-right-to-bracket"></i> Join group</button>
-                    </form>
-                  </div>
+              <div className="card card-danger">
+                <span className="badge badge-danger">NO ROOM ALLOTTED</span>
+                <p style={{ fontSize: '13.5px', marginTop: '8px' }}>{result ? result.reason : 'You were not in a group when the allotment ran.'}</p>
+              </div>
+            )
+          )}
+
+          {status === 'ALLOTTED' && (
+            <div className="card card-gold"><p style={{ fontSize: '13.5px' }}><b>Allotment run complete.</b> Under warden review; groups are locked.</p></div>
+          )}
+
+          {group ? (
+            <div className="grid-2">
+              <div className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <h3>{group.name}</h3>
+                  <span className="badge">{group.size} / {group.max_size} MEMBERS</span>
                 </div>
-              )
-            )}
-          </div>
+                <p style={{ fontSize: '13px', marginBottom: '10px' }}>Group Avg CGPA: <b className="mono" style={{ fontSize: '16px', color: 'var(--teal-600)' }}>{group.avg_cgpa}</b></p>
+                <table>
+                  <thead><tr><th>Member</th><th>Roll No</th><th>CGPA</th></tr></thead>
+                  <tbody>
+                    {group.members.map(m => (
+                      <tr key={m.id}>
+                        <td><b>{m.name}</b> {m.is_leader && <span className="badge badge-gold">LEADER</span>}</td>
+                        <td className="mono">{m.roll_no}</td><td className="mono">{m.cgpa}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!locked && (
+                  <div className="panel" style={{ marginTop: '14px' }}>
+                    <p style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Invite friends ({blockLabel(group.gender)} block only)</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <span className="mono" style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '3px', color: 'var(--teal-600)' }}>{group.invite_code}</span>
+                      <button className="btn-outline" onClick={() => copyLink(inviteLink)} disabled={group.size >= group.max_size}>
+                        <i className="fa-solid fa-link"></i> {copied ? 'Copied!' : group.size >= group.max_size ? 'Group full' : 'Copy link'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {!locked && <button className="btn-danger" style={{ marginTop: '12px' }} onClick={leaveGroup}><i className="fa-solid fa-right-from-bracket"></i> Leave group</button>}
+              </div>
+
+              <div className="card">
+                <h3>Hostel Preferences</h3>
+                <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>{group.is_leader ? 'Rank hostels in order of choice.' : 'Only the group leader can reorder.'}</p>
+                {prefs.map((id, i) => {
+                  const h = hostelById(id);
+                  return (
+                    <div key={id} className="panel" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px', background: i === 0 ? 'var(--amber-50)' : 'var(--bg-soft)', borderColor: i === 0 ? 'var(--amber-200)' : 'var(--border-color)' }}>
+                      <span className="mono" style={{ fontSize: '18px', fontWeight: 700, width: '24px', color: i === 0 ? 'var(--amber-700)' : 'var(--teal-600)' }}>{i + 1}</span>
+                      <div style={{ flex: 1 }}>
+                        <b>{h ? h.name : id}</b>
+                        {hostelRatings[id] && hostelRatings[id].count > 0 && <span className="badge badge-gold" style={{ marginLeft: '6px' }}>★ {hostelRatings[id].overall} · {hostelRatings[id].count}</span>}
+                        {h && <p className="muted" style={{ fontSize: '11px' }}>{h.beds} beds • {h.room_types.map(t => `${t.label} ×${t.count}`).join(' • ')}</p>}
+                      </div>
+                      {group.is_leader && !locked && (
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          <button className="btn-outline" style={{ padding: '4px 9px' }} onClick={() => move(i, -1)} disabled={i === 0}><i className="fa-solid fa-arrow-up"></i></button>
+                          <button className="btn-outline" style={{ padding: '4px 9px' }} onClick={() => move(i, 1)} disabled={i === prefs.length - 1}><i className="fa-solid fa-arrow-down"></i></button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {group.is_leader && !locked && (
+                  <button className="btn" disabled={!prefsChanged} onClick={() => act('/allotment/group/preferences', 'PUT', { preferences: prefs })}>
+                    <i className="fa-solid fa-floppy-disk"></i> {prefsChanged ? 'Save preferences' : 'Saved'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            !locked && (
+              <div className="grid-2">
+                <div className="card">
+                  <h3>Create a Group</h3>
+                  <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>You become the leader and get an invite code.</p>
+                  <form onSubmit={createGroup}>
+                    <div className="form-group"><label>Group name</label><input className="input" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Night Owls" required /></div>
+                    <button type="submit" className="btn"><i className="fa-solid fa-users"></i> Create group</button>
+                  </form>
+                </div>
+                <div className="card">
+                  <h3>Join a Group</h3>
+                  <p className="muted" style={{ fontSize: '12px', margin: '4px 0 12px' }}>Enter the 6-character invite code.</p>
+                  <form onSubmit={joinGroup}>
+                    <div className="form-group"><label>Invite code</label><input className="input mono" style={{ textTransform: 'uppercase', letterSpacing: '3px' }} maxLength={6} value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="ABC123" required /></div>
+                    <button type="submit" className="btn-gold"><i className="fa-solid fa-right-to-bracket"></i> Join group</button>
+                  </form>
+                </div>
+              </div>
+            )
+          )}
         </div>
       );
     }
@@ -794,8 +716,8 @@
     function Stars({ value, size = 14 }) {
       const full = Math.round(value || 0);
       return (
-        <span style={{ color: 'var(--gold-500)', fontSize: `${size}px`, letterSpacing: '1px' }}>
-          {[1, 2, 3, 4, 5].map(n => <span key={n} style={{ color: n <= full ? 'var(--gold-500)' : 'var(--star-empty)' }}>★</span>)}
+        <span style={{ color: 'var(--amber-500)', fontSize: `${size}px`, letterSpacing: '1px' }}>
+          {[1, 2, 3, 4, 5].map(n => <span key={n} style={{ color: n <= full ? 'var(--amber-500)' : 'var(--star-empty)' }}>★</span>)}
         </span>
       );
     }
@@ -806,7 +728,7 @@
           <span style={{ fontSize: '13px', fontWeight: 600 }}>{label}</span>
           <div style={{ display: 'flex', gap: '4px' }}>
             {[1, 2, 3, 4, 5].map(n => (
-              <button key={n} type="button" onClick={() => onChange(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '21px', lineHeight: 1, color: n <= value ? 'var(--gold-500)' : 'var(--star-empty)', padding: '2px' }}>★</button>
+              <button key={n} type="button" onClick={() => onChange(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '21px', lineHeight: 1, color: n <= value ? 'var(--amber-500)' : 'var(--star-empty)', padding: '2px' }}>★</button>
             ))}
           </div>
         </div>
@@ -822,7 +744,7 @@
               <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '5px', fontSize: '12px' }}>
                 <span className="muted" style={{ width: '125px' }}>{c.label}</span>
                 <div style={{ flex: 1, height: '6px', background: 'var(--bg-soft)', borderRadius: '999px', overflow: 'hidden' }}>
-                  <div style={{ width: `${(v / 5) * 100}%`, height: '100%', background: 'var(--gold-500)' }}></div>
+                  <div style={{ width: `${(v / 5) * 100}%`, height: '100%', background: 'var(--amber-500)' }}></div>
                 </div>
                 <span className="mono" style={{ width: '26px', textAlign: 'right' }}>{v}</span>
               </div>
@@ -842,7 +764,6 @@
                 <span style={{ fontSize: '13px' }}>
                   <b>{r.author || r.semester}</b>
                   {showRoom && <span className="muted"> • {r.hostel} · Room <span className="mono">{r.room_number}</span></span>}
-                  {r.semester && r.author && <span className="muted"> • {r.semester}</span>}
                 </span>
                 <span><Stars value={r.overall} /> <b className="mono" style={{ fontSize: '12px' }}>{r.overall}</b></span>
               </div>
@@ -869,7 +790,6 @@
         } else setMsg({ ok: false, text: m.message });
         if (s.success) setSummary(s);
       }
-
       useEffect(() => { load(); }, []);
 
       async function save(e) {
@@ -892,7 +812,7 @@
           {me.can_rate ? (
             <div className="grid-2">
               <div className="card card-gold">
-                <span className="badge badge-gold">{me.my_rating ? 'EDIT YOUR RATING' : 'RATE YOUR ROOM'}</span>
+                <span className="badge badge-gold">{me.my_rating ? 'EDIT RATING' : 'RATE YOUR ROOM'}</span>
                 <h2 style={{ margin: '8px 0 2px' }}>{me.room.hostel} · Room <span className="mono">{me.room.number}</span></h2>
                 <p className="muted" style={{ fontSize: '12.5px', marginBottom: '10px' }}>{me.room.type_label}</p>
                 <form onSubmit={save}>
@@ -968,8 +888,7 @@
               <tbody>
                 {data.lowest_rooms.map(r => (
                   <tr key={r.room.id}>
-                    <td><b>{r.room.hostel}</b> · <span className="mono">{r.room.number}</span></td>
-                    <td>{r.room.type_label}</td>
+                    <td><b>{r.room.hostel}</b> · <span className="mono">{r.room.number}</span></td><td>{r.room.type_label}</td>
                     <td><Stars value={r.overall} /> <b className="mono">{r.overall}</b></td>
                     {data.categories.map(c => <td key={c.key} className="mono">{r.categories[c.key]}</td>)}
                     <td className="mono">{r.count}</td>
@@ -1022,12 +941,8 @@
               <button className="btn" disabled={status === 'PUBLISHED'} onClick={() => act('run', status === 'ALLOTTED' ? 'Re-run allotment? Draft results will be replaced.' : null)}>
                 <i className="fa-solid fa-play"></i> {status === 'ALLOTTED' ? 'Re-run' : 'Run Allotment'}
               </button>
-              <button className="btn-gold" disabled={status !== 'ALLOTTED'} onClick={() => act('publish', 'Publish results to all students?')}>
-                <i className="fa-solid fa-bullhorn"></i> Publish
-              </button>
-              <button className="btn-danger" disabled={status === 'OPEN'} onClick={() => act('reset', 'Reset round and restore previous rooms?')}>
-                <i className="fa-solid fa-rotate-left"></i> Reset
-              </button>
+              <button className="btn-gold" disabled={status !== 'ALLOTTED'} onClick={() => act('publish', 'Publish results to all students?')}><i className="fa-solid fa-bullhorn"></i> Publish</button>
+              <button className="btn-danger" disabled={status === 'OPEN'} onClick={() => act('reset', 'Reset round and restore previous rooms?')}><i className="fa-solid fa-rotate-left"></i> Reset</button>
             </div>
           </div>
 
@@ -1037,7 +952,7 @@
             <div className="card"><span className="stat-label">Students</span><div className="stat-value">{stats.students}</div><p className="muted" style={{ fontSize: '11px' }}>{stats.grouped} grouped</p></div>
             <div className="card"><span className="stat-label">Groups</span><div className="stat-value">{stats.groups}</div></div>
             <div className="card"><span className="stat-label">Total Beds</span><div className="stat-value">{stats.beds}</div></div>
-            <div className="card card-gold"><span className="stat-label">Allotted</span><div className="stat-value" style={{ color: 'var(--gold-700)' }}>{stats.allotted_students}</div></div>
+            <div className="card card-gold"><span className="stat-label">Allotted</span><div className="stat-value" style={{ color: 'var(--amber-700)' }}>{stats.allotted_students}</div></div>
           </div>
 
           <div className="card">
@@ -1049,8 +964,7 @@
                   <tr key={h.id}>
                     <td><b>{h.name}</b></td>
                     <td><span className={`badge ${h.gender === 'F' ? 'badge-gold' : ''}`}>{blockLabel(h.gender).toUpperCase()}</span></td>
-                    <td className="mono">{h.rooms_used} / {h.rooms_total}</td>
-                    <td className="mono">{h.filled} / {h.beds}</td>
+                    <td className="mono">{h.rooms_used} / {h.rooms_total}</td><td className="mono">{h.filled} / {h.beds}</td>
                     <td><ProgressBar value={h.filled} max={h.beds} /></td>
                   </tr>
                 ))}
@@ -1083,8 +997,7 @@
                     <tr key={r.group_id}>
                       <td className="mono">#{r.rank}</td>
                       <td><b>{r.group.name}</b><p className="muted" style={{ fontSize: '11px' }}>{r.group.members.join(', ')}</p></td>
-                      <td className="mono">{r.group.size}</td>
-                      <td className="mono">{r.avg_cgpa}</td>
+                      <td className="mono">{r.group.size}</td><td className="mono">{r.avg_cgpa}</td>
                       <td>{[...new Set(r.rooms.map(x => x.hostel))].join(', ')}</td>
                       <td className="mono"><b>{r.rooms.map(x => x.number).join(' + ')}</b></td>
                       <td><span className={`badge ${r.pref_rank === 1 ? 'badge-success' : r.pref_rank ? 'badge-gold' : 'badge-danger'}`}>{choiceLabel(r.pref_rank).toUpperCase()}</span></td>
@@ -1118,9 +1031,9 @@
       if (!student) return <LoginPage title="Warden / Admin Login" demoEmail="warden@campusedge.edu" demoPassword="admin123" allowRegister={false} />;
       if (student.role !== 'admin') {
         return (
-          <div className="app-wrap app-pad">
+          <div className="app-shell">
             <div className="card" style={{ textAlign: 'center', padding: '30px' }}>
-              <i className="fa-solid fa-user-shield fa-3x" style={{ marginBottom: '12px', color: 'var(--blue-600)' }}></i>
+              <i className="fa-solid fa-user-shield fa-3x" style={{ marginBottom: '12px', color: 'var(--teal-600)' }}></i>
               <h2>Admin Access Only</h2>
               <p className="muted" style={{ fontSize: '13px', margin: '8px 0 15px' }}>Logged in as <b>{student.name}</b> ({student.role}). Sign in with a warden account.</p>
               <button className="btn" onClick={logout}>Logout</button>
@@ -1130,30 +1043,28 @@
       }
 
       return (
-        <div className="app-wrap">
-          <div className="pro-hero admin">
-            <div className="hero-top">
-              <div className="hero-title-group">
-                <i className="fa-solid fa-user-shield fa-lg"></i>
+        <div className="app-shell">
+          <div className="hero-card admin">
+            <div className="hero-top" style={{ marginBottom: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="hero-btn"><i className="fa-solid fa-user-shield"></i></div>
                 <div>
                   <h2 style={{ color: '#fff', fontSize: '19px' }}>Warden Control Center</h2>
-                  <p style={{ color: 'rgba(255,255,255,0.82)', fontSize: '12px' }}>Logged in as {student.name} • Autumn 2026</p>
+                  <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px' }}>{student.name} • Autumn 2026</p>
                 </div>
               </div>
-              <button className="hero-icon-btn" onClick={logout} title="Logout"><i className="fa-solid fa-right-from-bracket"></i></button>
+              <button className="hero-btn" onClick={logout} title="Logout"><i className="fa-solid fa-right-from-bracket"></i></button>
             </div>
           </div>
-          <div className="app-pad">
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
-              {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Pass Requests'], ['mess-qr', 'Mess QR'], ['ratings', 'Room Ratings']].map(([id, label]) => (
-                <button key={id} className={`nav-btn ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
-              ))}
-            </div>
-            {activeTab === 'gate-passes' && <AdminGatePassModule />}
-            {activeTab === 'mess-qr' && <AdminMessQrModule />}
-            {activeTab === 'allotment' && <AdminAllotmentModule />}
-            {activeTab === 'ratings' && <AdminRatingsModule />}
+          <div className="seg-tabs">
+            {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Passes'], ['mess-qr', 'Mess QR'], ['ratings', 'Room Ratings']].map(([id, label]) => (
+              <button key={id} className={`seg-tab ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
+            ))}
           </div>
+          {activeTab === 'gate-passes' && <AdminGatePassModule />}
+          {activeTab === 'mess-qr' && <AdminMessQrModule />}
+          {activeTab === 'allotment' && <AdminAllotmentModule />}
+          {activeTab === 'ratings' && <AdminRatingsModule />}
         </div>
       );
     }
@@ -1162,7 +1073,6 @@
       const { student, logout } = useContext(AuthContext);
       const [activeTab, setActiveTab] = useState('scan');
       const [dashboard, setDashboard] = useState(null);
-      const [loading, setLoading] = useState(true);
       const [cameraActive, setCameraActive] = useState(false);
       const [facingMode, setFacingMode] = useState('environment');
       const [cameraError, setCameraError] = useState(null);
@@ -1181,15 +1091,12 @@
 
       useEffect(() => {
         if (student && (student.role === 'guard' || student.role === 'admin')) loadDashboard();
-        else setLoading(false);
         return () => { stopCamera(); };
       }, [student]);
 
       async function loadDashboard() {
-        setLoading(true);
         const res = await apiRequest('/guard/dashboard');
         if (res.success) setDashboard(res);
-        setLoading(false);
       }
 
       async function startCamera(desiredFacing = facingMode) {
@@ -1269,7 +1176,7 @@
           setVerifyResult({
             valid: true, isExpired: false, isSignatureValid: true, isLate: false, lateMinutes: 0,
             payload: { passType: 'ENTRY', gateLocation: 'Main Gate 1', issuedAt: Date.now(), expiresAt: Date.now() + 300000 },
-            student: { name: 'Naman Bansal', roll_no: '1024170407', hostel_block: 'Hostel J', room_number: '213', email: 'naman@campusedge.edu', phone: '+91 8427338684', guardian_phone: '+91 9812345678' }
+            student: { name: 'Naman Bansal', roll_no: '1024170407', hostel_block: 'Hostel J', room_number: '213' }
           });
         }
         setVerifyLoading(false);
@@ -1279,10 +1186,8 @@
         if (!verifyResult || !verifyResult.student) return;
         setRecordLoading(true);
         const res = await apiRequest('/guard/record-movement', 'POST', {
-          student_id: verifyResult.student.id,
-          roll_no: verifyResult.student.roll_no,
-          movement_type: movementType,
-          gate_location: dashboard?.guard?.gate_location || 'Main Gate 1',
+          student_id: verifyResult.student.id, roll_no: verifyResult.student.roll_no,
+          movement_type: movementType, gate_location: dashboard?.guard?.gate_location || 'Main Gate 1',
           qr_token_id: verifyResult.payload?.tokenId || `guard-scan-${Date.now()}`
         });
         setRecordLoading(false);
@@ -1312,7 +1217,7 @@
       if (!student) return <LoginPage title="Security Guard Portal Login" demoEmail="guard@campusedge.edu" demoPassword="guard123" allowRegister={false} />;
       if (student.role !== 'guard' && student.role !== 'admin') {
         return (
-          <div className="app-wrap app-pad">
+          <div className="app-shell">
             <div className="card" style={{ textAlign: 'center', padding: '30px' }}>
               <i className="fa-solid fa-shield-halved fa-3x" style={{ marginBottom: '12px', color: '#10b981' }}></i>
               <h2>Security Guard Access Only</h2>
@@ -1332,144 +1237,138 @@
       });
 
       return (
-        <div className="app-wrap">
-          <div className="pro-hero guard">
+        <div className="app-shell">
+          <div className="hero-card guard">
             <div className="hero-top">
-              <div className="hero-title-group">
-                <i className="fa-solid fa-shield-halved fa-lg"></i>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="hero-btn"><i className="fa-solid fa-shield-halved"></i></div>
                 <div>
                   <h2 style={{ color: '#fff', fontSize: '19px' }}>Main Gate Security Console</h2>
-                  <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12px' }}>Officer: {student.name} • {dashboard?.guard?.gate_location || 'Main Gate 1'}</p>
+                  <p style={{ color: 'rgba(255,255,255,0.82)', fontSize: '12px' }}>Officer: {student.name} • {dashboard?.guard?.gate_location || 'Main Gate 1'}</p>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <span className={`badge ${isCurfew ? 'badge-danger' : 'badge-success'}`}>{isCurfew ? 'CURFEW ACTIVE' : 'NORMAL HOURS'}</span>
-                <button className="hero-icon-btn" onClick={loadDashboard} title="Refresh"><i className="fa-solid fa-rotate"></i></button>
+                <button className="hero-btn" onClick={loadDashboard} title="Refresh"><i className="fa-solid fa-rotate"></i></button>
               </div>
+            </div>
+            <div className="hero-kpi-strip">
+              <div className="hero-kpi"><span>Today Scans</span><b>{dashboard?.stats?.today_movements ?? 0}</b></div>
+              <div className="hero-kpi"><span>Curfew Late</span><b>{dashboard?.stats?.late_entries_today ?? 0}</b></div>
+              <div className="hero-kpi"><span>Outside Now</span><b>{dashboard?.stats?.students_outside ?? 0}</b></div>
             </div>
           </div>
 
-          <div className="app-pad">
-            <div className="grid-3">
-              <div className="card"><span className="stat-label">Movements Today</span><div className="stat-value">{dashboard?.stats?.today_movements ?? 0}</div></div>
-              <div className="card"><span className="stat-label">Curfew Violations</span><div className="stat-value" style={{ color: 'var(--red-600)' }}>{dashboard?.stats?.late_entries_today ?? 0}</div></div>
-              <div className="card"><span className="stat-label">Currently Outside</span><div className="stat-value">{dashboard?.stats?.students_outside ?? 0}</div></div>
-            </div>
+          <div className="seg-tabs">
+            {[['scan', 'QR Scanner'], ['movements', 'Movement Log'], ['search', 'Student Lookup']].map(([id, label]) => (
+              <button key={id} className={`seg-tab ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
+            ))}
+          </div>
 
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
-              {[['scan', 'QR Scanner'], ['movements', 'Movement Log'], ['search', 'Student Lookup']].map(([id, label]) => (
-                <button key={id} className={`nav-btn ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
-              ))}
-            </div>
+          {actionMessage && (
+            <div className={`card ${actionMessage.type === 'success' ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 16px' }}><b>{actionMessage.text}</b></div>
+          )}
 
-            {actionMessage && (
-              <div className={`card ${actionMessage.type === 'success' ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 16px' }}>
-                <b>{actionMessage.text}</b>
-              </div>
-            )}
-
-            {activeTab === 'scan' && (
-              <div className="card">
-                <h3>Gate QR Pass Verification</h3>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '12px 0' }}>
-                  {!cameraActive ? (
-                    <button className="btn" onClick={() => startCamera()}><i className="fa-solid fa-camera"></i> Start Camera</button>
-                  ) : (
-                    <>
-                      <button className="btn-danger" onClick={stopCamera}><i className="fa-solid fa-stop"></i> Stop Camera</button>
-                      <button className="btn-outline" onClick={toggleCameraFacing}><i className="fa-solid fa-camera-rotate"></i> Flip Camera</button>
-                    </>
-                  )}
-                  <button className="btn-outline" onClick={() => fileInputRef.current?.click()}><i className="fa-solid fa-image"></i> Scan Image</button>
-                  <button className="btn-outline" onClick={() => setShowManualInput(!showManualInput)}><i className="fa-solid fa-keyboard"></i> Paste Link</button>
-                  <button className="btn-gold" onClick={handleQuickDemoScan}><i className="fa-solid fa-bolt"></i> Demo Scan</button>
-                  <input type="file" accept="image/*" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImageFileScan} />
-                </div>
-
-                <div id="guard-image-temp-box" style={{ display: 'none' }}></div>
-                {cameraError && <p style={{ color: 'var(--red-600)', fontSize: '13px', marginBottom: '10px' }}>{cameraError}</p>}
-                {cameraActive && <div id="guard-camera-viewfinder" style={{ maxWidth: '340px', margin: '10px auto', borderRadius: '14px', overflow: 'hidden' }}></div>}
-
-                {showManualInput && (
-                  <form onSubmit={handleVerify} style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                    <input className="input" value={qrInput} onChange={e => setQrInput(e.target.value)} placeholder="Paste QR payload or verification URL..." />
-                    <button type="submit" className="btn" disabled={verifyLoading}>Verify</button>
-                  </form>
+          {activeTab === 'scan' && (
+            <div className="card">
+              <h3>Gate QR Pass Verification</h3>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '12px 0' }}>
+                {!cameraActive ? (
+                  <button className="btn" onClick={() => startCamera()}><i className="fa-solid fa-camera"></i> Start Camera</button>
+                ) : (
+                  <>
+                    <button className="btn-danger" onClick={stopCamera}><i className="fa-solid fa-stop"></i> Stop Camera</button>
+                    <button className="btn-outline" onClick={toggleCameraFacing}><i className="fa-solid fa-camera-rotate"></i> Flip Camera</button>
+                  </>
                 )}
+                <button className="btn-outline" onClick={() => fileInputRef.current?.click()}><i className="fa-solid fa-image"></i> Scan Image</button>
+                <button className="btn-outline" onClick={() => setShowManualInput(!showManualInput)}><i className="fa-solid fa-keyboard"></i> Paste Link</button>
+                <button className="btn-gold" onClick={handleQuickDemoScan}><i className="fa-solid fa-bolt"></i> Demo Scan</button>
+                <input type="file" accept="image/*" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImageFileScan} />
+              </div>
 
-                {verifyResult && (
-                  <div className={`card ${verifyResult.valid ? 'card-success' : 'card-danger'}`} style={{ marginTop: '14px' }}>
-                    {verifyResult.error ? <p><b>{verifyResult.error}</b></p> : (
-                      <div>
-                        <h4>{verifyResult.valid ? 'VALID PASS' : 'INVALID / EXPIRED PASS'}</h4>
-                        <p style={{ fontSize: '13.5px', marginTop: '6px' }}>
-                          <b>{verifyResult.student?.name}</b> (<span className="mono">{verifyResult.student?.roll_no}</span>) • {verifyResult.student?.hostel_block}, Room {verifyResult.student?.room_number}
-                        </p>
-                        <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
-                          <button className="btn" disabled={recordLoading} onClick={() => handleRecordMovement('EXIT')}><i className="fa-solid fa-person-walking-arrow-right"></i> Record EXIT</button>
-                          <button className="btn-blue" disabled={recordLoading} onClick={() => handleRecordMovement('ENTRY')}><i className="fa-solid fa-person-walking-arrow-loop-left"></i> Record ENTRY</button>
-                        </div>
+              <div id="guard-image-temp-box" style={{ display: 'none' }}></div>
+              {cameraError && <p style={{ color: 'var(--red-600)', fontSize: '13px', marginBottom: '10px' }}>{cameraError}</p>}
+              {cameraActive && <div id="guard-camera-viewfinder" style={{ maxWidth: '340px', margin: '10px auto', borderRadius: '14px', overflow: 'hidden' }}></div>}
+
+              {showManualInput && (
+                <form onSubmit={handleVerify} style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                  <input className="input" value={qrInput} onChange={e => setQrInput(e.target.value)} placeholder="Paste QR payload or verification URL..." />
+                  <button type="submit" className="btn" disabled={verifyLoading}>Verify</button>
+                </form>
+              )}
+
+              {verifyResult && (
+                <div className={`card ${verifyResult.valid ? 'card-success' : 'card-danger'}`} style={{ marginTop: '14px' }}>
+                  {verifyResult.error ? <p><b>{verifyResult.error}</b></p> : (
+                    <div>
+                      <h4>{verifyResult.valid ? 'VALID PASS' : 'INVALID / EXPIRED PASS'}</h4>
+                      <p style={{ fontSize: '13.5px', marginTop: '6px' }}>
+                        <b>{verifyResult.student?.name}</b> (<span className="mono">{verifyResult.student?.roll_no}</span>) • {verifyResult.student?.hostel_block}, Room {verifyResult.student?.room_number}
+                      </p>
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                        <button className="btn" disabled={recordLoading} onClick={() => handleRecordMovement('EXIT')}><i className="fa-solid fa-person-walking-arrow-right"></i> Record EXIT</button>
+                        <button className="btn-gold" disabled={recordLoading} onClick={() => handleRecordMovement('ENTRY')}><i className="fa-solid fa-person-walking-arrow-loop-left"></i> Record ENTRY</button>
                       </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {activeTab === 'movements' && (
-              <div className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                  <h3>Recent Gate Movements</h3>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    {['ALL', 'ENTRY', 'EXIT', 'LATE'].map(f => (
-                      <button key={f} className={`nav-btn ${movementFilter === f ? 'active' : ''}`} onClick={() => setMovementFilter(f)}>{f}</button>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'movements' && (
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                <h3>Recent Gate Movements</h3>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {['ALL', 'ENTRY', 'EXIT', 'LATE'].map(f => (
+                    <button key={f} className={`nav-btn ${movementFilter === f ? 'active' : ''}`} onClick={() => setMovementFilter(f)}>{f}</button>
+                  ))}
+                </div>
+              </div>
+              <table>
+                <thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Gate</th><th>Status</th></tr></thead>
+                <tbody>
+                  {filteredMovements.map(m => (
+                    <tr key={m.id}>
+                      <td>{new Date(m.scanned_at).toLocaleString()}</td>
+                      <td><b>{m.student_name}</b> <span className="mono muted">{m.roll_no}</span></td>
+                      <td><b>{m.movement_type}</b></td><td>{m.gate_location}</td>
+                      <td><span className={`badge ${m.is_late ? 'badge-danger' : 'badge-success'}`}>{m.is_late ? `LATE (${m.late_minutes}m)` : 'ON TIME'}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {activeTab === 'search' && (
+            <div className="card">
+              <h3>Student Quick Lookup</h3>
+              <div style={{ margin: '10px 0 14px' }}>
+                <input className="input" placeholder="Search by name or roll number..." value={searchQuery} onChange={e => { setSearchQuery(e.target.value); handleSearch(e.target.value); }} />
+              </div>
+              {searching ? <p className="muted">Searching...</p> : (
                 <table>
-                  <thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Gate</th><th>Status</th></tr></thead>
+                  <thead><tr><th>Student</th><th>Hostel / Room</th><th>Status</th><th>Manual Log</th></tr></thead>
                   <tbody>
-                    {filteredMovements.map(m => (
-                      <tr key={m.id}>
-                        <td>{new Date(m.scanned_at).toLocaleString()}</td>
-                        <td><b>{m.student_name}</b> <span className="mono muted">{m.roll_no}</span></td>
-                        <td><b>{m.movement_type}</b></td>
-                        <td>{m.gate_location}</td>
-                        <td><span className={`badge ${m.is_late ? 'badge-danger' : 'badge-success'}`}>{m.is_late ? `LATE (${m.late_minutes}m)` : 'ON TIME'}</span></td>
+                    {searchResults.map(s => (
+                      <tr key={s.id}>
+                        <td><b>{s.name}</b><br /><span className="mono muted">{s.roll_no}</span></td>
+                        <td>{s.hostel_block}, {s.room_number}</td>
+                        <td><span className="badge">{s.current_status || 'INSIDE_HOSTEL'}</span></td>
+                        <td style={{ display: 'flex', gap: '6px' }}>
+                          <button className="btn-outline" onClick={() => handleManualRecord(s, 'EXIT')}>EXIT</button>
+                          <button className="btn-outline" onClick={() => handleManualRecord(s, 'ENTRY')}>ENTRY</button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
-            )}
-
-            {activeTab === 'search' && (
-              <div className="card">
-                <h3>Student Quick Lookup</h3>
-                <div style={{ display: 'flex', gap: '8px', margin: '10px 0 14px' }}>
-                  <input className="input" placeholder="Search by name or roll number..." value={searchQuery} onChange={e => { setSearchQuery(e.target.value); handleSearch(e.target.value); }} />
-                </div>
-                {searching ? <p className="muted">Searching...</p> : (
-                  <table>
-                    <thead><tr><th>Student</th><th>Hostel / Room</th><th>Status</th><th>Manual Log</th></tr></thead>
-                    <tbody>
-                      {searchResults.map(s => (
-                        <tr key={s.id}>
-                          <td><b>{s.name}</b><br /><span className="mono muted">{s.roll_no}</span></td>
-                          <td>{s.hostel_block}, {s.room_number}</td>
-                          <td><span className="badge">{s.current_status || 'INSIDE_HOSTEL'}</span></td>
-                          <td style={{ display: 'flex', gap: '6px' }}>
-                            <button className="btn-outline" onClick={() => handleManualRecord(s, 'EXIT')}>EXIT</button>
-                            <button className="btn-outline" onClick={() => handleManualRecord(s, 'ENTRY')}>ENTRY</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       );
     }
@@ -1496,7 +1395,7 @@
       );
     }
 
-    function LoginPage({ title = 'Resident App Login', demoEmail = 'naman@campusedge.edu', demoPassword = 'student123', allowRegister = true }) {
+    function LoginPage({ title = 'CampusEDGE Resident Login', demoEmail = 'naman@campusedge.edu', demoPassword = 'student123', allowRegister = true }) {
       const { login } = useContext(AuthContext);
       const [mode, setMode] = useState('login');
       const [email, setEmail] = useState('');
@@ -1516,25 +1415,17 @@
 
       return (
         <div style={{ maxWidth: '420px', margin: '28px auto', padding: '0 16px' }}>
-          <div className="pro-hero" style={{ borderRadius: '22px 22px 0 0', textAlign: 'center', padding: '24px 18px' }}>
-            <i className="fa-solid fa-building-user fa-2x" style={{ marginBottom: '8px' }}></i>
+          <div className="hero-card" style={{ borderRadius: '22px 22px 0 0', marginBottom: 0, textAlign: 'center', padding: '24px 18px' }}>
+            <i className="fa-solid fa-layer-group fa-2x" style={{ marginBottom: '8px', color: 'var(--teal-500)' }}></i>
             <h2 style={{ color: '#fff', fontSize: '20px' }}>{title}</h2>
-            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12px' }}>Sign in with your institutional email or roll number</p>
+            <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px' }}>Sign in with your institutional email or roll number</p>
           </div>
-          <div className="card" style={{ borderRadius: '0 0 22px 22px', marginTop: '-1px' }}>
+          <div className="card" style={{ borderRadius: '0 0 22px 22px', borderTop: 'none' }}>
             <FormError message={error} />
             <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label>Roll Number / Institutional Email</label>
-                <input type="text" className="input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required />
-              </div>
-              <div className="form-group">
-                <label>Password</label>
-                <PasswordInput value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
-              </div>
-              <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={submitting}>
-                {submitting ? 'Signing in...' : 'Sign In'}
-              </button>
+              <div className="form-group"><label>Roll Number / Institutional Email</label><input type="text" className="input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required /></div>
+              <div className="form-group"><label>Password</label><PasswordInput value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></div>
+              <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={submitting}>{submitting ? 'Signing in...' : 'Sign In'}</button>
             </form>
             {allowRegister && (
               <p style={{ fontSize: '13px', textAlign: 'center', marginTop: '14px' }}>
@@ -1542,8 +1433,7 @@
               </p>
             )}
             <div className="panel-dashed" style={{ marginTop: '14px', textAlign: 'center', fontSize: '11.5px' }}>
-              Demo: <span className="mono">{demoEmail}</span>
-              <br />
+              Demo: <span className="mono">{demoEmail}</span><br />
               <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11.5px' }} onClick={() => setEmail(demoEmail)}>Use demo account</button>
             </div>
           </div>
@@ -1595,9 +1485,7 @@
                 <div className="form-group">
                   <label>Gender *</label>
                   <select className="input" value={form.gender} onChange={set('gender')} required>
-                    <option value="">Select</option>
-                    <option value="M">Male (Boys hostels A, B)</option>
-                    <option value="F">Female (Girls hostels C, D)</option>
+                    <option value="">Select</option><option value="M">Male (Boys hostels A, B)</option><option value="F">Female (Girls hostels C, D)</option>
                   </select>
                 </div>
                 <div className="form-group"><label>Current CGPA *</label><input type="number" className="input mono" min="0" max="10" step="0.01" value={form.cgpa} onChange={set('cgpa')} required /></div>
@@ -1650,7 +1538,7 @@
                 <p>Window: <b>{isExpired ? 'EXPIRED' : 'ACTIVE (5 Min)'}</b></p>
               </div>
             )}
-            <button onClick={() => window.location.href = '/'} className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: '16px' }}>Return to Resident App</button>
+            <button onClick={() => window.location.href = '/'} className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: '16px' }}>Return to CampusEDGE</button>
           </div>
         </div>
       );
@@ -1694,9 +1582,7 @@
           <p style={{ fontSize: '12.5px' }}><b>{student?.name}</b> (<span className="mono">{student?.roll_no}</span>) • {student?.hostel_block}, Room {student?.room_number}</p>
           {qrData?.verification_url && (
             <div className="panel-dashed" style={{ marginTop: '12px' }}>
-              <a href={qrData.verification_url} target="_blank" rel="noreferrer" className="btn-outline" style={{ fontSize: '12px', textDecoration: 'none' }}>
-                <i className="fa-solid fa-up-right-from-square"></i> Open Verification Card
-              </a>
+              <a href={qrData.verification_url} target="_blank" rel="noreferrer" className="btn-outline" style={{ fontSize: '12px', textDecoration: 'none' }}><i className="fa-solid fa-up-right-from-square"></i> Open Verification Card</a>
             </div>
           )}
           <button className="btn" style={{ marginTop: '12px' }} onClick={generatePass}><i className="fa-solid fa-rotate"></i> Refresh Pass</button>
@@ -1768,15 +1654,14 @@
       async function handleRecharge(e) {
         e.preventDefault();
         const res = await apiRequest('/mess/recharge', 'POST', { amount_paid: parseFloat(rechargeAmt) });
-        alert(res.message);
-        if (res.success) loadData();
+        alert(res.message); if (res.success) loadData();
       }
 
       return (
         <div>
           <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div>
-              <h3>Mess Wallet: <span className="mono" style={{ color: 'var(--blue-700)' }}>{wallet?.current_points?.toFixed(0)}</span> Pts</h3>
+              <h3>Mess Wallet: <span className="mono" style={{ color: 'var(--teal-600)' }}>{wallet?.current_points?.toFixed(0)}</span> Pts</h3>
               <p className="muted" style={{ fontSize: '12px' }}>Recharged: ₹{wallet?.total_recharged} / Min 50%: ₹{wallet?.min_required_deposit}</p>
             </div>
             <form onSubmit={handleRecharge} style={{ display: 'flex', gap: '8px' }}>
@@ -1909,12 +1794,11 @@
             {txn && (
               <div className="panel" style={{ background: 'var(--bg-card)', fontSize: '13.5px', lineHeight: 1.6 }}>
                 <p>Student: <b>{student.name}</b> (<span className="mono">{student.roll_no}</span>)</p>
-                <p>Mess: <b>{txn.mess_name}</b></p>
-                <p>Meal: <b>{txn.item_name}</b></p>
+                <p>Mess: <b>{txn.mess_name}</b></p><p>Meal: <b>{txn.item_name}</b></p>
                 <p>Deducted: <b className="mono">{txn.points_deducted} Pts</b> • Balance: <b className="mono">{txn.balance_after} Pts</b></p>
               </div>
             )}
-            <button onClick={() => window.location.href = '/'} className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: '16px' }}>Return to Resident App</button>
+            <button onClick={() => window.location.href = '/'} className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: '16px' }}>Return to CampusEDGE</button>
           </div>
         </div>
       );
@@ -1939,8 +1823,7 @@
 
       async function review(id, action) {
         const res = await apiRequest(`/admin/gatepass/${id}/${action}`, 'PATCH', action === 'reject' ? { reason: reasons[id] || '' } : null);
-        setMsg(res.message);
-        loadPasses();
+        setMsg(res.message); loadPasses();
       }
 
       return (
@@ -1958,12 +1841,9 @@
               <tbody>
                 {passes.map(p => (
                   <tr key={p.id}>
-                    <td>{p.id}</td>
-                    <td><b>{p.student_name}</b><br /><span className="mono muted">{p.roll_no}</span></td>
-                    <td>{p.hostel_block}, {p.room_number}</td>
-                    <td><b>{p.destination}</b><br /><span className="muted" style={{ fontSize: '11px' }}>{p.reason}</span></td>
-                    <td>{new Date(p.leave_at).toLocaleString()}</td>
-                    <td><StatusBadge status={p.status} /></td>
+                    <td>{p.id}</td><td><b>{p.student_name}</b><br /><span className="mono muted">{p.roll_no}</span></td>
+                    <td>{p.hostel_block}, {p.room_number}</td><td><b>{p.destination}</b><br /><span className="muted" style={{ fontSize: '11px' }}>{p.reason}</span></td>
+                    <td>{new Date(p.leave_at).toLocaleString()}</td><td><StatusBadge status={p.status} /></td>
                     <td>
                       {p.status === 'PENDING' ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '160px' }}>
@@ -2029,8 +1909,7 @@
           {notices.map(n => (
             <div key={n.id} style={{ borderBottom: '1px solid var(--border-color)', padding: '12px 0' }}>
               <span className={`badge ${n.is_important ? 'badge-gold' : ''}`}>{n.category}</span> <span className="muted" style={{ fontSize: '11px' }}>{n.date}</span>
-              <h4 style={{ margin: '5px 0 2px' }}>{n.title}</h4>
-              <p style={{ fontSize: '13px' }}>{n.content}</p>
+              <h4 style={{ margin: '5px 0 2px' }}>{n.title}</h4><p style={{ fontSize: '13px' }}>{n.content}</p>
             </div>
           ))}
         </div>
@@ -2171,15 +2050,13 @@
       );
     }
 
-    // Pro Resident App Shell (Fretbox / TIET Resident App Style)
     function StudentPortalShell({ setCurrentView }) {
       const { student, logout } = useContext(AuthContext);
       const [navTab, setNavTab] = useState('home'); // home | emergency | notification | profile | module
       const [activeModule, setActiveModule] = useState(null);
       const [profileSub, setProfileSub] = useState('personal');
       const [drawerOpen, setDrawerOpen] = useState(false);
-      const [drawerAcc, setDrawerAcc] = useState('assistance');
-      const [sheet, setSheet] = useState(null); // 'fab' | 'more' | 'idcard' | 'mess-qr'
+      const [sheet, setSheet] = useState(null); // 'fab' | 'more' | 'idcard'
       const [search, setSearch] = useState('');
 
       const [overview, setOverview] = useState(null);
@@ -2189,18 +2066,12 @@
       const [movements, setMovements] = useState([]);
       const [allotment, setAllotment] = useState(null);
 
-      useEffect(() => {
-        if (student) loadHomeData();
-      }, [student]);
+      useEffect(() => { if (student) loadHomeData(); }, [student]);
 
       async function loadHomeData() {
         const [ov, tm, nt, cp, mv, al] = await Promise.all([
-          apiRequest('/student/dashboard'),
-          apiRequest('/mess/today'),
-          apiRequest('/notices'),
-          apiRequest('/complaints'),
-          apiRequest('/movements'),
-          apiRequest('/allotment/me')
+          apiRequest('/student/dashboard'), apiRequest('/mess/today'), apiRequest('/notices'),
+          apiRequest('/complaints'), apiRequest('/movements'), apiRequest('/allotment/me')
         ]);
         if (ov.success) setOverview(ov.overview);
         if (tm.success) setTodayMess(tm);
@@ -2213,25 +2084,20 @@
       if (!student) return <LoginPage />;
 
       const allModules = [
-        { id: 'gate-request', label: 'Gate Pass Request', icon: 'fa-door-open', color: '#db1f66' },
-        { id: 'qr-pass', label: 'Exit / Entry QR', icon: 'fa-qrcode', color: '#2563eb' },
-        { id: 'visitor-pass', label: 'Visitor Pass', icon: 'fa-user-check', color: '#059669' },
-        { id: 'mess-wallet', label: 'Mess Points & Menu', icon: 'fa-utensils', color: '#d97706' },
-        { id: 'room-rating', label: 'Room Rating', icon: 'fa-star', color: '#f59e0b' },
-        { id: 'bills', label: 'Fee Bills (Ledger)', icon: 'fa-file-invoice-dollar', color: '#0284c7' },
-        { id: 'vacation', label: 'Vacation Leave', icon: 'fa-plane-departure', color: '#7c3aed' },
-        { id: 'complaints', label: 'Complaints', icon: 'fa-screwdriver-wrench', color: '#e11d48' },
-        { id: 'notices', label: 'Notice Board', icon: 'fa-bullhorn', color: '#2563eb' },
-        { id: 'holidays', label: 'Holiday Calendar', icon: 'fa-calendar-days', color: '#10b981' },
-        { id: 'movements', label: 'Movement Logs', icon: 'fa-clock-rotate-left', color: '#475569' }
+        { id: 'gate-request', label: 'Gate Pass Request', icon: 'fa-door-open', bg: '#eff6ff', color: '#2563eb' },
+        { id: 'qr-pass', label: 'Exit / Entry QR', icon: 'fa-qrcode', bg: '#f0fdfa', color: '#0d9488' },
+        { id: 'visitor-pass', label: 'Visitor Pass', icon: 'fa-user-check', bg: '#f0fdf4', color: '#16a34a' },
+        { id: 'mess-wallet', label: 'Mess Points & Menu', icon: 'fa-utensils', bg: '#fffbeb', color: '#d97706' },
+        { id: 'room-rating', label: 'Room Rating', icon: 'fa-star', bg: '#fef3c7', color: '#b45309' },
+        { id: 'bills', label: 'Fee Bills', icon: 'fa-file-invoice-dollar', bg: '#e0f2fe', color: '#0284c7' },
+        { id: 'vacation', label: 'Vacation Leave', icon: 'fa-plane-departure', bg: '#f5f3ff', color: '#7c3aed' },
+        { id: 'complaints', label: 'Complaints', icon: 'fa-screwdriver-wrench', bg: '#fef2f2', color: '#dc2626' },
+        { id: 'notices', label: 'Notice Board', icon: 'fa-bullhorn', bg: '#eff6ff', color: '#1d4ed8' },
+        { id: 'holidays', label: 'Holiday Calendar', icon: 'fa-calendar-days', bg: '#ecfdf5', color: '#059669' },
+        { id: 'movements', label: 'Movement Logs', icon: 'fa-clock-rotate-left', bg: '#f1f5f9', color: '#475569' }
       ];
 
-      function openModule(id) {
-        setActiveModule(id);
-        setNavTab('module');
-        setDrawerOpen(false);
-        setSheet(null);
-      }
+      function openModule(id) { setActiveModule(id); setNavTab('module'); setDrawerOpen(false); setSheet(null); }
 
       function renderActiveModule() {
         switch (activeModule) {
@@ -2257,373 +2123,321 @@
       const lastEntry = movements.find(m => m.movement_type === 'ENTRY');
       const filteredModules = search.trim() ? allModules.filter(m => m.label.toLowerCase().includes(search.toLowerCase())) : [];
       const currentModMeta = allModules.find(m => m.id === activeModule);
+      const initials = (student.name || 'S').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
       return (
-        <div className="app-wrap">
-          {navTab === 'home' && (
-            <>
-              <div className="pro-hero">
-                <div className="hero-top">
-                  <div className="hero-title-group">
-                    <button className="hero-icon-btn" onClick={() => setDrawerOpen(true)}><i className="fa-solid fa-table-cells-large"></i></button>
-                    <div>
-                      <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.15 }}>CampusEDGE</div>
-                      <div style={{ fontSize: '13px', opacity: 0.9 }}>Resident App</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button className="hero-icon-btn" onClick={() => setSheet('idcard')} title="Digital ID"><i className="fa-regular fa-id-card"></i></button>
-                    <button className="hero-icon-btn" onClick={loadHomeData} title="Refresh"><i className="fa-solid fa-rotate"></i></button>
-                    <button className="hero-icon-btn" onClick={logout} title="Logout"><i className="fa-solid fa-right-from-bracket"></i></button>
-                  </div>
-                </div>
-                <div className="hero-body">
-                  <AvatarRing name={student.name} pct={completeness} />
-                  <div>
-                    <h2 style={{ fontSize: '20px', marginBottom: '2px' }}>{student.name}</h2>
-                    <p style={{ fontSize: '13px', opacity: 0.92 }} className="mono">Roll No - {student.roll_no}</p>
-                    <p style={{ fontSize: '13px', opacity: 0.92 }}>{student.hostel_block || 'Unassigned'} · Room {student.room_number || '-'}</p>
-                  </div>
+        <div className="app-shell">
+          <div className="desktop-split">
+            {/* Desktop Left App Rail */}
+            <aside className="side-rail no-print">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 8px 14px', borderBottom: '1px solid var(--border-color)', marginBottom: '8px' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '12px', background: 'var(--accent-grad)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{initials}</div>
+                <div style={{ overflow: 'hidden' }}>
+                  <div style={{ fontWeight: 700, fontSize: '13.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{student.name}</div>
+                  <div className="mono muted" style={{ fontSize: '11px' }}>{student.roll_no}</div>
                 </div>
               </div>
+              <button className={`rail-item ${navTab === 'home' ? 'active' : ''}`} onClick={() => setNavTab('home')}><i className="fa-solid fa-house"></i> Home Overview</button>
+              <button className={`rail-item ${navTab === 'profile' ? 'active' : ''}`} onClick={() => setNavTab('profile')}><i className="fa-solid fa-user"></i> My Profile ({completeness}%)</button>
+              <button className={`rail-item ${navTab === 'notification' ? 'active' : ''}`} onClick={() => setNavTab('notification')}><i className="fa-solid fa-bell"></i> Notifications</button>
+              <button className={`rail-item ${navTab === 'emergency' ? 'active' : ''}`} onClick={() => setNavTab('emergency')}><i className="fa-solid fa-triangle-exclamation" style={{ color: '#dc2626' }}></i> Emergency Desk</button>
+              <div className="rail-section">Modules</div>
+              {allModules.map(m => (
+                <button key={m.id} className={`rail-item ${navTab === 'module' && activeModule === m.id ? 'active' : ''}`} onClick={() => openModule(m.id)}>
+                  <i className={`fa-solid ${m.icon}`} style={{ color: m.color, width: '16px' }}></i> {m.label}
+                </button>
+              ))}
+            </aside>
 
-              <div className="app-pad">
-                <div className="alert-pill" onClick={() => setCurrentView('home')}>
-                  <div className="alert-pill-left"><i className="fa-solid fa-bullhorn"></i><span>Allotment session is {allotment?.status ? allotment.status.toLowerCase() : 'open'}</span></div>
-                  <span className="alert-chev">»</span>
-                </div>
-                <div className="alert-pill" onClick={() => openModule('gate-request')}>
-                  <div className="alert-pill-left"><i className="fa-solid fa-door-open"></i><span>Gate Pass & Upcoming Outings</span></div>
-                  <span className="alert-chev">»</span>
-                </div>
-
-                <div className="meal-card">
-                  <div className="meal-top">
-                    <div className="meal-left">
-                      <div className="meal-icon-box"><i className="fa-solid fa-utensils"></i></div>
-                      <div>
-                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#064e3b' }}>Today's Meal</div>
-                        <div style={{ fontSize: '20px', fontWeight: 800, color: '#064e3b', textTransform: 'capitalize' }}>{currentMealObj ? currentMealObj.meal : 'Mess Menu'}</div>
+            {/* Main Content */}
+            <main>
+              {navTab === 'home' && (
+                <>
+                  <div className="hero-card">
+                    <div className="hero-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <button className="hero-btn" onClick={() => setDrawerOpen(true)} title="Menu"><i className="fa-solid fa-bars"></i></button>
+                        <div>
+                          <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>Welcome back</div>
+                          <h2 style={{ color: '#fff', fontSize: '20px' }}>{student.name}</h2>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button className="hero-btn" onClick={() => setSheet('idcard')} title="Hostel ID"><i className="fa-regular fa-id-card"></i></button>
+                        <button className="hero-btn" onClick={loadHomeData} title="Refresh"><i className="fa-solid fa-rotate"></i></button>
                       </div>
                     </div>
-                    <button className="scan-qr-pill" onClick={() => openModule('mess-wallet')}>
-                      <i className="fa-solid fa-qrcode"></i> Scan / Wallet
-                    </button>
+                    <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.86)' }}>
+                      <span className="mono">{student.roll_no}</span> • {student.hostel_block || 'Unassigned'} · Room {student.room_number || '-'}
+                    </p>
+                    <div className="hero-kpi-strip">
+                      <div className="hero-kpi"><span>Status</span><b>{overview?.current_movement_status === 'INSIDE_HOSTEL' ? 'INSIDE' : 'OUTSIDE'}</b></div>
+                      <div className="hero-kpi"><span>Mess Wallet</span><b>{overview?.mess_wallet?.current_points?.toFixed(0) ?? 0} Pts</b></div>
+                      <div className="hero-kpi"><span>Unpaid Bills</span><b>{overview?.stats?.unpaid_bills_count ?? 0}</b></div>
+                    </div>
                   </div>
-                  <div className="meal-outlet">
-                    <span>Outlet: Sodexo Agira Mess ({student.hostel_block || 'Campus'})</span>
-                    <span className="mono" style={{ color: 'var(--blue-700)' }}>{overview?.mess_wallet?.current_points?.toFixed(0) ?? 0} Pts</span>
+
+                  <div className="bento-2">
+                    <div className="meal-bento">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                        <div>
+                          <div style={{ fontSize: '11.5px', color: 'var(--teal-500)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Today's Meal</div>
+                          <div style={{ fontSize: '22px', fontWeight: 800, textTransform: 'capitalize', marginTop: '2px' }}>{currentMealObj ? currentMealObj.meal : 'Mess Menu'}</div>
+                        </div>
+                        <button className="meal-bento-cta" onClick={() => openModule('mess-wallet')}>
+                          <i className="fa-solid fa-qrcode"></i> Scan / Wallet
+                        </button>
+                      </div>
+                      <div className="meal-bento-footer">
+                        <span>Sodexo Agira Mess • {student.hostel_block || 'Campus'}</span>
+                        <span className="mono">{currentMealObj ? `${currentMealObj.price} Pts` : ''}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="strip-btn" onClick={() => setCurrentView('home')}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span className="strip-icon" style={{ background: 'var(--teal-50)', color: 'var(--teal-600)' }}><i className="fa-solid fa-building"></i></span>
+                          <div><b style={{ fontSize: '13.5px' }}>Hostel Allotment</b><div className="muted" style={{ fontSize: '11.5px' }}>Round: {allotment?.status || 'OPEN'}</div></div>
+                        </div>
+                        <i className="fa-solid fa-chevron-right muted"></i>
+                      </div>
+                      <div className="strip-btn" onClick={() => openModule('gate-request')}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span className="strip-icon" style={{ background: 'var(--amber-50)', color: 'var(--amber-600)' }}><i className="fa-solid fa-door-open"></i></span>
+                          <div><b style={{ fontSize: '13.5px' }}>Gate Pass & Outings</b><div className="muted" style={{ fontSize: '11.5px' }}>Request or track approval</div></div>
+                        </div>
+                        <i className="fa-solid fa-chevron-right muted"></i>
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                <div className="search-box">
-                  <input placeholder="Search for Leave, Complaints, QR Pass, Bills..." value={search} onChange={e => setSearch(e.target.value)} />
-                  <i className="fa-solid fa-magnifying-glass"></i>
-                </div>
+                  <div className="search-wrap">
+                    <input placeholder="Quick jump: Leave, Complaints, Bills, QR Pass, Room Rating..." value={search} onChange={e => setSearch(e.target.value)} />
+                    <i className="fa-solid fa-magnifying-glass"></i>
+                  </div>
 
-                {filteredModules.length > 0 && (
-                  <div className="card" style={{ padding: '10px' }}>
-                    {filteredModules.map(m => (
-                      <div key={m.id} className="drawer-sub-item" style={{ paddingLeft: '10px' }} onClick={() => openModule(m.id)}>
-                        <i className={`fa-solid ${m.icon}`} style={{ color: m.color }}></i> {m.label}
+                  {filteredModules.length > 0 && (
+                    <div className="card" style={{ padding: '10px' }}>
+                      {filteredModules.map(m => (
+                        <button key={m.id} className="rail-item" onClick={() => openModule(m.id)}>
+                          <i className={`fa-solid ${m.icon}`} style={{ color: m.color }}></i> {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="quick-4">
+                    <div className="q-tile" onClick={() => openModule('qr-pass')}>
+                      <div className="q-tile-ic" style={{ background: '#f0fdfa', color: '#0d9488' }}><i className="fa-solid fa-qrcode"></i></div>
+                      <span>Gate QR</span>
+                    </div>
+                    <div className="q-tile" onClick={() => openModule('vacation')}>
+                      <div className="q-tile-ic" style={{ background: '#f5f3ff', color: '#7c3aed' }}><i className="fa-solid fa-plane-departure"></i></div>
+                      <span>Vacation</span>
+                    </div>
+                    <div className="q-tile" onClick={() => openModule('bills')}>
+                      <div className="q-tile-ic" style={{ background: '#eff6ff', color: '#2563eb' }}><i className="fa-solid fa-file-invoice-dollar"></i></div>
+                      <span>Ledger</span>
+                    </div>
+                    <div className="q-tile" onClick={() => setSheet('more')}>
+                      <div className="q-tile-ic" style={{ background: '#fffbeb', color: '#d97706' }}><i className="fa-solid fa-grip"></i></div>
+                      <span>All Apps</span>
+                    </div>
+                  </div>
+
+                  <div className="card" onClick={() => openModule('movements')} style={{ cursor: 'pointer' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span className="live-dot"></span><b>Live Gate Tracker</b></div>
+                      <span className="badge">Curfew 8:30 PM</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', fontSize: '13px' }}>
+                      <span>Last Exit: <b className="mono">{lastExit ? new Date(lastExit.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}</b></span>
+                      <span>Last Entry: <b className="mono">{lastEntry ? new Date(lastEntry.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}</b></span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px' }}>
+                    <h3>Announcements</h3>
+                    <a href="#" onClick={e => { e.preventDefault(); openModule('notices'); }} style={{ fontSize: '12.5px', fontWeight: 600 }}>View All</a>
+                  </div>
+                  <div className="h-scroll">
+                    {notices.map(n => (
+                      <div key={n.id} className="announce-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span className={`badge ${n.is_important ? 'badge-gold' : ''}`}>{n.category}</span>
+                          <span className="muted" style={{ fontSize: '11px' }}>{n.date}</span>
+                        </div>
+                        <h4 style={{ fontSize: '14px', marginBottom: '4px' }}>{n.title}</h4>
+                        <p className="muted" style={{ fontSize: '12px' }}>{n.content}</p>
                       </div>
                     ))}
                   </div>
-                )}
 
-                <div className="quick-grid">
-                  <div className="quick-tile" onClick={() => openModule('vacation')}><i className="fa-solid fa-door-open" style={{ color: '#0f172a' }}></i><span>Vacation</span></div>
-                  <div className="quick-tile" onClick={() => openModule('mess-wallet')}><i className="fa-solid fa-bell-concierge" style={{ color: '#2563eb' }}></i><span>Kitchen</span></div>
-                  <div className="quick-tile" onClick={() => openModule('bills')}><i className="fa-solid fa-file-invoice-dollar" style={{ color: '#0284c7' }}></i><span>Ledger</span></div>
-                  <div className="quick-tile" onClick={() => setSheet('more')}><i className="fa-solid fa-grip" style={{ color: '#3b82f6' }}></i><span>See more</span></div>
-                </div>
-
-                <div className="card" onClick={() => openModule('movements')} style={{ cursor: 'pointer' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span className="live-badge"><span className="live-dot"></span> Live</span>
-                      <b>Entry/Exit Log</b>
-                    </div>
-                    <span className="badge badge-neutral">{overview?.current_movement_status === 'INSIDE_HOSTEL' ? 'INSIDE' : 'OUTSIDE'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px' }}>
+                    <h3>Recent Activity</h3>
+                    <a href="#" onClick={e => { e.preventDefault(); openModule('complaints'); }} style={{ fontSize: '12.5px', fontWeight: 600 }}>Complaints</a>
                   </div>
-                  <p className="muted" style={{ fontSize: '12px', marginBottom: '10px' }}>{new Date().toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span className="status-pill-dark">Exit</span>
-                      <span className="mono muted" style={{ fontSize: '12px' }}>{lastExit ? new Date(lastExit.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span className="status-pill-dark">Entry</span>
-                      <span className="mono muted" style={{ fontSize: '12px' }}>{lastEntry ? new Date(lastEntry.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px' }}>
-                  <h3>Announcements</h3>
-                  <a href="#" onClick={e => { e.preventDefault(); openModule('notices'); }} style={{ fontSize: '12.5px', fontWeight: 600 }}>View All</a>
-                </div>
-                <div className="h-scroll">
-                  {notices.map(n => (
-                    <div key={n.id} className="announce-card">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span className={`badge ${n.is_important ? 'badge-gold' : ''}`}>{n.category}</span>
-                        <span className="muted" style={{ fontSize: '11px' }}>{n.date}</span>
+                  {complaints.length === 0 ? (
+                    <div className="card"><p className="muted" style={{ fontSize: '13px' }}>No recent maintenance tickets.</p></div>
+                  ) : (
+                    <div className="card" onClick={() => openModule('complaints')} style={{ cursor: 'pointer' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div><b>{complaints[0].category}</b> <span className="badge badge-gold">{complaints[0].status}</span><p style={{ fontSize: '13.5px', marginTop: '4px' }}>{complaints[0].title}</p></div>
+                        <i className="fa-solid fa-chevron-right muted"></i>
                       </div>
-                      <h4 style={{ fontSize: '14px', marginBottom: '4px' }}>{n.title}</h4>
-                      <p className="muted" style={{ fontSize: '12px' }}>{n.content}</p>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
+              )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 0 8px' }}>
-                  <h3>Recent Activities</h3>
-                  <a href="#" onClick={e => { e.preventDefault(); openModule('complaints'); }} style={{ fontSize: '12.5px', fontWeight: 600 }}>All Tickets</a>
-                </div>
-                {complaints.length === 0 ? (
-                  <div className="card"><p className="muted" style={{ fontSize: '13px' }}>No recent complaints.</p></div>
-                ) : (
-                  <div className="card" onClick={() => openModule('complaints')} style={{ cursor: 'pointer' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <b>{complaints[0].category}</b>
-                        <span className="badge badge-gold" style={{ marginLeft: '8px' }}>{complaints[0].status}</span>
-                        <p style={{ fontSize: '14px', marginTop: '4px' }}>{complaints[0].title}</p>
-                      </div>
-                      <i className="fa-solid fa-message" style={{ color: 'var(--rose-600)', fontSize: '18px' }}></i>
-                    </div>
+              {navTab === 'emergency' && (
+                <>
+                  <div className="hero-card" style={{ background: 'linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%)' }}>
+                    <h2 style={{ color: '#fff' }}><i className="fa-solid fa-triangle-exclamation"></i> Emergency & Gate Desk</h2>
+                    <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12.5px', marginTop: '4px' }}>24×7 quick helplines & instant gate pass access</p>
                   </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {navTab === 'emergency' && (
-            <>
-              <div className="pro-hero">
-                <div className="hero-top">
-                  <h2 style={{ color: '#fff' }}><i className="fa-solid fa-triangle-exclamation"></i> Emergency & Gate Desk</h2>
-                </div>
-              </div>
-              <div className="app-pad">
-                <div className="card card-danger">
-                  <h3>24×7 Hostel Emergency Contacts</h3>
-                  <div className="grid-2" style={{ marginTop: '12px' }}>
-                    <div className="panel" style={{ background: 'var(--bg-card)' }}><b>Main Gate Security</b><p className="mono">+91 175-239-3000</p></div>
-                    <div className="panel" style={{ background: 'var(--bg-card)' }}><b>Warden Control Room</b><p className="mono">+91 175-239-3100</p></div>
-                    <div className="panel" style={{ background: 'var(--bg-card)' }}><b>Campus Medical Center</b><p className="mono">+91 175-239-3200</p></div>
-                    <div className="panel" style={{ background: 'var(--bg-card)' }}><b>Your Guardian ({student.guardian_name || 'Parent'})</b><p className="mono">{student.guardian_phone || 'Not set'}</p></div>
-                  </div>
-                </div>
-                <div className="card" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                  <button className="btn" onClick={() => openModule('qr-pass')}><i className="fa-solid fa-qrcode"></i> Generate Exit/Entry QR</button>
-                  <button className="btn-outline" onClick={() => openModule('gate-request')}><i className="fa-solid fa-door-open"></i> Request Gate Pass</button>
-                </div>
-              </div>
-            </>
-          )}
-
-          {navTab === 'notification' && (
-            <>
-              <div className="pro-hero profile" style={{ borderRadius: 0, paddingBottom: '16px' }}>
-                <h2 style={{ color: '#fff', textAlign: 'center' }}>Notifications</h2>
-              </div>
-              <div className="app-pad">
-                {notices.map(n => (
-                  <div key={n.id} className="card" style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--blue-50)', color: 'var(--blue-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <i className="fa-solid fa-bell"></i>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                        <b>{n.title}</b>
-                        <span className="muted" style={{ fontSize: '11px' }}>{n.date}</span>
-                      </div>
-                      <p className="muted" style={{ fontSize: '12.5px', marginTop: '3px' }}>{n.content}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {navTab === 'profile' && (
-            <>
-              <div className="pro-hero profile" style={{ paddingBottom: '34px' }}>
-                <div className="hero-top">
-                  <button className="hero-icon-btn" onClick={() => setDrawerOpen(true)}><i className="fa-solid fa-bars"></i></button>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <ThemeToggle />
-                    <button className="hero-icon-btn" onClick={logout}><i className="fa-solid fa-right-from-bracket"></i></button>
-                  </div>
-                </div>
-                <div className="hero-body">
-                  <AvatarRing name={student.name} pct={completeness} color="#93c5fd" />
-                  <div>
-                    <h2 style={{ fontSize: '20px' }}>{student.name}</h2>
-                    <p style={{ fontSize: '12.5px', opacity: 0.9 }}>{student.hostel_block} · Room {student.room_number}</p>
-                    <p style={{ fontSize: '12.5px', opacity: 0.9 }}>{student.email}</p>
-                    <p style={{ fontSize: '12.5px', opacity: 0.9 }} className="mono">{student.phone || student.roll_no}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="app-pad">
-                <div className="floating-tabs">
-                  {[['personal', 'Personal'], ['academic', 'Academic'], ['room', 'My Room']].map(([id, label]) => (
-                    <button key={id} className={`floating-tab ${profileSub === id ? 'active' : ''}`} onClick={() => setProfileSub(id)}>{label}</button>
-                  ))}
-                </div>
-
-                {profileSub === 'personal' && (
-                  <>
-                    <div className="card" style={{ background: 'var(--blue-50)', borderColor: 'var(--blue-100)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <h4>Profile Completeness</h4>
-                        <p className="muted" style={{ fontSize: '12px' }}>Roll No: <b className="mono">{student.roll_no}</b></p>
-                      </div>
-                      <div className="stat-value" style={{ color: 'var(--blue-700)', fontSize: '22px' }}>{completeness}%</div>
-                    </div>
+                  <div className="card">
                     <div className="grid-2">
-                      <div><label className="muted" style={{ fontSize: '12px' }}>Room No.</label><div className="info-tile">{student.room_number || '-'}</div></div>
-                      <div><label className="muted" style={{ fontSize: '12px' }}>Hostel Block</label><div className="info-tile">{student.hostel_block || '-'}</div></div>
-                      <div><label className="muted" style={{ fontSize: '12px' }}>Gender</label><div className="info-tile">{student.gender === 'M' ? 'Male' : student.gender === 'F' ? 'Female' : '-'}</div></div>
-                      <div><label className="muted" style={{ fontSize: '12px' }}>Late Entries</label><div className="info-tile mono">{overview?.stats?.late_entries_count ?? 0}</div></div>
+                      <div className="panel"><b>Main Gate Security</b><p className="mono">+91 175-239-3000</p></div>
+                      <div className="panel"><b>Warden Control Room</b><p className="mono">+91 175-239-3100</p></div>
+                      <div className="panel"><b>Campus Medical Center</b><p className="mono">+91 175-239-3200</p></div>
+                      <div className="panel"><b>Guardian ({student.guardian_name || 'Parent'})</b><p className="mono">{student.guardian_phone || 'Not set'}</p></div>
                     </div>
-                    <div style={{ marginTop: '12px' }}><label className="muted" style={{ fontSize: '12px' }}>Permanent Address</label><div className="info-tile">{student.address || '-'}</div></div>
-                    <div style={{ marginTop: '12px' }}><label className="muted" style={{ fontSize: '12px' }}>Guardian Contact</label><div className="info-tile">{student.guardian_name || '-'} · <span className="mono">{student.guardian_phone || '-'}</span></div></div>
-                  </>
-                )}
-
-                {profileSub === 'academic' && (
-                  <div className="grid-2">
-                    <div><label className="muted" style={{ fontSize: '12px' }}>Course</label><div className="info-tile">{student.course || '-'}</div></div>
-                    <div><label className="muted" style={{ fontSize: '12px' }}>Year</label><div className="info-tile">{student.year || '-'}</div></div>
-                    <div><label className="muted" style={{ fontSize: '12px' }}>CGPA</label><div className="info-tile mono">{student.cgpa ?? '-'}</div></div>
-                    <div><label className="muted" style={{ fontSize: '12px' }}>Pending Bills</label><div className="info-tile mono">{overview?.stats?.unpaid_bills_count ?? 0} Unpaid</div></div>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
+                      <button className="btn" onClick={() => openModule('qr-pass')}><i className="fa-solid fa-qrcode"></i> Generate Gate QR</button>
+                      <button className="btn-outline" onClick={() => openModule('gate-request')}><i className="fa-solid fa-door-open"></i> Request Gate Pass</button>
+                    </div>
                   </div>
-                )}
+                </>
+              )}
 
-                {profileSub === 'room' && <RoomRatingModule />}
-              </div>
-            </>
-          )}
-
-          {navTab === 'module' && (
-            <>
-              <div className="pro-hero" style={{ paddingBottom: '16px', borderRadius: '0 0 20px 20px' }}>
-                <div className="hero-top" style={{ marginBottom: 0 }}>
-                  <div className="hero-title-group">
-                    <button className="hero-icon-btn" onClick={() => setNavTab('home')}><i className="fa-solid fa-arrow-left"></i></button>
-                    <h3 style={{ fontSize: '17px' }}>{currentModMeta?.label || 'Module'}</h3>
+              {navTab === 'notification' && (
+                <>
+                  <div className="hero-card profile" style={{ paddingBottom: '18px' }}>
+                    <h2 style={{ color: '#fff' }}>Notifications & Notices</h2>
                   </div>
-                  <button className="hero-icon-btn" onClick={() => setDrawerOpen(true)}><i className="fa-solid fa-bars"></i></button>
-                </div>
-              </div>
-              <div className="app-pad">{renderActiveModule()}</div>
-            </>
-          )}
+                  {notices.map(n => (
+                    <div key={n.id} className="card" style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                      <span className="strip-icon" style={{ background: 'var(--teal-50)', color: 'var(--teal-600)' }}><i className="fa-solid fa-bell"></i></span>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}><b>{n.title}</b><span className="muted" style={{ fontSize: '11px' }}>{n.date}</span></div>
+                        <p className="muted" style={{ fontSize: '12.5px', marginTop: '3px' }}>{n.content}</p>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
 
-          {/* Fixed Bottom Navigation */}
-          <nav className="bottom-nav no-print">
-            <button className={`bnav-item ${navTab === 'home' ? 'active' : ''}`} onClick={() => setNavTab('home')}><i className="fa-solid fa-house"></i><span>Home</span></button>
-            <button className={`bnav-item emerg ${navTab === 'emergency' ? 'active' : ''}`} onClick={() => setNavTab('emergency')}><i className="fa-solid fa-triangle-exclamation"></i><span>Emergency</span></button>
-            <button className="fab-btn" onClick={() => setSheet('fab')} title="Quick Actions"><i className="fa-solid fa-plus"></i></button>
-            <button className={`bnav-item ${navTab === 'notification' ? 'active' : ''}`} onClick={() => setNavTab('notification')}><i className="fa-regular fa-bell"></i><span>Notification</span></button>
-            <button className={`bnav-item ${navTab === 'profile' ? 'active' : ''}`} onClick={() => setNavTab('profile')}><i className="fa-regular fa-user"></i><span>Profile</span></button>
+              {navTab === 'profile' && (
+                <>
+                  <div className="hero-card profile">
+                    <div className="hero-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{ width: '54px', height: '54px', borderRadius: '16px', background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '20px' }}>{initials}</div>
+                        <div>
+                          <h2 style={{ color: '#fff', fontSize: '20px' }}>{student.name}</h2>
+                          <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12.5px' }}>{student.hostel_block} · Room {student.room_number} • {completeness}% Complete</p>
+                        </div>
+                      </div>
+                      <ThemeToggle />
+                    </div>
+                  </div>
+
+                  <div className="seg-tabs">
+                    {[['personal', 'Personal'], ['academic', 'Academic'], ['room', 'My Room']].map(([id, label]) => (
+                      <button key={id} className={`seg-tab ${profileSub === id ? 'active' : ''}`} onClick={() => setProfileSub(id)}>{label}</button>
+                    ))}
+                  </div>
+
+                  {profileSub === 'personal' && (
+                    <div className="card">
+                      <div className="grid-2">
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Room No.</label><div className="info-tile">{student.room_number || '-'}</div></div>
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Hostel Block</label><div className="info-tile">{student.hostel_block || '-'}</div></div>
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Email</label><div className="info-tile">{student.email}</div></div>
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Phone</label><div className="info-tile mono">{student.phone || '-'}</div></div>
+                      </div>
+                      <div style={{ marginTop: '12px' }}><label className="muted" style={{ fontSize: '12px' }}>Permanent Address</label><div className="info-tile">{student.address || '-'}</div></div>
+                      <div style={{ marginTop: '12px' }}><label className="muted" style={{ fontSize: '12px' }}>Guardian</label><div className="info-tile">{student.guardian_name || '-'} · <span className="mono">{student.guardian_phone || '-'}</span></div></div>
+                    </div>
+                  )}
+                  {profileSub === 'academic' && (
+                    <div className="card">
+                      <div className="grid-2">
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Course</label><div className="info-tile">{student.course || '-'}</div></div>
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Year</label><div className="info-tile">{student.year || '-'}</div></div>
+                        <div><label className="muted" style={{ fontSize: '12px' }}>CGPA</label><div className="info-tile mono">{student.cgpa ?? '-'}</div></div>
+                        <div><label className="muted" style={{ fontSize: '12px' }}>Late Entries</label><div className="info-tile mono">{overview?.stats?.late_entries_count ?? 0}</div></div>
+                      </div>
+                    </div>
+                  )}
+                  {profileSub === 'room' && <RoomRatingModule />}
+                </>
+              )}
+
+              {navTab === 'module' && (
+                <>
+                  <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <button className="btn-outline" style={{ padding: '6px 10px' }} onClick={() => setNavTab('home')}><i className="fa-solid fa-arrow-left"></i></button>
+                      <h3>{currentModMeta?.label || 'Module'}</h3>
+                    </div>
+                    <button className="btn-outline" style={{ padding: '6px 10px' }} onClick={() => setSheet('more')}><i className="fa-solid fa-grip"></i></button>
+                  </div>
+                  {renderActiveModule()}
+                </>
+              )}
+            </main>
+          </div>
+
+          {/* Mobile Floating Pill Dock */}
+          <nav className="mobile-dock no-print">
+            <button className={`dock-item ${navTab === 'home' ? 'active' : ''}`} onClick={() => setNavTab('home')}><i className="fa-solid fa-house"></i><span>Home</span></button>
+            <button className={`dock-item ${navTab === 'emergency' ? 'active' : ''}`} onClick={() => setNavTab('emergency')}><i className="fa-solid fa-triangle-exclamation" style={{ color: '#dc2626' }}></i><span>SOS</span></button>
+            <button className="dock-fab" onClick={() => setSheet('fab')}><i className="fa-solid fa-plus"></i></button>
+            <button className={`dock-item ${navTab === 'notification' ? 'active' : ''}`} onClick={() => setNavTab('notification')}><i className="fa-regular fa-bell"></i><span>Inbox</span></button>
+            <button className={`dock-item ${navTab === 'profile' ? 'active' : ''}`} onClick={() => setNavTab('profile')}><i className="fa-regular fa-user"></i><span>Me</span></button>
           </nav>
 
-          {/* Slide-Out Drawer */}
+          {/* Mobile Drawer */}
           {drawerOpen && (
             <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)}>
               <div className="drawer" onClick={e => e.stopPropagation()}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '6px 4px 16px', borderBottom: '1px solid var(--border-color)', marginBottom: '12px' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--blue-100)', color: 'var(--blue-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>
-                      {(student.name || 'S').slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <b style={{ fontSize: '15px' }}>{student.name}</b>
-                      <p className="muted mono" style={{ fontSize: '12px' }}>Roll No: {student.roll_no}</p>
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '12px', borderBottom: '1px solid var(--border-color)', marginBottom: '10px' }}>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--accent-grad)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{initials}</div>
+                    <div><b>{student.name}</b><p className="mono muted" style={{ fontSize: '11.5px' }}>{student.roll_no}</p></div>
                   </div>
-
-                  <button className="drawer-group-btn" onClick={() => setDrawerAcc(drawerAcc === 'assistance' ? '' : 'assistance')}>
-                    <span><i className="fa-solid fa-gear" style={{ marginRight: '8px' }}></i>Assistance</span>
-                    <i className={`fa-solid fa-chevron-${drawerAcc === 'assistance' ? 'up' : 'down'}`}></i>
-                  </button>
-                  {drawerAcc === 'assistance' && (
-                    <div style={{ marginBottom: '8px' }}>
-                      <div className="drawer-sub-item" onClick={() => openModule('vacation')}><i className="fa-solid fa-plane-departure"></i> Vacation</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('complaints')}><i className="fa-solid fa-screwdriver-wrench"></i> Complain</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('room-rating')}><i className="fa-solid fa-star"></i> Room Rating</div>
-                    </div>
-                  )}
-
-                  <button className="drawer-group-btn plain" onClick={() => setDrawerAcc(drawerAcc === 'security' ? '' : 'security')}>
-                    <span><i className="fa-solid fa-shield-halved" style={{ marginRight: '8px' }}></i>Security & Gate</span>
-                    <i className={`fa-solid fa-chevron-${drawerAcc === 'security' ? 'up' : 'down'}`}></i>
-                  </button>
-                  {drawerAcc === 'security' && (
-                    <div style={{ marginBottom: '8px' }}>
-                      <div className="drawer-sub-item" onClick={() => openModule('gate-request')}><i className="fa-solid fa-door-open"></i> Gate Pass Request</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('qr-pass')}><i className="fa-solid fa-qrcode"></i> Exit / Entry QR</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('visitor-pass')}><i className="fa-solid fa-user-check"></i> Visitor Pass</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('movements')}><i className="fa-solid fa-clock-rotate-left"></i> Movement Logs</div>
-                    </div>
-                  )}
-
-                  <button className="drawer-group-btn plain" onClick={() => setDrawerAcc(drawerAcc === 'finance' ? '' : 'finance')}>
-                    <span><i className="fa-solid fa-wallet" style={{ marginRight: '8px' }}></i>Mess & Ledger</span>
-                    <i className={`fa-solid fa-chevron-${drawerAcc === 'finance' ? 'up' : 'down'}`}></i>
-                  </button>
-                  {drawerAcc === 'finance' && (
-                    <div style={{ marginBottom: '8px' }}>
-                      <div className="drawer-sub-item" onClick={() => openModule('mess-wallet')}><i className="fa-solid fa-utensils"></i> Mess Points & Menu</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('bills')}><i className="fa-solid fa-file-invoice-dollar"></i> Fee Bills</div>
-                    </div>
-                  )}
-
-                  <button className="drawer-group-btn plain" onClick={() => setDrawerAcc(drawerAcc === 'info' ? '' : 'info')}>
-                    <span><i className="fa-solid fa-circle-info" style={{ marginRight: '8px' }}></i>Information</span>
-                    <i className={`fa-solid fa-chevron-${drawerAcc === 'info' ? 'up' : 'down'}`}></i>
-                  </button>
-                  {drawerAcc === 'info' && (
-                    <div style={{ marginBottom: '8px' }}>
-                      <div className="drawer-sub-item" onClick={() => { setDrawerOpen(false); setCurrentView('home'); }}><i className="fa-solid fa-building"></i> Hostel Allotment</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('notices')}><i className="fa-solid fa-bullhorn"></i> Notices</div>
-                      <div className="drawer-sub-item" onClick={() => openModule('holidays')}><i className="fa-solid fa-calendar-days"></i> Holidays</div>
-                    </div>
-                  )}
+                  {allModules.map(m => (
+                    <button key={m.id} className="rail-item" onClick={() => openModule(m.id)}>
+                      <i className={`fa-solid ${m.icon}`} style={{ color: m.color, width: '16px' }}></i> {m.label}
+                    </button>
+                  ))}
                 </div>
-
-                <button className="btn" style={{ width: '100%', justifyContent: 'space-between', marginTop: '14px' }} onClick={logout}>
-                  <span>Logout</span><i className="fa-solid fa-right-from-bracket"></i>
-                </button>
+                <button className="btn" style={{ width: '100%', justifyContent: 'space-between', marginTop: '12px' }} onClick={logout}><span>Logout</span><i className="fa-solid fa-right-from-bracket"></i></button>
               </div>
             </div>
           )}
 
-          {/* Modals: + FAB / See More / Digital ID */}
+          {/* Modals */}
           {sheet && (
             <div className="modal-backdrop" onClick={() => setSheet(null)}>
               <div className="modal-sheet" onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                  <h3>{sheet === 'fab' ? 'Quick Create' : sheet === 'idcard' ? 'Digital Hostel ID Card' : 'All Resident Modules'}</h3>
+                  <h3>{sheet === 'fab' ? 'Quick Actions' : sheet === 'idcard' ? 'Digital Hostel ID' : 'All Modules'}</h3>
                   <button className="btn-outline" style={{ padding: '4px 10px' }} onClick={() => setSheet(null)}><i className="fa-solid fa-xmark"></i></button>
                 </div>
-
                 {sheet === 'fab' && (
                   <div className="grid-2">
                     <button className="btn-outline" onClick={() => openModule('gate-request')}><i className="fa-solid fa-door-open"></i> Request Gate Pass</button>
-                    <button className="btn-outline" onClick={() => openModule('qr-pass')}><i className="fa-solid fa-qrcode"></i> Generate Exit/Entry QR</button>
+                    <button className="btn-outline" onClick={() => openModule('qr-pass')}><i className="fa-solid fa-qrcode"></i> Generate Gate QR</button>
                     <button className="btn-outline" onClick={() => openModule('complaints')}><i className="fa-solid fa-screwdriver-wrench"></i> Lodge Complaint</button>
-                    <button className="btn-outline" onClick={() => openModule('vacation')}><i className="fa-solid fa-plane-departure"></i> Apply Vacation Leave</button>
+                    <button className="btn-outline" onClick={() => openModule('vacation')}><i className="fa-solid fa-plane-departure"></i> Vacation Leave</button>
                     <button className="btn-outline" onClick={() => openModule('visitor-pass')}><i className="fa-solid fa-user-check"></i> Visitor Pass</button>
-                    <button className="btn-outline" onClick={() => openModule('room-rating')}><i className="fa-solid fa-star"></i> Rate My Room</button>
+                    <button className="btn-outline" onClick={() => openModule('room-rating')}><i className="fa-solid fa-star"></i> Rate Room</button>
                   </div>
                 )}
-
                 {sheet === 'more' && (
                   <div className="grid-2">
                     {allModules.map(m => (
@@ -2633,17 +2447,16 @@
                     ))}
                   </div>
                 )}
-
                 {sheet === 'idcard' && (
-                  <div className="pro-hero" style={{ borderRadius: '18px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div className="hero-card" style={{ marginBottom: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                       <b>CAMPUSEDGE HOSTEL ID</b>
                       <span className="badge badge-success">{overview?.current_movement_status === 'INSIDE_HOSTEL' ? 'INSIDE' : 'OUTSIDE'}</span>
                     </div>
                     <h2 style={{ color: '#fff' }}>{student.name}</h2>
                     <p className="mono" style={{ color: 'rgba(255,255,255,0.9)', fontSize: '13px' }}>Roll No: {student.roll_no}</p>
                     <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: '13px', marginTop: '4px' }}>{student.hostel_block} · Room {student.room_number}</p>
-                    <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12px', marginTop: '8px' }}>Guardian: {student.guardian_name || '-'} ({student.guardian_phone || '-'})</p>
+                    <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px', marginTop: '8px' }}>Guardian: {student.guardian_name || '-'} ({student.guardian_phone || '-'})</p>
                   </div>
                 )}
               </div>
