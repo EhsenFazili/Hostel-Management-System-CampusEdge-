@@ -1247,11 +1247,7 @@
           const verRes = await apiRequest('/guard/verify-scan', 'POST', { qr_data: passRes.qr_payload });
           setVerifyResult(verRes.success ? verRes : { error: verRes.message });
         } else {
-          setVerifyResult({
-            valid: true, isExpired: false, isSignatureValid: true, isLate: false, lateMinutes: 0,
-            payload: { passType: 'ENTRY', gateLocation: 'Main Gate 1', issuedAt: Date.now(), expiresAt: Date.now() + 300000 },
-            student: { name: 'Naman Bansal', roll_no: '1024170407', hostel_block: 'Not Allotted', room_number: '-' }
-          });
+          setVerifyResult({ error: passRes.message || 'Could not generate a real QR pass. Please sign in again and retry.' });
         }
         setVerifyLoading(false);
       }
@@ -1618,6 +1614,7 @@
       const { student } = useContext(AuthContext);
       const [passType, setPassType] = useState('EXIT');
       const [qrData, setQrData] = useState(null);
+      const [qrError, setQrError] = useState('');
       const [timeLeft, setTimeLeft] = useState(300);
 
       useEffect(() => { generatePass(); }, [passType]);
@@ -1629,14 +1626,16 @@
 
       async function generatePass() {
         setTimeLeft(300);
+        setQrData(null);
+        setQrError('');
         const res = await apiRequest('/qr/generate/movement', 'POST', { pass_type: passType, gate_location: 'Main Gate 1' });
-        if (res.success) {
+        if (res.success && res.verification_url) {
           setQrData(res);
           setTimeout(() => {
             const el = document.getElementById('qr-canvas');
             if (el) { el.innerHTML = ''; new QRCode(el, { text: res.verification_url || res.qr_payload, width: 196, height: 196 }); }
           }, 100);
-        }
+        } else setQrError(res.message || 'Could not generate a QR pass. Please sign in again and retry.');
       }
 
       return (
@@ -1648,7 +1647,7 @@
             <button className={passType === 'ENTRY' ? 'btn' : 'btn-outline'} style={{ flex: 1, justifyContent: 'center' }} onClick={() => setPassType('ENTRY')}>Re-entry Pass</button>
           </div>
           <span className="badge badge-gold mono">Valid for {Math.floor(timeLeft / 60)}:{timeLeft % 60 < 10 ? '0' : ''}{timeLeft % 60}</span>
-          <div className="qr-box"><div id="qr-canvas"></div></div>
+          {qrError ? <p role="alert" style={{ color: 'var(--red-700)' }}>{qrError}</p> : <div className="qr-box"><div id="qr-canvas"></div></div>}
           <p style={{ fontSize: '12.5px' }}><b>{student?.name}</b> (<span className="mono">{student?.roll_no}</span>) • {student?.hostel_block}, Room {student?.room_number}</p>
           {qrData?.verification_url && (
             <div className="panel-dashed" style={{ marginTop: '12px' }}>

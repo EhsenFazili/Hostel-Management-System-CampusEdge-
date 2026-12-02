@@ -4,6 +4,7 @@ const cors = require('cors');
 const crypto = require('crypto');
 const path = require('path');
 const mongoose = require('mongoose');
+const { createSignedQr, decodeMovementQr } = require('./qr');
 require('dotenv').config();
 
 const app = express();
@@ -1001,30 +1002,11 @@ async function requireOpenRound(res) {
   return true;
 }
 
-function createSignedQr(student, passType, extra = {}, reqHost = 'localhost:5000') {
-  const issuedAt = Date.now();
-  const expiresAt = issuedAt + 5 * 60 * 1000;
-  const tokenId = `qr-${passType.toLowerCase()}-${student.id}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-  const payload = {
-    tokenId, studentId: student.id, rollNo: student.roll_no, email: student.email,
-    studentName: student.name, hostelBlock: student.hostel_block || 'Not Allotted', roomNumber: student.room_number || '-',
-    passType, issuedAt, expiresAt, gateLocation: extra.gateLocation || 'Main Gate 1', targetHostel: extra.targetHostel || null
-  };
-  const rawSig = `${tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${passType}:${issuedAt}:${expiresAt}`;
-  payload.signature = crypto.createHmac('sha256', QR_SECRET).update(rawSig).digest('hex');
-  const base64Data = Buffer.from(JSON.stringify(payload)).toString('base64');
-  const hostUrl = reqHost.includes('://') ? reqHost : `http://${reqHost}`;
-  const verificationUrl = `${hostUrl}/verify-pass?data=${encodeURIComponent(base64Data)}`;
-  return { payload, qrString: verificationUrl, base64Data, verificationUrl };
-}
-
-function decodeMovementQr(data) {
-  const payload = JSON.parse(Buffer.from(decodeURIComponent(data), 'base64').toString('utf-8'));
-  if (!payload || !payload.signature || !payload.expiresAt) return { payload: null };
-  const isExpired = Date.now() > payload.expiresAt;
-  const rawSig = `${payload.tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${payload.passType}:${payload.issuedAt}:${payload.expiresAt}`;
-  const expectedSig = crypto.createHmac('sha256', QR_SECRET).update(rawSig).digest('hex');
-  return { payload, isExpired, isSignatureValid: expectedSig === payload.signature };
+function getRequestOrigin(req) {
+  const host = req.headers.host || 'localhost:5000';
+  const forwardedProtocol = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const protocol = process.env.VERCEL ? 'https' : (forwardedProtocol === 'https' ? 'https' : (req.protocol || 'http'));
+  return `${protocol}://${host}`;
 }
 
 async function lastMovementsByStudent() {
@@ -1169,7 +1151,7 @@ app.post('/api/qr/generate/movement', async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
   const type = (req.body && req.body.pass_type && String(req.body.pass_type).toUpperCase() === 'EXIT') ? 'EXIT' : 'ENTRY';
-  const qrData = createSignedQr(user, type, { gateLocation: (req.body && req.body.gate_location) || 'Main Gate 1' }, req.headers.host || 'localhost:5000');
+  const qrData = createSignedQr(user, type, { gateLocation: (req.body && req.body.gate_location) || 'Main Gate 1' }, getRequestOrigin(req));
   res.json({ success: true, message: `Dynamic ${type} Gate Pass generated.`, pass_type: type, qr_payload: qrData.qrString, verification_url: qrData.verificationUrl, raw_payload: qrData.payload });
 });
 
@@ -1181,7 +1163,7 @@ app.post('/api/qr/generate/visitor', async (req, res) => {
   const hostelId = HOSTELS.find(h => h.name === b.target_hostel && h.gender === user.gender && h.name !== user.hostel_block)?.id;
   const room = hostelId ? describeRoom(`${hostelId}-${String(b.target_room || '').trim()}`) : null;
   if (!room) return res.status(400).json({ success: false, message: 'Choose an eligible hostel and a valid room.' });
-  const qrData = createSignedQr(user, 'INTER_HOSTEL_VISITOR', { targetHostel: b.target_hostel }, req.headers.host || 'localhost:5000');
+  const qrData = createSignedQr(user, 'INTER_HOSTEL_VISITOR', { targetHostel: b.target_hostel }, getRequestOrigin(req));
   const pass = await VisitorPass.create({ id: await nextId('visitor_passes'), student_id: user.id, roll_no: user.roll_no, visitor_name: user.name, visitor_roll: user.roll_no, target_hostel: b.target_hostel, target_room: String(b.target_room).trim(), visit_date: getIstNow().date, purpose: b.purpose || 'Academic Work', status: 'APPROVED' });
   res.json({ success: true, message: 'Visitor Pass generated.', pass: clean(pass.toObject()), qr_payload: qrData.qrString, verification_url: qrData.verificationUrl });
 });

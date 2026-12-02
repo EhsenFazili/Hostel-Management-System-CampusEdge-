@@ -6,7 +6,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node scripts/copy-frontend.js"
+    "build": "node scripts/copy-frontend.js",
+    "test": "node --test code/backend/qr.test.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
