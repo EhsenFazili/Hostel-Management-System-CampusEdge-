@@ -1099,7 +1099,7 @@
       const { student, logout } = useContext(AuthContext);
       const [activeTab, setActiveTab] = useState('allotment');
 
-      if (!student) return <LoginPage title="Warden / Admin Login" demoEmail="warden@campusedge.edu" demoPassword="admin123" allowRegister={false} />;
+      if (!student) return <LoginPage title="Warden / Admin Login" allowRegister={false} />;
       if (student.role !== 'admin') {
         return (
           <div className="app-shell">
@@ -1288,7 +1288,7 @@
         if (res.success) setSearchResults(res.students || []);
       }
 
-      if (!student) return <LoginPage title="Security Guard Portal Login" demoEmail="guard@campusedge.edu" demoPassword="guard123" allowRegister={false} />;
+      if (!student) return <LoginPage title="Security Guard Portal Login" allowRegister={false} />;
       if (student.role !== 'guard' && student.role !== 'admin') {
         return (
           <div className="app-shell">
@@ -1469,7 +1469,7 @@
       );
     }
 
-    function LoginPage({ title = 'CampusEDGE Resident Login', demoEmail = 'naman@campusedge.edu', demoPassword = 'student123', allowRegister = true }) {
+    function LoginPage({ title = 'CampusEDGE Resident Login', allowRegister = true }) {
       const { login } = useContext(AuthContext);
       const [mode, setMode] = useState('login');
       const [email, setEmail] = useState('');
@@ -1506,10 +1506,6 @@
                 New student? <a href="#" onClick={e => { e.preventDefault(); setMode('register'); }} style={{ fontWeight: 600 }}>Create an account</a>
               </p>
             )}
-            <div className="panel-dashed" style={{ marginTop: '14px', textAlign: 'center', fontSize: '11.5px' }}>
-              Demo: <span className="mono">{demoEmail}</span><br />
-              <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11.5px' }} onClick={() => { setEmail(demoEmail); setPassword(demoPassword || ''); }}>Use demo account</button>
-            </div>
           </div>
         </div>
       );
