@@ -352,6 +352,18 @@
   <script type="text/babel">
     const { useState, useEffect, useContext, useRef, createContext } = React;
     const BASE_URL = `${window.location.origin}/api`;
+    const formatIstDateTime = value => {
+      if (!value) return '—';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    };
+    const formatIstTime = value => {
+      if (!value) return '—';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).format(date);
+    };
+    const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const humanizeStatus = value => String(value || 'unknown').replace(/_/g, ' ').replace(/\b\w/g, character => character.toUpperCase());
 
     async function apiRequest(endpoint, method = 'GET', body = null) {
       const token = localStorage.getItem('campusedge_token');
@@ -616,7 +628,7 @@
             ) : (
               <div className="card card-danger">
                 <span className="badge badge-danger">NO ROOM ALLOTTED</span>
-                <p style={{ fontSize: '13.5px', marginTop: '8px' }}>{result ? result.reason : 'You were not in a group when the allotment ran.'}</p>
+                <p style={{ fontSize: '13.5px', marginTop: '8px' }}>{result ? (result.reason || 'No valid room assignment is recorded. Please contact the warden.') : (data.next_step || 'You were not in a group when the allotment ran.')}</p>
               </div>
             )
           )}
@@ -624,6 +636,9 @@
           {status === 'ALLOTTED' && (
             <div className="card card-gold"><p style={{ fontSize: '13.5px' }}><b>Allotment run complete.</b> Under warden review; groups are locked.</p></div>
           )}
+
+          {!group && status === 'OPEN' && <div className="card card-gold"><h3>Next step: join the allotment</h3><p className="muted" style={{ fontSize: '13px', marginTop: '6px' }}>Create a group or use a friend’s invite code before the warden runs allotment. Unregistered group members are not assigned rooms automatically.</p></div>}
+          {!group && status !== 'OPEN' && <div className="card card-danger"><h3>No group in this round</h3><p className="muted" style={{ fontSize: '13px', marginTop: '6px' }}>{data.next_step}</p></div>}
 
           {group ? (
             <div className="grid-2">
@@ -763,7 +778,7 @@
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '13px' }}>
                   <b>{r.author || r.semester}</b>
-                  {showRoom && <span className="muted"> • {r.hostel} · Room <span className="mono">{r.room_number}</span></span>}
+                  {showRoom && <span className="muted"> • {r.room?.hostel || r.hostel || 'Hostel'} · Room <span className="mono">{r.room?.number || r.room_number || r.room_id || '—'}</span></span>}
                 </span>
                 <span><Stars value={r.overall} /> <b className="mono" style={{ fontSize: '12px' }}>{r.overall}</b></span>
               </div>
@@ -942,14 +957,14 @@
                 <i className="fa-solid fa-play"></i> {status === 'ALLOTTED' ? 'Re-run' : 'Run Allotment'}
               </button>
               <button className="btn-gold" disabled={status !== 'ALLOTTED'} onClick={() => act('publish', 'Publish results to all students?')}><i className="fa-solid fa-bullhorn"></i> Publish</button>
-              <button className="btn-danger" disabled={status === 'OPEN'} onClick={() => act('reset', 'Reset round and restore previous rooms?')}><i className="fa-solid fa-rotate-left"></i> Reset</button>
+              <button className="btn-danger" disabled={status === 'OPEN' || status === 'PUBLISHED'} title={status === 'PUBLISHED' ? 'Published allotments are locked.' : 'Reset draft allotment'} onClick={() => act('reset', 'Are you sure you want to reset this draft and restore previous rooms?')}><i className="fa-solid fa-rotate-left"></i> {status === 'PUBLISHED' ? 'Published · Locked' : 'Reset'}</button>
             </div>
           </div>
 
           {msg && <div className={`card ${msg.ok ? 'card-success' : 'card-danger'}`} style={{ padding: '12px 16px' }}><p style={{ fontSize: '13px', fontWeight: 600 }}>{msg.text}</p></div>}
 
           <div className="grid-2" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-            <div className="card"><span className="stat-label">Students</span><div className="stat-value">{stats.students}</div><p className="muted" style={{ fontSize: '11px' }}>{stats.grouped} grouped</p></div>
+            <div className="card"><span className="stat-label">Students</span><div className="stat-value">{stats.students}</div><p className="muted" style={{ fontSize: '11px' }}>{stats.grouped} grouped · {stats.ungrouped} need a group</p></div>
             <div className="card"><span className="stat-label">Groups</span><div className="stat-value">{stats.groups}</div></div>
             <div className="card"><span className="stat-label">Total Beds</span><div className="stat-value">{stats.beds}</div></div>
             <div className="card card-gold"><span className="stat-label">Allotted</span><div className="stat-value" style={{ color: 'var(--amber-700)' }}>{stats.allotted_students}</div></div>
@@ -972,14 +987,16 @@
             </table>
           </div>
 
+          {data.ungrouped_students?.length > 0 && <div className="card card-gold"><h3>Students without a group ({data.ungrouped_students.length})</h3><p className="muted" style={{ fontSize: '12px' }}>These students need to join or create a group before the round is run. They are not silently assigned to a room.</p><p style={{ fontSize: '12px', marginTop: '6px' }}>{data.ungrouped_students.map(student => `${student.name} (${student.roll_no})`).join(' · ')}</p></div>}
+
           {status === 'OPEN' ? (
             <div className="card">
               <h3 style={{ marginBottom: '10px' }}>Merit List Preview</h3>
               <table>
-                <thead><tr><th>#</th><th>Group</th><th>Block</th><th>Size</th><th>Avg CGPA</th><th>Preferences</th></tr></thead>
+                <thead><tr><th>#</th><th>Group</th><th>Members (roll numbers)</th><th>Block</th><th>Size</th><th>Avg CGPA</th><th>Preferences</th></tr></thead>
                 <tbody>
                   {merit.map((g, i) => (
-                    <tr key={g.id}><td className="mono">{i + 1}</td><td><b>{g.name}</b></td><td>{blockLabel(g.gender)}</td><td className="mono">{g.size}</td><td className="mono">{g.avg_cgpa}</td><td>{g.preferences.join(' > ')}</td></tr>
+                    <tr key={g.id}><td className="mono">{i + 1}</td><td><b>{g.name}</b> <span className="mono muted">(#{g.id})</span></td><td>{(g.members || []).join(', ')}</td><td>{blockLabel(g.gender)}</td><td className="mono">{g.size}</td><td className="mono">{g.avg_cgpa}</td><td>{g.preferences.join(' > ')}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -1024,6 +1041,60 @@
       );
     }
 
+    function AdminStudentRequestsModule({ kind }) {
+      const isComplaint = kind === 'complaints';
+      const title = isComplaint ? 'Student Complaints' : 'Vacation Leave Requests';
+      const endpoint = isComplaint ? '/admin/complaints' : '/admin/vacation-leaves';
+      const [rows, setRows] = useState([]);
+      const [msg, setMsg] = useState('');
+      async function load() {
+        const res = await apiRequest(endpoint);
+        if (res.success) setRows(isComplaint ? res.complaints : res.leaves);
+        else setMsg(res.message);
+      }
+      useEffect(() => { load(); }, [endpoint]);
+      async function update(row, status) {
+        const route = isComplaint ? `/admin/complaints/${row.id}/status` : `/admin/vacation-leaves/${row.id}/status`;
+        const res = await apiRequest(route, 'PATCH', { status });
+        setMsg(res.message || 'Request updated.');
+        if (res.success) load();
+      }
+      return <div className="card">
+        <h3>{title}</h3>{msg && <p className="muted" style={{ fontSize: '12px', margin: '6px 0' }}>{msg}</p>}
+        {!rows.length ? <p className="muted" style={{ marginTop: '10px' }}>No student requests yet.</p> : <table style={{ marginTop: '10px' }}>
+          <thead><tr><th>Student</th><th>{isComplaint ? 'Request' : 'Reason / Destination'}</th><th>{isComplaint ? 'Details' : 'Away'}</th><th>Status</th><th>Warden action</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.id}>
+            <td><b>{row.student_name || row.roll_no}</b><br/><span className="mono muted">{row.roll_no}</span><br/><span className="muted">{row.hostel_block || 'Not allotted'} · {row.room_number || '—'}</span></td>
+            <td>{isComplaint ? <><b>[{row.category}] {row.title}</b></> : <><b>{row.reason}</b><br/>{row.destination}</>}</td>
+            <td>{isComplaint ? row.description : <><b>From:</b> {row.start_date || '—'}<br/><b>To:</b> {row.return_date || '—'}<br/><span className="muted">Guardian: {row.parent_phone || '—'}</span></>}</td>
+            <td><StatusBadge status={row.status}/></td>
+            <td>{isComplaint ? <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>{[['submitted','New'],['in_progress','In progress'],['resolved','Resolve']].map(([value,label]) => <button key={value} className={value === 'resolved' ? 'btn-gold' : 'btn-outline'} style={{ padding: '5px 8px' }} disabled={row.status === value} onClick={() => update(row,value)}>{label}</button>)}</div> : row.status === 'PENDING' ? <div style={{ display: 'flex', gap: '6px' }}><button className="btn" onClick={() => update(row,'APPROVED')}>Approve</button><button className="btn-danger" onClick={() => update(row,'REJECTED')}>Reject</button></div> : <span className="muted">Reviewed</span>}</td>
+          </tr>)}</tbody>
+        </table>}
+      </div>;
+    }
+
+    function AdminNoticesModule() {
+      const [notices, setNotices] = useState([]);
+      const [form, setForm] = useState({ title: '', category: 'Hostel Notice', content: '', is_important: false });
+      const [msg, setMsg] = useState('');
+      async function load() { const res = await apiRequest('/admin/notices'); if (res.success) setNotices(res.notices); else setMsg(res.message); }
+      useEffect(() => { load(); }, []);
+      async function publish(e) {
+        e.preventDefault();
+        const res = await apiRequest('/admin/notices', 'POST', form);
+        setMsg(res.message);
+        if (res.success) { setForm({ title: '', category: 'Hostel Notice', content: '', is_important: false }); load(); }
+      }
+      return <div className="grid-2"><div className="card"><h3>Publish a Hostel Notice</h3><form onSubmit={publish} style={{ marginTop: '10px' }}>
+        <div className="form-group"><label>Title</label><input className="input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required maxLength="140" /></div>
+        <div className="form-group"><label>Category</label><input className="input" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} /></div>
+        <div className="form-group"><label>Message</label><textarea className="input" rows="4" value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} required maxLength="2000" /></div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}><input type="checkbox" checked={form.is_important} onChange={e => setForm({ ...form, is_important: e.target.checked })}/> Mark as important</label>
+        <button className="btn" type="submit">Publish Notice</button>{msg && <p className="muted" style={{ marginTop: '8px' }}>{msg}</p>}
+      </form></div><div className="card"><h3>Recent Notices</h3>{notices.map(notice => <div key={notice.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border-color)' }}><b>{notice.title}</b><p className="muted" style={{ fontSize: '12px' }}>{notice.date} · {notice.category}</p><p>{notice.content}</p></div>)}</div></div>;
+    }
+
     function AdminPage() {
       const { student, logout } = useContext(AuthContext);
       const [activeTab, setActiveTab] = useState('allotment');
@@ -1057,11 +1128,14 @@
             </div>
           </div>
           <div className="seg-tabs">
-            {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Passes'], ['mess-qr', 'Mess QR'], ['ratings', 'Room Ratings']].map(([id, label]) => (
+            {[['allotment', 'Hostel Allotment'], ['gate-passes', 'Gate Passes'], ['complaints', 'Complaints'], ['vacation', 'Vacation Leave'], ['notices', 'Notices'], ['mess-qr', 'Mess QR'], ['ratings', 'Room Ratings']].map(([id, label]) => (
               <button key={id} className={`seg-tab ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{label}</button>
             ))}
           </div>
           {activeTab === 'gate-passes' && <AdminGatePassModule />}
+          {activeTab === 'complaints' && <AdminStudentRequestsModule kind="complaints" />}
+          {activeTab === 'vacation' && <AdminStudentRequestsModule kind="vacation" />}
+          {activeTab === 'notices' && <AdminNoticesModule />}
           {activeTab === 'mess-qr' && <AdminMessQrModule />}
           {activeTab === 'allotment' && <AdminAllotmentModule />}
           {activeTab === 'ratings' && <AdminRatingsModule />}
@@ -1176,7 +1250,7 @@
           setVerifyResult({
             valid: true, isExpired: false, isSignatureValid: true, isLate: false, lateMinutes: 0,
             payload: { passType: 'ENTRY', gateLocation: 'Main Gate 1', issuedAt: Date.now(), expiresAt: Date.now() + 300000 },
-            student: { name: 'Naman Bansal', roll_no: '1024170407', hostel_block: 'Hostel J', room_number: '213' }
+            student: { name: 'Naman Bansal', roll_no: '1024170407', hostel_block: 'Not Allotted', room_number: '-' }
           });
         }
         setVerifyLoading(false);
@@ -1332,7 +1406,7 @@
                 <tbody>
                   {filteredMovements.map(m => (
                     <tr key={m.id}>
-                      <td>{new Date(m.scanned_at).toLocaleString()}</td>
+                      <td>{formatIstDateTime(m.scanned_at)}</td>
                       <td><b>{m.student_name}</b> <span className="mono muted">{m.roll_no}</span></td>
                       <td><b>{m.movement_type}</b></td><td>{m.gate_location}</td>
                       <td><span className={`badge ${m.is_late ? 'badge-danger' : 'badge-success'}`}>{m.is_late ? `LATE (${m.late_minutes}m)` : 'ON TIME'}</span></td>
@@ -1434,7 +1508,7 @@
             )}
             <div className="panel-dashed" style={{ marginTop: '14px', textAlign: 'center', fontSize: '11.5px' }}>
               Demo: <span className="mono">{demoEmail}</span><br />
-              <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11.5px' }} onClick={() => setEmail(demoEmail)}>Use demo account</button>
+              <button type="button" className="btn-outline" style={{ marginTop: '6px', padding: '4px 10px', fontSize: '11.5px' }} onClick={() => { setEmail(demoEmail); setPassword(demoPassword || ''); }}>Use demo account</button>
             </div>
           </div>
         </div>
@@ -1591,14 +1665,27 @@
     }
 
     function VisitorPassModule() {
-      const [targetHostel, setTargetHostel] = useState('Hostel C');
-      const [targetRoom, setTargetRoom] = useState('102');
+      const [hostels, setHostels] = useState([]);
+      const [targetHostel, setTargetHostel] = useState('');
+      const [targetRoom, setTargetRoom] = useState('');
       const [visitorPass, setVisitorPass] = useState(null);
+      const [error, setError] = useState('');
+
+      useEffect(() => {
+        apiRequest('/visitor/hostels').then(res => {
+          if (!res.success) { setError(res.message); return; }
+          setHostels(res.hostels || []);
+        });
+      }, []);
+      const selectedHostel = hostels.find(hostel => hostel.name === targetHostel);
+      function changeHostel(value) { setTargetHostel(value); setTargetRoom(''); }
 
       async function handleGen(e) {
         e.preventDefault();
+        if (!targetHostel || !targetRoom) { setError('Select a host hostel and room first.'); return; }
         const res = await apiRequest('/qr/generate/visitor', 'POST', { target_hostel: targetHostel, target_room: targetRoom, purpose: 'Academic Study' });
         if (res.success) {
+          setError('');
           setVisitorPass(res);
           setTimeout(() => {
             const el = document.getElementById('vis-qr');
@@ -1614,13 +1701,13 @@
             <form onSubmit={handleGen} style={{ marginTop: '10px' }}>
               <div className="form-group">
                 <label>Target Hostel Block</label>
-                <select className="input" value={targetHostel} onChange={e => setTargetHostel(e.target.value)}>
-                  <option value="Hostel A">Hostel A</option><option value="Hostel B">Hostel B</option>
-                  <option value="Hostel C">Hostel C</option><option value="Hostel D">Hostel D</option>
-                </select>
+                  <select className="input" value={targetHostel} onChange={e => changeHostel(e.target.value)} required disabled={!hostels.length}>
+                    <option value="">Choose an eligible hostel</option>{hostels.map(hostel => <option key={hostel.id} value={hostel.name}>{hostel.name} · {hostel.gender === 'F' ? 'Girls' : 'Boys'}</option>)}
+                  </select>
               </div>
-              <div className="form-group"><label>Host Room Number</label><input className="input" value={targetRoom} onChange={e => setTargetRoom(e.target.value)} required /></div>
-              <button type="submit" className="btn">Generate Visitor QR</button>
+              <div className="form-group"><label>Host Room Number</label><select className="input" value={targetRoom} onChange={e => setTargetRoom(e.target.value)} required disabled={!selectedHostel?.rooms?.length}><option value="">Choose a room</option>{(selectedHostel?.rooms || []).map(room => <option key={room} value={room}>{room}</option>)}</select></div>
+              {error && <p style={{ color: 'var(--red-600)', fontSize: '12px', marginBottom: '8px' }}>{error}</p>}
+              <button type="submit" className="btn" disabled={!targetHostel || !targetRoom}>Generate Visitor QR</button>
             </form>
           </div>
           <div className="card" style={{ textAlign: 'center' }}>
@@ -1641,7 +1728,7 @@
       const [wallet, setWallet] = useState(null);
       const [today, setToday] = useState(null);
       const [transactions, setTransactions] = useState([]);
-      const [rechargeAmt, setRechargeAmt] = useState('10000');
+      const [rechargeAmt, setRechargeAmt] = useState('');
 
       useEffect(() => { loadData(); }, []);
       async function loadData() {
@@ -1662,10 +1749,10 @@
           <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div>
               <h3>Mess Wallet: <span className="mono" style={{ color: 'var(--teal-600)' }}>{wallet?.current_points?.toFixed(0)}</span> Pts</h3>
-              <p className="muted" style={{ fontSize: '12px' }}>Recharged: ₹{wallet?.total_recharged} / Min 50%: ₹{wallet?.min_required_deposit}</p>
+              <p className="muted" style={{ fontSize: '12px' }}>Added so far: ₹{wallet?.total_recharged || 0} · First activation requires ₹{wallet?.min_required_deposit || 10000}</p>
             </div>
-            <form onSubmit={handleRecharge} style={{ display: 'flex', gap: '8px' }}>
-              <input type="number" className="input" style={{ width: '115px' }} value={rechargeAmt} onChange={e => setRechargeAmt(e.target.value)} required />
+            <form onSubmit={handleRecharge} style={{ display: 'flex', gap: '8px', alignItems: 'end' }}>
+              <div className="form-group" style={{ margin: 0 }}><label htmlFor="mess-recharge">Add money (₹)</label><input id="mess-recharge" type="number" min="1" className="input" style={{ width: '160px' }} value={rechargeAmt} onChange={e => setRechargeAmt(e.target.value)} placeholder="Enter amount" required /></div>
               <button type="submit" className="btn-gold"><i className="fa-solid fa-wallet"></i> Recharge</button>
             </form>
           </div>
@@ -1677,7 +1764,7 @@
               <tbody>
                 {(today?.meals || []).map(m => (
                   <tr key={m.meal} className={today.current_meal === m.meal ? 'row-highlight' : ''}>
-                    <td style={{ textTransform: 'capitalize' }}><b>{m.meal}</b>{m.is_special && <span className="badge badge-gold" style={{ marginLeft: '6px' }}>★ SPECIAL</span>}</td>
+                    <td style={{ textTransform: 'capitalize' }}><b>{humanizeStatus(m.meal)}</b>{m.is_special && <span className="badge badge-gold" style={{ marginLeft: '6px' }}>★ SPECIAL</span>}</td>
                     <td>{m.window}</td><td>{m.items}</td><td className="mono"><b>{m.price} Pts</b></td>
                     <td>{m.taken ? <span className="badge badge-success">TAKEN</span> : today.current_meal === m.meal ? <span className="badge badge-gold">SERVING NOW</span> : '-'}</td>
                   </tr>
@@ -1692,7 +1779,7 @@
                 <thead><tr><th>Date</th><th>Meal</th><th>Mess</th><th>Deducted</th><th>Balance</th></tr></thead>
                 <tbody>
                   {transactions.map(t => (
-                    <tr key={t.id}><td>{new Date(t.scanned_at).toLocaleString()}</td><td><b>{t.item_name}</b></td><td>{t.mess_name || '-'}</td><td><b>{t.points_deducted} Pts</b></td><td>{t.balance_after} Pts</td></tr>
+                    <tr key={t.id}><td>{formatIstDateTime(t.scanned_at)}</td><td><b>{t.item_name}</b></td><td>{t.mess_name || '-'}</td><td><b>{t.points_deducted} Pts</b></td><td>{t.balance_after} Pts</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -1702,8 +1789,8 @@
       );
     }
 
-    const statusClass = { PENDING: 'badge-gold', APPROVED: 'badge-success', REJECTED: 'badge-danger' };
-    function StatusBadge({ status }) { return <span className={`badge ${statusClass[status] || ''}`}>{status}</span>; }
+    const statusClass = { PENDING: 'badge-gold', APPROVED: 'badge-success', REJECTED: 'badge-danger', EXPIRED: 'badge-danger', submitted: 'badge-gold', in_progress: 'badge-gold', resolved: 'badge-success' };
+    function StatusBadge({ status }) { return <span className={`badge ${statusClass[status] || ''}`}>{humanizeStatus(status)}</span>; }
 
     function GatePassRequestModule() {
       const emptyForm = { destination: '', reason: '', leave_at: '', return_by: '' };
@@ -1754,7 +1841,7 @@
                   {passes.map(p => (
                     <tr key={p.id}>
                       <td>{p.id}</td><td><b>{p.destination}</b></td><td>{p.reason}</td>
-                      <td>{new Date(p.leave_at).toLocaleString()}</td><td>{new Date(p.return_by).toLocaleString()}</td>
+                      <td>{formatIstDateTime(p.leave_at)}</td><td>{formatIstDateTime(p.return_by)}</td>
                       <td><StatusBadge status={p.status} /></td>
                       <td>{p.status === 'REJECTED' ? (p.reject_reason || 'No reason') : p.reviewed_by ? `By ${p.reviewed_by}` : 'Pending'}</td>
                     </tr>
@@ -1830,20 +1917,20 @@
         <div className="card">
           <h3>Gate Pass Requests <span className="badge badge-gold">{pendingCount} PENDING</span></h3>
           <div style={{ display: 'flex', gap: '6px', margin: '10px 0' }}>
-            {[['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['', 'All']].map(([value, label]) => (
+            {[['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['EXPIRED', 'Expired'], ['', 'All']].map(([value, label]) => (
               <button key={label} className={`nav-btn ${filter === value ? 'active' : ''}`} onClick={() => setFilter(value)}>{label}</button>
             ))}
           </div>
           {msg && <p style={{ fontWeight: 600, fontSize: '13px', marginBottom: '8px' }}>{msg}</p>}
           {passes.length === 0 ? <p className="muted" style={{ fontSize: '13px' }}>No gate passes here.</p> : (
             <table>
-              <thead><tr><th>#</th><th>Student</th><th>Room</th><th>Destination</th><th>Leaving</th><th>Status</th><th>Action</th></tr></thead>
+              <thead><tr><th>#</th><th>Student</th><th>Room</th><th>Destination</th><th>Leaving</th><th>Return by</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 {passes.map(p => (
                   <tr key={p.id}>
                     <td>{p.id}</td><td><b>{p.student_name}</b><br /><span className="mono muted">{p.roll_no}</span></td>
                     <td>{p.hostel_block}, {p.room_number}</td><td><b>{p.destination}</b><br /><span className="muted" style={{ fontSize: '11px' }}>{p.reason}</span></td>
-                    <td>{new Date(p.leave_at).toLocaleString()}</td><td><StatusBadge status={p.status} /></td>
+                    <td>{formatIstDateTime(p.leave_at)}</td><td>{formatIstDateTime(p.return_by)}</td><td><StatusBadge status={p.status} /></td>
                     <td>
                       {p.status === 'PENDING' ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '160px' }}>
@@ -1851,7 +1938,7 @@
                           <input className="input" style={{ padding: '4px 8px' }} placeholder="Reject reason" value={reasons[p.id] || ''} onChange={e => setReasons({ ...reasons, [p.id]: e.target.value })} />
                           <button className="btn-danger" style={{ padding: '6px 10px' }} onClick={() => review(p.id, 'reject')}><i className="fa-solid fa-xmark"></i> Reject</button>
                         </div>
-                      ) : p.status === 'REJECTED' ? (p.reject_reason || 'Rejected') : `By ${p.reviewed_by}`}
+                      ) : p.status === 'REJECTED' ? (p.reject_reason || 'Rejected') : p.status === 'EXPIRED' ? 'Departure time passed' : `By ${p.reviewed_by || 'Warden'}`}
                     </td>
                   </tr>
                 ))}
@@ -1942,14 +2029,16 @@
 
     function VacationModule() {
       const [leaves, setLeaves] = useState([]);
-      const [reason, setReason] = useState('Festival Vacation Leave');
-      const [dest, setDest] = useState('Home (Chandigarh)');
+      const [reason, setReason] = useState('');
+      const [dest, setDest] = useState('');
+      const [startDate, setStartDate] = useState('');
+      const [returnDate, setReturnDate] = useState('');
       useEffect(() => { loadLeaves(); }, []);
       async function loadLeaves() { const res = await apiRequest('/vacation-leaves'); if (res.success) setLeaves(res.leaves); }
       async function handleApply(e) {
         e.preventDefault();
-        const res = await apiRequest('/vacation-leaves', 'POST', { reason, destination: dest, start_date: '2026-10-15', return_date: '2026-10-22', parent_phone: '+91 9812345678' });
-        alert(res.message); if (res.success) loadLeaves();
+        const res = await apiRequest('/vacation-leaves', 'POST', { reason, destination: dest, start_date: startDate, return_date: returnDate });
+        alert(res.message); if (res.success) { setReason(''); setDest(''); setStartDate(''); setReturnDate(''); loadLeaves(); }
       }
       return (
         <div className="grid-2">
@@ -1958,13 +2047,14 @@
             <form onSubmit={handleApply} style={{ marginTop: '10px' }}>
               <div className="form-group"><label>Reason</label><input className="input" value={reason} onChange={e => setReason(e.target.value)} required /></div>
               <div className="form-group"><label>Destination</label><input className="input" value={dest} onChange={e => setDest(e.target.value)} required /></div>
+              <div className="grid-2"><div className="form-group"><label>Leaving date</label><input type="date" className="input" min={istToday()} value={startDate} onChange={e => setStartDate(e.target.value)} required /></div><div className="form-group"><label>Return date</label><input type="date" className="input" min={startDate || istToday()} value={returnDate} onChange={e => setReturnDate(e.target.value)} required /></div></div>
               <button type="submit" className="btn">Submit Leave</button>
             </form>
           </div>
           <div className="card">
             <h3>My Applied Passes</h3>
             <ul style={{ paddingLeft: '18px', marginTop: '8px' }}>
-              {leaves.map(l => <li key={l.id} style={{ marginBottom: '8px', fontSize: '13.5px' }}><b>{l.reason}</b> to {l.destination} — <span className={`badge ${l.status === 'APPROVED' ? 'badge-success' : 'badge-gold'}`}>{l.status}</span></li>)}
+              {leaves.map(l => <li key={l.id} style={{ marginBottom: '8px', fontSize: '13.5px' }}><b>{l.reason}</b> to {l.destination}<br/><span className="muted">{l.start_date || '—'} → {l.return_date || '—'}</span> — <StatusBadge status={l.status}/></li>)}
             </ul>
           </div>
         </div>
@@ -2022,7 +2112,7 @@
           <div className="card">
             <h3>My Complaints</h3>
             <ul style={{ paddingLeft: '18px', marginTop: '8px' }}>
-              {complaints.map(c => <li key={c.id} style={{ marginBottom: '8px', fontSize: '13.5px' }}><b>[{c.category}] {c.title}</b> — <span className={`badge ${c.status === 'resolved' ? 'badge-success' : 'badge-gold'}`}>{c.status}</span></li>)}
+              {complaints.map(c => <li key={c.id} style={{ marginBottom: '8px', fontSize: '13.5px' }}><b>[{c.category}] {c.title}</b> — <StatusBadge status={c.status}/></li>)}
             </ul>
           </div>
         </div>
@@ -2040,7 +2130,7 @@
             <tbody>
               {movements.map(m => (
                 <tr key={m.id}>
-                  <td>{new Date(m.scanned_at).toLocaleString()}</td><td><b>{m.movement_type}</b></td><td>{m.gate_location}</td><td>{m.scanned_by_guard}</td>
+                  <td>{formatIstDateTime(m.scanned_at)}</td><td><b>{humanizeStatus(m.movement_type)}</b></td><td>{m.gate_location}</td><td>{m.scanned_by_guard}</td>
                   <td><span className={`badge ${m.is_late ? 'badge-danger' : 'badge-success'}`}>{m.is_late ? `LATE (${m.late_minutes}m)` : 'ON TIME'}</span></td>
                 </tr>
               ))}
@@ -2252,7 +2342,7 @@
                       <span className="badge">Curfew 8:30 PM</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', fontSize: '13px' }}>
-                      <span>Last Exit: <b className="mono">{lastExit ? new Date(lastExit.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}</b></span>
+                      <span>Last Exit: <b className="mono">{lastExit ? formatIstTime(lastExit.scanned_at) : '--'}</b></span>
                       <span>Last Entry: <b className="mono">{lastEntry ? new Date(lastEntry.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}</b></span>
                     </div>
                   </div>

@@ -37,8 +37,9 @@ async function initializeDatabase() {
       }
       await Promise.all(ALL_MODELS.map(model => model.init()));
       await seedDatabase();
-      await ensureGuard();
       await roundState();
+      await removeKnownDemoArtifacts();
+      await ensureGuard();
       console.log('MongoDB connected and initialized.');
     })().catch(error => {
       databaseReady = null;
@@ -164,8 +165,49 @@ function buildRooms() {
 const ROOMS = buildRooms();
 
 function getIstNow() {
-  const ist = new Date(Date.now() + 330 * 60000);
-  return { day: ist.getUTCDay(), minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes(), date: ist.toISOString().split('T')[0] };
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(new Date());
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const weekdays = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return {
+    day: weekdays[value.weekday], minutes: Number(value.hour) * 60 + Number(value.minute),
+    date: `${value.year}-${value.month}-${value.day}`
+  };
+}
+
+function istDateKey(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${fields.year}-${fields.month}-${fields.day}`;
+}
+
+function istMinutesOf(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return 0;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return Number(fields.hour) * 60 + Number(fields.minute);
+}
+
+function movementLateStatus(type, scannedAt) {
+  const lateMinutes = type === 'ENTRY' ? Math.max(0, istMinutesOf(scannedAt) - CURFEW_MINUTES) : 0;
+  return { is_late: lateMinutes > 0, late_minutes: lateMinutes };
+}
+
+function istLocalDateTimeToIso(value) {
+  if (!value) return null;
+  if (/(?:Z|[+-]\d\d:\d\d)$/i.test(value)) {
+    const instant = new Date(value);
+    return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
+  }
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  const [, year, month, day, hour, minute] = match;
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute)) - 330 * 60000).toISOString();
 }
 
 function getCurrentMeal(minutes) {
@@ -310,7 +352,7 @@ const GatePass = model('GatePass', new Schema({
   reason: String,
   leave_at: String,
   return_by: String,
-  status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
+  status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'], default: 'PENDING' },
   reject_reason: { type: String, default: null },
   created_at: { type: String, default: nowIso },
   reviewed_at: { type: String, default: null },
@@ -408,7 +450,9 @@ const Complaint = model('Complaint', new Schema({
   title: String,
   description: String,
   status: { type: String, default: 'submitted' },
-  created_at: { type: String, default: nowIso }
+  created_at: { type: String, default: nowIso },
+  updated_at: { type: String, default: nowIso },
+  reviewed_by: { type: String, default: null }
 }, opts));
 
 const Notice = model('Notice', new Schema({
@@ -473,7 +517,86 @@ async function nextId(name, count = 1) {
 }
 
 async function getUser(id) {
-  return clean(await User.findOne({ id }).lean());
+  const user = clean(await User.findOne({ id }).lean());
+  if (!user || user.role !== 'student') return user;
+  const round = await AllotmentRound.findOne({ _id: 'current' }).lean();
+  const assignment = round?.status === 'PUBLISHED' ? await AllotmentAssignment.findOne({ user_id: user.id }).lean() : null;
+  const room = assignment ? describeRoom(assignment.room_id) : null;
+  const hostel = room && HOSTELS.find(h => h.id === room.hostel_id);
+  if (room && hostel?.gender === user.gender) {
+    user.hostel_block = room.hostel;
+    user.room_number = room.number;
+  } else {
+    user.hostel_block = 'Not Allotted';
+    user.room_number = '-';
+  }
+  return user;
+}
+
+async function removeKnownDemoArtifacts() {
+  // This single group was explicitly identified as accidental demo data.
+  await User.updateOne({ email: 'warden@campusedge.edu', role: 'admin', hostel_block: /^Hostel J$/ }, { $set: { hostel_block: 'Warden Office', room_number: 'Office' } });
+  const group = await Group.findOne({ id: 69, name: /^Yolo svd$/i }).lean();
+  if (group) {
+    const members = await GroupMember.find({ group_id: group.id }).lean();
+    const userIds = members.map(member => member.user_id);
+    await Promise.all([
+      GroupMember.deleteMany({ group_id: group.id }), AllotmentAssignment.deleteMany({ group_id: group.id }),
+      AllotmentResult.deleteOne({ group_id: group.id }), Group.deleteOne({ id: group.id }),
+      ...(userIds.length ? [AllotmentAssignment.deleteMany({ user_id: { $in: userIds } }), AllotmentPrevious.deleteMany({ user_id: { $in: userIds } })] : [])
+    ]);
+    console.log('Removed the known accidental demo allotment group #69.');
+  }
+  const groups = await Group.find({}).lean();
+  const memberships = await GroupMember.find({}).lean();
+  const memberIds = [...new Set(memberships.map(member => member.user_id))];
+  const students = memberIds.length ? await User.find({ id: { $in: memberIds } }, { id: 1, role: 1, gender: 1 }).lean() : [];
+  const usersById = new Map(students.map(student => [student.id, student]));
+  const membersByGroup = new Map();
+  memberships.forEach(member => {
+    if (!membersByGroup.has(member.group_id)) membersByGroup.set(member.group_id, []);
+    membersByGroup.get(member.group_id).push(member);
+  });
+  const invalidMemberships = [];
+  const emptyGroups = [];
+  const leaderFixes = [];
+  for (const row of groups) {
+    const rows = membersByGroup.get(row.id) || [];
+    const valid = rows.filter(member => usersById.get(member.user_id)?.role === 'student' && usersById.get(member.user_id)?.gender === row.gender);
+    invalidMemberships.push(...rows.filter(member => !valid.includes(member)));
+    if (!valid.length) emptyGroups.push(row.id);
+    else if (!valid.some(member => member.user_id === row.leader_id)) leaderFixes.push({ updateOne: { filter: { id: row.id }, update: { $set: { leader_id: valid[0].user_id } } } });
+  }
+  if (invalidMemberships.length) await GroupMember.deleteMany({ $or: invalidMemberships.map(member => ({ group_id: member.group_id, user_id: member.user_id })) });
+  if (emptyGroups.length) await Promise.all([
+    Group.deleteMany({ id: { $in: emptyGroups } }),
+    AllotmentResult.deleteMany({ group_id: { $in: emptyGroups } }),
+    AllotmentAssignment.deleteMany({ group_id: { $in: emptyGroups } })
+  ]);
+  if (leaderFixes.length) await Group.bulkWrite(leaderFixes);
+  const demoStudent = await User.findOne({ email: 'naman@campusedge.edu', role: 'student' }).lean();
+  const round = await AllotmentRound.findOne({ _id: 'current' }).lean();
+  if (demoStudent && round?.status === 'OPEN' && !(await GroupMember.exists({ user_id: demoStudent.id }))) {
+    const id = await nextId('groups');
+    const invite_code = await uniqueInviteCode();
+    const created_at = nowIso();
+    const preferences = HOSTELS.filter(hostel => hostel.gender === demoStudent.gender).map(hostel => hostel.id);
+    await Group.create({ id, name: `${demoStudent.name} · ${demoStudent.roll_no}`, leader_id: demoStudent.id, gender: demoStudent.gender, invite_code, preferences, created_at });
+    await GroupMember.create({ group_id: id, user_id: demoStudent.id, joined_at: created_at });
+  }
+  if ((await AllotmentRound.findOne({ _id: 'current', status: 'PUBLISHED' }).lean())) {
+    const assignments = await AllotmentAssignment.find({}).lean();
+    const ids = [...new Set(assignments.map(assignment => assignment.user_id))];
+    const students = await User.find({ id: { $in: ids } }, { id: 1, gender: 1, role: 1 }).lean();
+    const byId = new Map(students.map(student => [student.id, student]));
+    const invalid = assignments.filter(assignment => {
+      const room = describeRoom(assignment.room_id);
+      const hostel = room && HOSTELS.find(h => h.id === room.hostel_id);
+      const student = byId.get(assignment.user_id);
+      return student?.role !== 'student' || !hostel || hostel.gender !== student?.gender;
+    }).map(assignment => assignment.user_id);
+    if (invalid.length) await AllotmentAssignment.deleteMany({ user_id: { $in: invalid } });
+  }
 }
 
 function newInviteCode() {
@@ -511,8 +634,8 @@ async function seedDatabase() {
 
   const firstId = await nextId('users', 203);
   const users = [
-    { id: firstId, roll_no: '1024170407', name: 'Naman Bansal', email: 'naman@campusedge.edu', password_hash: demoHash, role: 'student', gender: 'M', cgpa: 8.62, hostel_block: 'Hostel J', room_number: '213', phone: '+91 8427338684', guardian_name: 'Deepak Bansal', guardian_phone: '+91 9812345678', address: 'Budhlada, Mansa, Punjab', course: 'B.Tech Computer Science & Engineering', year: '3rd Year (Semester 5)' },
-    { id: firstId + 1, roll_no: 'WARDEN01', name: 'Hostel Warden', email: 'warden@campusedge.edu', password_hash: hashPassword(DEMO_WARDEN_PASSWORD), role: 'admin', hostel_block: 'Hostel J', room_number: 'Office', phone: '+91 9876500000' },
+    { id: firstId, roll_no: '1024170407', name: 'Naman Bansal', email: 'naman@campusedge.edu', password_hash: demoHash, role: 'student', gender: 'M', cgpa: 8.62, hostel_block: 'Not Allotted', room_number: '-', phone: '+91 8427338684', guardian_name: 'Deepak Bansal', guardian_phone: '+91 9812345678', address: 'Budhlada, Mansa, Punjab', course: 'B.Tech Computer Science & Engineering', year: '3rd Year (Semester 5)' },
+    { id: firstId + 1, roll_no: 'WARDEN01', name: 'Hostel Warden', email: 'warden@campusedge.edu', password_hash: hashPassword(DEMO_WARDEN_PASSWORD), role: 'admin', hostel_block: 'Warden Office', room_number: 'Office', phone: '+91 9876500000' },
     { id: firstId + 2, roll_no: 'GUARD01', name: 'Guard Rajesh Singh', email: 'guard@campusedge.edu', password_hash: hashPassword(DEMO_GUARD_PASSWORD), role: 'guard', gender: 'M', hostel_block: 'Main Gate 1', room_number: 'Security Post', phone: '+91 9876543210', address: 'Main Security Gate, TIET' }
   ];
   const students = [];
@@ -536,6 +659,10 @@ async function seedDatabase() {
   const members = [];
   const usedCodes = new Set();
   let created = Date.now() - 86400000 * 7;
+  const namanInvite = await uniqueInviteCode();
+  groups.push({ id: 1, name: 'Naman Bansal · 1024170407', leader_id: naman.id, gender: 'M', invite_code: namanInvite, preferences: ['A', 'B'], created_at: new Date(created).toISOString() });
+  members.push({ group_id: 1, user_id: naman.id, joined_at: new Date(created).toISOString() });
+  usedCodes.add(namanInvite);
   ['M', 'F'].forEach(gender => {
     const pool = students.filter(s => s.gender === gender).sort(() => rand() - 0.5);
     const hostelIds = HOSTELS.filter(h => h.gender === gender).map(h => h.id);
@@ -561,9 +688,13 @@ async function seedDatabase() {
 
   const ago = ms => new Date(Date.now() - ms).toISOString();
   await nextId('movements', 2);
+  const sampleExitAt = new Date(Date.now() - 20 * 60000).toISOString();
+  const sampleEntryAt = new Date(Date.now() - 10 * 60000).toISOString();
+  const exitStatus = movementLateStatus('EXIT', sampleExitAt);
+  const entryStatus = movementLateStatus('ENTRY', sampleEntryAt);
   await Movement.insertMany([
-    { id: 1, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, movement_type: 'EXIT', gate_location: 'Main Gate 1', scanned_at: ago(14400000), scanned_by_guard: 'Guard Rajesh', is_late: false, late_minutes: 0, qr_token_id: 'pass-init-1' },
-    { id: 2, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, movement_type: 'ENTRY', gate_location: 'Main Gate 1', scanned_at: ago(7200000), scanned_by_guard: 'Guard Suresh', is_late: true, late_minutes: 35, qr_token_id: 'pass-init-2' }
+    { id: 1, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, movement_type: 'EXIT', gate_location: 'Main Gate 1', scanned_at: sampleExitAt, scanned_by_guard: 'Guard Rajesh', ...exitStatus, qr_token_id: 'pass-init-1' },
+    { id: 2, student_id: naman.id, roll_no: naman.roll_no, student_name: naman.name, hostel_block: naman.hostel_block, room_number: naman.room_number, movement_type: 'ENTRY', gate_location: 'Main Gate 1', scanned_at: sampleEntryAt, scanned_by_guard: 'Guard Suresh', ...entryStatus, qr_token_id: 'pass-init-2' }
   ]);
   await nextId('wallets', 1);
   await MessWallet.create({ id: 1, student_id: naman.id, total_recharged: 12000, current_points: 12000, is_activated: true });
@@ -644,17 +775,20 @@ async function groupSummaries(filter = {}) {
   const groups = await Group.find(filter).lean();
   if (!groups.length) return [];
   const members = await GroupMember.find({ group_id: { $in: groups.map(g => g.id) } }).sort({ joined_at: 1, user_id: 1 }).lean();
-  const users = await User.find({ id: { $in: members.map(m => m.user_id) } }, { id: 1, cgpa: 1 }).lean();
-  const cgpaById = new Map(users.map(u => [u.id, u.cgpa || 0]));
+  const users = await User.find({ id: { $in: members.map(m => m.user_id) } }, { id: 1, cgpa: 1, gender: 1, role: 1 }).lean();
+  const usersById = new Map(users.map(u => [u.id, u]));
   const byGroup = new Map();
   members.forEach(m => {
     if (!byGroup.has(m.group_id)) byGroup.set(m.group_id, []);
     byGroup.get(m.group_id).push(m.user_id);
   });
   return groups.map(g => {
-    const ids = byGroup.get(g.id) || [];
+    const rawIds = byGroup.get(g.id) || [];
+    // Never allot a group that contains a staff account or a student from the other hostel gender.
+    const ids = rawIds.filter(id => usersById.get(id)?.role === 'student' && usersById.get(id)?.gender === g.gender);
+    if (ids.length !== rawIds.length) return null;
     if (!ids.length) return null;
-    const avg = ids.reduce((sum, id) => sum + (cgpaById.get(id) || 0), 0) / ids.length;
+    const avg = ids.reduce((sum, id) => sum + (usersById.get(id)?.cgpa || 0), 0) / ids.length;
     return { id: g.id, name: g.name, gender: g.gender, leader_id: g.leader_id, invite_code: g.invite_code, preferences: g.preferences, created_at: g.created_at, size: ids.length, avg_cgpa: round2(avg), member_ids: ids };
   }).filter(Boolean);
 }
@@ -694,17 +828,35 @@ async function publicGroup(group, viewerId) {
 }
 
 function splitRooms(freeRooms, size) {
-  const pool = [...freeRooms].sort((a, b) => b.capacity - a.capacity);
-  const picked = [];
-  let left = size;
-  while (left > 0) {
-    const room = pool.find(r => r.capacity <= left) || pool.filter(r => r.capacity > left).sort((a, b) => a.capacity - b.capacity)[0];
-    if (!room) return null;
-    picked.push(room);
-    pool.splice(pool.indexOf(room), 1);
-    left -= room.capacity;
+  const rooms = [...freeRooms].sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+  const floorOf = room => room.number.slice(0, -2);
+  const score = selection => {
+    const floors = new Set(selection.map(floorOf));
+    const nums = selection.map(room => Number(room.number)).sort((a, b) => a - b);
+    const gaps = nums.slice(1).reduce((sum, n, i) => sum + Math.max(0, n - nums[i] - 1), 0);
+    return floors.size * 1000 + gaps * 10 + selection.length;
+  };
+  for (let count = 2; count <= Math.min(size, 4); count++) {
+    let best = null;
+    let bestScore = Infinity;
+    const choose = (start, selected, capacity) => {
+      if (capacity >= size) {
+        const candidateScore = score(selected);
+        if (candidateScore < bestScore) { best = [...selected]; bestScore = candidateScore; }
+        return;
+      }
+      if (selected.length === count) return;
+      for (let i = start; i < rooms.length; i++) {
+        if (capacity + rooms[i].capacity + (count - selected.length - 1) < size) continue;
+        selected.push(rooms[i]);
+        choose(i + 1, selected, capacity + rooms[i].capacity);
+        selected.pop();
+      }
+    };
+    choose(0, [], 0);
+    if (best) return best;
   }
-  return picked;
+  return null;
 }
 
 async function runAllotment() {
@@ -775,7 +927,7 @@ function shortName(name) {
 }
 
 function publicReview(r) {
-  return { id: r.id, room_id: r.room_id, name: shortName(r.user_name), overall: r.overall, cleanliness: r.cleanliness, ventilation: r.ventilation, furniture: r.furniture, noise: r.noise, comment: r.comment, semester: r.semester, created_at: r.created_at, updated_at: r.updated_at };
+  return { id: r.id, room_id: r.room_id, room: describeRoom(r.room_id), name: shortName(r.user_name), overall: r.overall, cleanliness: r.cleanliness, ventilation: r.ventilation, furniture: r.furniture, noise: r.noise, comment: r.comment, semester: r.semester, created_at: r.created_at, updated_at: r.updated_at };
 }
 
 function hostelRatingSummaries(ratings) {
@@ -855,7 +1007,7 @@ function createSignedQr(student, passType, extra = {}, reqHost = 'localhost:5000
   const tokenId = `qr-${passType.toLowerCase()}-${student.id}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   const payload = {
     tokenId, studentId: student.id, rollNo: student.roll_no, email: student.email,
-    studentName: student.name, hostelBlock: student.hostel_block || 'Hostel J', roomNumber: student.room_number || '213',
+    studentName: student.name, hostelBlock: student.hostel_block || 'Not Allotted', roomNumber: student.room_number || '-',
     passType, issuedAt, expiresAt, gateLocation: extra.gateLocation || 'Main Gate 1', targetHostel: extra.targetHostel || null
   };
   const rawSig = `${tokenId}:${payload.studentId}:${payload.rollNo}:${payload.email}:${passType}:${issuedAt}:${expiresAt}`;
@@ -876,27 +1028,43 @@ function decodeMovementQr(data) {
 }
 
 async function lastMovementsByStudent() {
-  const all = await Movement.find({}).sort({ id: 1 }).lean();
+  const studentIds = await User.distinct('id', { role: 'student' });
+  const all = await Movement.find({ student_id: { $in: studentIds } }).sort({ id: 1 }).lean();
   const last = new Map();
   all.forEach(m => last.set(m.roll_no, m));
   return { all, last };
 }
 
+function decorateMovement(movement) {
+  return { ...movement, ...movementLateStatus(movement.movement_type, movement.scanned_at) };
+}
+
+async function expirePastGatePasses() {
+  const pending = await GatePass.find({ status: 'PENDING' }).lean();
+  const now = Date.now();
+  const expiredIds = pending.filter(pass => {
+    const parsed = istLocalDateTimeToIso(pass.leave_at);
+    return parsed && new Date(parsed).getTime() < now;
+  }).map(pass => pass.id);
+  if (expiredIds.length) await GatePass.updateMany({ id: { $in: expiredIds }, status: 'PENDING' }, { $set: { status: 'EXPIRED' } });
+}
+
 app.get('/api/status', (req, res) => res.json({ success: true, message: 'CampusEDGE Backend is running!', version: '3.0.0', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
 
-app.get('/api/qr/verify', (req, res) => {
+app.get('/api/qr/verify', async (req, res) => {
   const data = req.query.data;
   if (!data) return res.status(400).json({ success: false, message: 'Missing QR payload data.' });
   try {
     const { payload, isExpired, isSignatureValid } = decodeMovementQr(data);
     if (!payload) return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
+    const currentStudent = isSignatureValid ? await getUser(payload.studentId) : null;
     return res.json({
       success: true,
       valid: isSignatureValid && !isExpired,
       isExpired,
       isSignatureValid,
       payload,
-      student: { name: payload.studentName, roll_no: payload.rollNo, email: payload.email, hostel_block: payload.hostelBlock, room_number: payload.roomNumber }
+      student: currentStudent ? { name: currentStudent.name, roll_no: currentStudent.roll_no, email: currentStudent.email, hostel_block: currentStudent.hostel_block, room_number: currentStudent.room_number } : { name: payload.studentName, roll_no: payload.rollNo, email: payload.email, hostel_block: payload.hostel_block || payload.hostelBlock, room_number: payload.roomNumber }
     });
   } catch (e) {
     return res.status(400).json({ success: false, message: 'Invalid or corrupt QR Pass data.' });
@@ -989,7 +1157,7 @@ app.get('/api/student/dashboard', async (req, res) => {
       current_movement_status: (lastMovement && lastMovement.movement_type === 'EXIT') ? 'OUTSIDE_HOSTEL' : 'INSIDE_HOSTEL',
       last_movement: lastMovement,
       mess_wallet: { current_points: w.current_points || 0, total_recharged: w.total_recharged || 0, is_activated: w.is_activated || false, min_required_deposit: w.min_required_deposit || 10000 },
-      stats: { total_movements: movements.length, late_entries_count: movements.filter(m => m.is_late).length, pending_complaints: complaints.filter(c => c.status !== 'resolved').length, unpaid_bills_count: unpaidBills },
+      stats: { total_movements: movements.length, late_entries_count: movements.map(decorateMovement).filter(m => m.is_late).length, pending_complaints: complaints.filter(c => c.status !== 'resolved').length, unpaid_bills_count: unpaidBills },
       visitor_passes: cleanAll(visitorPasses),
       recent_notices: cleanAll(notices),
       recent_transactions: cleanAll(transactions)
@@ -1008,10 +1176,21 @@ app.post('/api/qr/generate/movement', async (req, res) => {
 app.post('/api/qr/generate/visitor', async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
+  if (user.role !== 'student') return res.status(403).json({ success: false, message: 'Only students can create visitor passes.' });
   const b = req.body || {};
+  const hostelId = HOSTELS.find(h => h.name === b.target_hostel && h.gender === user.gender && h.name !== user.hostel_block)?.id;
+  const room = hostelId ? describeRoom(`${hostelId}-${String(b.target_room || '').trim()}`) : null;
+  if (!room) return res.status(400).json({ success: false, message: 'Choose an eligible hostel and a valid room.' });
   const qrData = createSignedQr(user, 'INTER_HOSTEL_VISITOR', { targetHostel: b.target_hostel }, req.headers.host || 'localhost:5000');
-  const pass = await VisitorPass.create({ id: await nextId('visitor_passes'), student_id: user.id, roll_no: user.roll_no, visitor_name: user.name, visitor_roll: user.roll_no, target_hostel: b.target_hostel || 'Hostel C', target_room: b.target_room || '101', visit_date: new Date().toISOString().split('T')[0], purpose: b.purpose || 'Academic Work', status: 'APPROVED' });
+  const pass = await VisitorPass.create({ id: await nextId('visitor_passes'), student_id: user.id, roll_no: user.roll_no, visitor_name: user.name, visitor_roll: user.roll_no, target_hostel: b.target_hostel, target_room: String(b.target_room).trim(), visit_date: getIstNow().date, purpose: b.purpose || 'Academic Work', status: 'APPROVED' });
   res.json({ success: true, message: 'Visitor Pass generated.', pass: clean(pass.toObject()), qr_payload: qrData.qrString, verification_url: qrData.verificationUrl });
+});
+
+app.get('/api/visitor/hostels', async (req, res) => {
+  const user = await requireStudent(req, res);
+  if (!user) return;
+  const hostels = HOSTELS.filter(h => h.gender === user.gender && h.name !== user.hostel_block);
+  res.json({ success: true, hostels: hostels.map(hostel => ({ ...hostelSummary(hostel), rooms: ROOMS.filter(room => room.hostel_id === hostel.id).map(room => room.number) })) });
 });
 
 app.get('/api/mess/wallet', async (req, res) => {
@@ -1039,7 +1218,7 @@ app.post('/api/mess/recharge', async (req, res) => {
     }
   }
   if (!wallet.is_activated && wallet.total_recharged + amount < wallet.min_required_deposit) {
-    return res.status(400).json({ success: false, message: `Mandatory Initial Recharge Rule: Minimum 50% (₹${wallet.min_required_deposit}) deposit required.` });
+    return res.status(400).json({ success: false, message: `The initial wallet activation requires at least ₹${wallet.min_required_deposit}.` });
   }
   let updated = await MessWallet.findOneAndUpdate({ student_id: user.id }, { $inc: { total_recharged: amount, current_points: amount }, $set: { updated_at: nowIso() } }, { returnDocument: 'after' }).lean();
   if (!updated.is_activated && updated.total_recharged >= updated.min_required_deposit) {
@@ -1152,8 +1331,29 @@ app.post('/api/vacation-leaves', async (req, res) => {
   if (!user) return;
   const b = req.body || {};
   if (!String(b.reason || '').trim() || !String(b.destination || '').trim()) return res.status(400).json({ success: false, message: 'Reason and destination are required.' });
-  const leave = await VacationLeave.create({ id: await nextId('vacation_leaves'), student_id: user.id, roll_no: user.roll_no, reason: b.reason, destination: b.destination, start_date: b.start_date || '2026-10-15', return_date: b.return_date || '2026-10-22', parent_phone: b.parent_phone || user.guardian_phone || '+91 9812345678', status: 'APPROVED' });
-  res.json({ success: true, message: 'Vacation Leave Pass Approved!', leave: clean(leave.toObject()) });
+  if (!b.start_date || !b.return_date || b.return_date < b.start_date) return res.status(400).json({ success: false, message: 'Choose valid departure and return dates.' });
+  const leave = await VacationLeave.create({ id: await nextId('vacation_leaves'), student_id: user.id, roll_no: user.roll_no, reason: String(b.reason).trim(), destination: String(b.destination).trim(), start_date: b.start_date, return_date: b.return_date, parent_phone: b.parent_phone || user.guardian_phone || '', status: 'PENDING' });
+  res.status(201).json({ success: true, message: 'Vacation leave request submitted for warden review.', leave: clean(leave.toObject()) });
+});
+
+app.get('/api/admin/vacation-leaves', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const status = String(req.query.status || '').toUpperCase();
+  const filter = status ? { status } : {};
+  const leaves = await VacationLeave.find(filter).sort({ id: -1 }).lean();
+  const users = await Promise.all([...new Set(leaves.map(leave => leave.student_id))].map(id => getUser(id)));
+  const byId = new Map(users.filter(Boolean).map(student => [student.id, student]));
+  res.json({ success: true, leaves: leaves.map(leave => clean({ ...leave, student_name: byId.get(leave.student_id)?.name, hostel_block: byId.get(leave.student_id)?.hostel_block, room_number: byId.get(leave.student_id)?.room_number })) });
+});
+
+app.patch('/api/admin/vacation-leaves/:id/status', async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const status = String(req.body?.status || '').toUpperCase();
+  if (!['APPROVED', 'REJECTED'].includes(status)) return res.status(400).json({ success: false, message: 'Choose APPROVED or REJECTED.' });
+  const leave = await VacationLeave.findOneAndUpdate({ id: Number(req.params.id), status: 'PENDING' }, { $set: { status, reviewed_at: nowIso(), reviewed_by: admin.name } }, { returnDocument: 'after' }).lean();
+  if (!leave) return res.status(404).json({ success: false, message: 'Pending vacation request not found.' });
+  res.json({ success: true, message: `Vacation leave ${status.toLowerCase()}.`, leave: clean(leave) });
 });
 
 app.get('/api/holidays', async (req, res) => res.json({ success: true, holidays: cleanAll(await Holiday.find({}).lean()) }));
@@ -1175,10 +1375,45 @@ app.post('/api/complaints', async (req, res) => {
   res.json({ success: true, message: 'Complaint submitted!', complaint: clean(complaint.toObject()) });
 });
 
+app.get('/api/admin/complaints', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  const complaints = await Complaint.find({}).sort({ id: -1 }).lean();
+  const users = await Promise.all([...new Set(complaints.map(complaint => complaint.student_id))].map(id => getUser(id)));
+  const byId = new Map(users.filter(Boolean).map(student => [student.id, student]));
+  res.json({ success: true, complaints: complaints.map(complaint => clean({ ...complaint, student_name: byId.get(complaint.student_id)?.name, hostel_block: byId.get(complaint.student_id)?.hostel_block, room_number: byId.get(complaint.student_id)?.room_number })) });
+});
+
+app.patch('/api/admin/complaints/:id/status', async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const status = String(req.body?.status || '').toLowerCase();
+  if (!['submitted', 'in_progress', 'resolved'].includes(status)) return res.status(400).json({ success: false, message: 'Choose a valid complaint status.' });
+  const complaint = await Complaint.findOneAndUpdate({ id: Number(req.params.id) }, { $set: { status, updated_at: nowIso(), reviewed_by: admin.name } }, { returnDocument: 'after' }).lean();
+  if (!complaint) return res.status(404).json({ success: false, message: 'Complaint not found.' });
+  res.json({ success: true, message: 'Complaint status updated.', complaint: clean(complaint) });
+});
+
+app.post('/api/admin/notices', async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const body = req.body || {};
+  const title = String(body.title || '').trim();
+  const content = String(body.content || '').trim();
+  if (!title || !content) return res.status(400).json({ success: false, message: 'Notice title and message are required.' });
+  const date = getIstNow().date;
+  const notice = await Notice.create({ id: await nextId('notices'), title: title.slice(0, 140), category: String(body.category || 'Hostel Notice').trim(), date, content: content.slice(0, 2000), posted_by: admin.name, is_important: Boolean(body.is_important) });
+  res.status(201).json({ success: true, message: 'Notice published.', notice: clean(notice.toObject()) });
+});
+
+app.get('/api/admin/notices', async (req, res) => {
+  if (!await requireAdmin(req, res)) return;
+  res.json({ success: true, notices: cleanAll(await Notice.find({}).sort({ id: -1 }).lean()) });
+});
+
 app.get('/api/movements', async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
-  res.json({ success: true, movements: cleanAll(await Movement.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
+  res.json({ success: true, movements: (await Movement.find({ student_id: user.id }).sort({ id: -1 }).lean()).map(decorateMovement) });
 });
 
 app.post('/api/gatepass', async (req, res) => {
@@ -1186,30 +1421,41 @@ app.post('/api/gatepass', async (req, res) => {
   if (!user) return;
   const { destination, reason, leave_at, return_by } = req.body || {};
   if (!destination || !reason || !leave_at || !return_by) return res.status(400).json({ success: false, message: 'All fields are required.' });
-  if (new Date(return_by) <= new Date(leave_at)) return res.status(400).json({ success: false, message: 'Return time must be after leaving time.' });
-  const pass = await GatePass.create({ id: await nextId('gate_passes'), student_id: user.id, roll_no: user.roll_no, student_name: user.name, hostel_block: user.hostel_block, room_number: user.room_number, destination, reason, leave_at, return_by, status: 'PENDING' });
+  const leaveIso = istLocalDateTimeToIso(leave_at);
+  const returnIso = istLocalDateTimeToIso(return_by);
+  if (!leaveIso || !returnIso || new Date(returnIso) <= new Date(leaveIso)) return res.status(400).json({ success: false, message: 'Choose valid leave and return times; return must be later than departure.' });
+  const pass = await GatePass.create({ id: await nextId('gate_passes'), student_id: user.id, roll_no: user.roll_no, student_name: user.name, hostel_block: user.hostel_block, room_number: user.room_number, destination, reason, leave_at: leaveIso, return_by: returnIso, status: 'PENDING' });
   res.json({ success: true, message: 'Gate pass request submitted. Waiting for warden approval.', pass: clean(pass.toObject()) });
 });
 
 app.get('/api/gatepass/history', async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
+  await expirePastGatePasses();
   res.json({ success: true, passes: cleanAll(await GatePass.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
 });
 
 app.get('/api/admin/gatepass', async (req, res) => {
   if (!await requireAdmin(req, res)) return;
+  await expirePastGatePasses();
   const status = String(req.query.status || '').toUpperCase();
   const [passes, pending] = await Promise.all([
     GatePass.find(status ? { status } : {}).sort({ id: -1 }).lean(),
     GatePass.countDocuments({ status: 'PENDING' })
   ]);
-  res.json({ success: true, passes: cleanAll(passes), pending_count: pending });
+  const currentUsers = await Promise.all([...new Set(passes.map(pass => pass.student_id))].map(id => getUser(id)));
+  const userById = new Map(currentUsers.filter(Boolean).map(student => [student.id, student]));
+  const canonicalPasses = passes.map(pass => {
+    const student = userById.get(pass.student_id);
+    return clean({ ...pass, ...(student ? { hostel_block: student.hostel_block, room_number: student.room_number } : {}) });
+  });
+  res.json({ success: true, passes: canonicalPasses, pending_count: pending });
 });
 
 async function reviewGatePass(req, res, status) {
   const user = await requireAdmin(req, res);
   if (!user) return;
+  await expirePastGatePasses();
   const id = parseInt(req.params.id);
   const pass = await GatePass.findOne({ id }).lean();
   if (!pass) return res.status(404).json({ success: false, message: 'Gate pass not found.' });
@@ -1229,17 +1475,17 @@ app.get('/api/guard/dashboard', async (req, res) => {
   if (!guard) return;
   const ist = getIstNow();
   const { all, last } = await lastMovementsByStudent();
-  const todayMovements = all.filter(m => (m.scanned_at || '').startsWith(ist.date));
-  const lateEntries = all.filter(m => m.is_late);
+  const todayMovements = all.filter(m => istDateKey(m.scanned_at) === ist.date);
+  const lateEntries = all.map(decorateMovement).filter(m => m.is_late && istDateKey(m.scanned_at) === ist.date);
   let outsideCount = 0;
   last.forEach(m => { if (m.movement_type === 'EXIT') outsideCount++; });
   res.json({
     success: true,
     guard: { id: guard.id, name: guard.name, roll_no: guard.roll_no, role: guard.role, gate_location: guard.hostel_block || 'Main Gate 1', phone: guard.phone },
     system_status: { ist_date: ist.date, ist_time: formatIstTime(new Date()), curfew_cutoff: '8:30 PM (20:30 IST)', is_curfew_active: ist.minutes >= CURFEW_MINUTES },
-    stats: { total_movements_today: todayMovements.length || all.length, late_entries_count: lateEntries.length, students_outside: outsideCount },
-    recent_movements: cleanAll([...all].reverse().slice(0, 30)),
-    active_late_violations: cleanAll(lateEntries.slice(-10).reverse())
+    stats: { total_movements_today: todayMovements.length, today_movements: todayMovements.length, late_entries_count: lateEntries.length, students_outside: outsideCount },
+    recent_movements: [...all].reverse().slice(0, 30).map(decorateMovement),
+    active_late_violations: lateEntries.slice(-10).reverse()
   });
 });
 
@@ -1289,20 +1535,24 @@ app.post('/api/guard/record-movement', async (req, res) => {
   if (!guard) return;
   const { student_id, roll_no, movement_type, gate_location, qr_token_id, notes } = req.body || {};
   if (!roll_no || !movement_type) return res.status(400).json({ success: false, message: 'Roll number and movement type (ENTRY/EXIT) are required.' });
-  const student = (student_id ? await getUser(Number(student_id)) : null) || clean(await User.findOne({ roll_no: String(roll_no) }).lean());
+  const student = (student_id ? await getUser(Number(student_id)) : null) || await getUser((await User.findOne({ roll_no: String(roll_no) }, { id: 1 }).lean())?.id);
   if (!student) return res.status(404).json({ success: false, message: `Student with roll number ${roll_no} not found.` });
+  if (student.role !== 'student') return res.status(400).json({ success: false, message: 'Movement logs are only for student accounts.' });
   const type = String(movement_type).toUpperCase() === 'EXIT' ? 'EXIT' : 'ENTRY';
-  const ist = getIstNow();
-  const isLate = type === 'ENTRY' && ist.minutes > CURFEW_MINUTES;
-  const lateMinutes = isLate ? ist.minutes - CURFEW_MINUTES : 0;
+  const scannedAt = nowIso();
+  const previous = await Movement.findOne({ student_id: student.id }).sort({ id: -1 }).lean();
+  if (previous && scannedAt && Date.now() - new Date(previous.scanned_at).getTime() < 30000) {
+    return res.status(409).json({ success: false, message: 'Duplicate movement blocked. Wait 30 seconds before recording another scan.' });
+  }
+  const lateStatus = movementLateStatus(type, scannedAt);
   const movement = await Movement.create({
     id: await nextId('movements'), student_id: student.id, roll_no: student.roll_no, student_name: student.name,
-    hostel_block: student.hostel_block || 'Hostel J', room_number: student.room_number || '-', movement_type: type,
-    gate_location: gate_location || guard.hostel_block || 'Main Gate 1', scanned_by_guard: guard.name, is_late: isLate, late_minutes: lateMinutes,
+    hostel_block: student.hostel_block || 'Not Allotted', room_number: student.room_number || '-', movement_type: type,
+    gate_location: gate_location || guard.hostel_block || 'Main Gate 1', scanned_at: scannedAt, scanned_by_guard: guard.name, ...lateStatus,
     qr_token_id: qr_token_id || `guard-scan-${Date.now()}`,
-    notes: notes || (isLate ? `Entry after 8:30 PM curfew (${lateMinutes} mins late)` : 'Authorized movement')
+    notes: notes || (lateStatus.is_late ? `Entry after 8:30 PM curfew (${lateStatus.late_minutes} mins late)` : 'Authorized movement')
   });
-  res.json({ success: true, message: `${type} movement logged successfully for ${student.name} (${student.roll_no})${isLate ? ` [FLAGGED LATE: +${lateMinutes}m]` : ''}.`, movement: clean(movement.toObject()) });
+  res.json({ success: true, message: `${type} movement logged successfully for ${student.name} (${student.roll_no})${lateStatus.is_late ? ` [FLAGGED LATE: +${lateStatus.late_minutes}m]` : ''}.`, movement: clean(movement.toObject()) });
 });
 
 app.get('/api/guard/students/search', async (req, res) => {
@@ -1349,12 +1599,15 @@ app.get('/api/allotment/me', async (req, res) => {
     student: { id: user.id, name: user.name, roll_no: user.roll_no, gender: user.gender, cgpa: user.cgpa },
     eligible_hostels: HOSTELS.filter(h => h.gender === user.gender).map(hostelSummary),
     group: group ? await publicGroup(group, user.id) : null,
-    result: null
+    result: null,
+    next_step: group ? null : (round.status === 'OPEN'
+      ? 'Create a group or join an existing group before the warden runs allotment.'
+      : 'Your account is not in the published round. Contact the warden to be included in the next allotment round.')
   };
   if (group && round.status === 'PUBLISHED') {
     const r = await AllotmentResult.findOne({ group_id: group.id }).lean();
     const mine = await AllotmentAssignment.findOne({ user_id: user.id }).lean();
-    if (r && r.room_id && mine) {
+    if (r && r.room_id && mine && HOSTELS.find(h => h.id === describeRoom(mine.room_id)?.hostel_id)?.gender === user.gender) {
       const seats = await AllotmentAssignment.find({ group_id: group.id, user_id: { $ne: user.id } }).lean();
       const names = await User.find({ id: { $in: seats.map(s => s.user_id) } }, { id: 1, name: 1, roll_no: 1 }).lean();
       const others = seats.map(s => ({ ...names.find(n => n.id === s.user_id), room_id: s.room_id })).sort((a, b) => a.name.localeCompare(b.name));
@@ -1365,8 +1618,14 @@ app.get('/api/allotment/me', async (req, res) => {
         group_elsewhere: others.filter(o => o.room_id !== mine.room_id).map(o => ({ name: o.name, room: describeRoom(o.room_id) }))
       };
     } else if (r) {
-      response.result = { allotted: false, rank: r.rank, reason: r.reason };
+      response.result = { allotted: false, rank: r.rank, reason: r.reason || 'No valid room assignment is recorded. Please contact the warden.' };
     }
+  } else if (!group && round.status === 'PUBLISHED') {
+    const mine = await AllotmentAssignment.findOne({ user_id: user.id }).lean();
+    const room = mine ? describeRoom(mine.room_id) : null;
+    const hostel = room && HOSTELS.find(h => h.id === room.hostel_id);
+    if (room && hostel?.gender === user.gender) response.result = { allotted: true, rank: null, pref_rank: null, note: 'Individual allotment', room, roommates: [], group_elsewhere: [] };
+    else response.result = { allotted: false, reason: 'No valid room assignment is recorded. Please contact the warden.' };
   }
   res.json(response);
 });
@@ -1445,8 +1704,8 @@ app.get('/api/admin/allotment', async (req, res) => {
   const round = await roundState();
   const groups = await groupSummaries();
   const groupById = new Map(groups.map(g => [g.id, g]));
-  const nameRows = await User.find({ id: { $in: groups.flatMap(g => g.member_ids) } }, { id: 1, name: 1 }).lean();
-  const nameById = new Map(nameRows.map(u => [u.id, u.name]));
+  const nameRows = await User.find({ id: { $in: groups.flatMap(g => g.member_ids) } }, { id: 1, name: 1, roll_no: 1 }).lean();
+  const nameById = new Map(nameRows.map(u => [u.id, `${u.name} (${u.roll_no})`]));
   const mapGroup = id => {
     const g = groupById.get(id);
     return g ? { id: g.id, name: g.name, gender: g.gender, size: g.size, members: g.member_ids.map(m => nameById.get(m)) } : null;
@@ -1469,7 +1728,9 @@ app.get('/api/admin/allotment', async (req, res) => {
     rooms_total: ROOMS.filter(r => r.hostel_id === h.id).length
   }));
   const students = await User.countDocuments({ role: 'student', gender: { $in: ['M', 'F'] } });
-  const grouped = await GroupMember.countDocuments({});
+  const groupedIds = await GroupMember.distinct('user_id');
+  const grouped = await User.countDocuments({ role: 'student', gender: { $in: ['M', 'F'] }, id: { $in: groupedIds } });
+  const ungroupedStudents = await User.find({ role: 'student', gender: { $in: ['M', 'F'] }, id: { $nin: groupedIds } }, { id: 1, name: 1, roll_no: 1, gender: 1, cgpa: 1 }).sort({ cgpa: -1, roll_no: 1 }).lean();
   res.json({
     success: true,
     status: round.status,
@@ -1484,10 +1745,11 @@ app.get('/api/admin/allotment', async (req, res) => {
       allotted_students: occupancy.reduce((sum, h) => sum + h.filled, 0),
       unallotted_groups: unallotted.length
     },
+    ungrouped_students: ungroupedStudents,
     occupancy,
-    results: allotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, room_id: r.room_id, pref_rank: r.pref_rank, note: r.note || '', group: mapGroup(r.group_id), room: describeRoom(r.room_id), rooms: (roomsByGroup.get(r.group_id) || [r.room_id]).map(describeRoom) })),
-    unallotted: unallotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, reason: r.reason, group: mapGroup(r.group_id) })),
-    groups: groups.map(g => ({ id: g.id, name: g.name, gender: g.gender, size: g.size, avg_cgpa: g.avg_cgpa, preferences: g.preferences.map(hostelName), created_at: g.created_at }))
+    results: allotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, room_id: r.room_id, pref_rank: r.pref_rank, note: r.note || '', group: mapGroup(r.group_id), room: describeRoom(r.room_id), rooms: (roomsByGroup.get(r.group_id) || [r.room_id]).map(describeRoom) })).filter(r => r.group && r.room && HOSTELS.find(h => h.id === r.room.hostel_id)?.gender === r.group.gender && r.rooms.every(room => room && HOSTELS.find(h => h.id === room.hostel_id)?.gender === r.group.gender)),
+    unallotted: unallotted.map(r => ({ group_id: r.group_id, rank: r.rank, avg_cgpa: r.avg_cgpa, reason: r.reason, group: mapGroup(r.group_id) })).filter(r => r.group),
+    groups: groups.map(g => ({ id: g.id, name: g.name, gender: g.gender, size: g.size, avg_cgpa: g.avg_cgpa, members: g.member_ids.map(id => nameById.get(id)), preferences: g.preferences.map(hostelName), created_at: g.created_at }))
   });
 });
 
@@ -1518,6 +1780,7 @@ app.post('/api/admin/allotment/publish', async (req, res) => {
 
 app.post('/api/admin/allotment/reset', async (req, res) => {
   if (!await requireAdmin(req, res)) return;
+  if ((await roundState()).status === 'PUBLISHED') return res.status(403).json({ success: false, message: 'Published results are locked. Contact the database administrator for a controlled correction.' });
   const previous = await AllotmentPrevious.find({}).lean();
   if (previous.length) {
     await User.bulkWrite(previous.map(p => ({ updateOne: { filter: { id: p.user_id }, update: { $set: { hostel_block: p.hostel_block, room_number: p.room_number } } } })));
@@ -1604,7 +1867,7 @@ app.get('/api/admin/ratings', async (req, res) => {
     if (!byRoom.has(r.room_id)) byRoom.set(r.room_id, []);
     byRoom.get(r.room_id).push(r);
   });
-  const rooms = [...byRoom.entries()].map(([roomId, list]) => ({ room: describeRoom(roomId), ...ratingSummary(list) }));
+  const rooms = [...byRoom.entries()].map(([roomId, list]) => ({ room: describeRoom(roomId), ...ratingSummary(list) })).filter(room => room.room && room.count >= 3);
   const recent = [...ratings].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 15);
   res.json({
     success: true,
@@ -1612,7 +1875,7 @@ app.get('/api/admin/ratings', async (req, res) => {
     total: ratings.length,
     hostels: hostelRatingSummaries(ratings),
     lowest_rooms: rooms.sort((a, b) => a.overall - b.overall || b.count - a.count).slice(0, 10),
-    recent_reviews: recent.map(r => ({ ...publicReview(r), room: describeRoom(r.room_id) }))
+    recent_reviews: recent.map(publicReview)
   });
 });
 
