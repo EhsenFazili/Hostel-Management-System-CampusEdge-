@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const path = require('path');
 const mongoose = require('mongoose');
 const { createSignedQr, decodeMovementQr } = require('./qr');
+const { normalizeEnum, isValidDateOnly } = require('./validation');
 require('dotenv').config();
 
 const app = express();
@@ -288,6 +289,7 @@ const User = model('User', new Schema({
   cgpa: { type: Number, min: 0, max: 10, default: null },
   hostel_block: { type: String, default: 'Not Allotted' },
   room_number: { type: String, default: '-' },
+  last_movement_scan_at: { type: String, default: null, select: false },
   phone: { type: String, default: null },
   guardian_name: { type: String, default: null },
   guardian_phone: { type: String, default: null },
@@ -1040,11 +1042,13 @@ app.get('/api/qr/verify', async (req, res) => {
     const { payload, isExpired, isSignatureValid } = decodeMovementQr(data);
     if (!payload) return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
     const currentStudent = isSignatureValid ? await getUser(payload.studentId) : null;
+    const recognizedPassType = ['ENTRY', 'EXIT', 'INTER_HOSTEL_VISITOR'].includes(payload.passType);
     return res.json({
       success: true,
-      valid: isSignatureValid && !isExpired,
+      valid: isSignatureValid && !isExpired && recognizedPassType && currentStudent?.role === 'student',
       isExpired,
       isSignatureValid,
+      recognizedPassType,
       payload,
       student: currentStudent ? { name: currentStudent.name, roll_no: currentStudent.roll_no, email: currentStudent.email, hostel_block: currentStudent.hostel_block, room_number: currentStudent.room_number } : { name: payload.studentName, roll_no: payload.rollNo, email: payload.email, hostel_block: payload.hostel_block || payload.hostelBlock, room_number: payload.roomNumber }
     });
@@ -1119,7 +1123,7 @@ app.get('/api/auth/me', async (req, res) => {
 });
 
 app.get('/api/student/dashboard', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const [wallet, movements, complaints, visitorPasses, unpaidBills, notices, transactions] = await Promise.all([
     MessWallet.findOne({ student_id: user.id }).lean(),
@@ -1148,9 +1152,10 @@ app.get('/api/student/dashboard', async (req, res) => {
 });
 
 app.post('/api/qr/generate/movement', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
-  const type = (req.body && req.body.pass_type && String(req.body.pass_type).toUpperCase() === 'EXIT') ? 'EXIT' : 'ENTRY';
+  const type = normalizeEnum(req.body?.pass_type, ['ENTRY', 'EXIT']);
+  if (!type) return res.status(400).json({ success: false, message: 'Pass type must be ENTRY or EXIT.' });
   const qrData = createSignedQr(user, type, { gateLocation: (req.body && req.body.gate_location) || 'Main Gate 1' }, getRequestOrigin(req));
   res.json({ success: true, message: `Dynamic ${type} Gate Pass generated.`, pass_type: type, qr_payload: qrData.qrString, verification_url: qrData.verificationUrl, raw_payload: qrData.payload });
 });
@@ -1176,7 +1181,7 @@ app.get('/api/visitor/hostels', async (req, res) => {
 });
 
 app.get('/api/mess/wallet', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const [wallet, recharges] = await Promise.all([
     MessWallet.findOne({ student_id: user.id }).lean(),
@@ -1186,7 +1191,7 @@ app.get('/api/mess/wallet', async (req, res) => {
 });
 
 app.post('/api/mess/recharge', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const amount = parseFloat(req.body && req.body.amount_paid);
   if (isNaN(amount) || amount <= 0 || amount > 100000) return res.status(400).json({ success: false, message: 'Invalid recharge amount.' });
@@ -1213,13 +1218,13 @@ app.post('/api/mess/recharge', async (req, res) => {
 app.get('/api/mess/menu', (req, res) => res.json({ success: true, items: MESS_ITEMS }));
 
 app.get('/api/mess/transactions', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   res.json({ success: true, transactions: cleanAll(await MessTransaction.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
 });
 
 app.get('/api/mess/today', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const now = getIstNow();
   const menu = WEEKLY_MENU[now.day];
@@ -1241,13 +1246,11 @@ app.get('/api/admin/mess/qr/:messId', async (req, res) => {
 });
 
 app.post('/api/mess/scan', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const { mess_id, sig } = req.body || {};
   const mess = MESSES.find(m => m.id === mess_id);
   if (!mess || sig !== signMessQr(mess_id)) return res.status(400).json({ success: false, message: 'Invalid mess QR code.' });
-  if (user.role !== 'student') return res.status(403).json({ success: false, message: 'Only students can mark mess entry.' });
-
   const now = getIstNow();
   const meal = getCurrentMeal(now.minutes);
   if (!meal) return res.status(400).json({ success: false, message: 'No meal is being served right now. Breakfast 7-9 AM, Lunch 12-3 PM, Dinner 7-9 PM.' });
@@ -1287,33 +1290,39 @@ app.post('/api/mess/scan', async (req, res) => {
 app.get('/api/notices', async (req, res) => res.json({ success: true, notices: cleanAll(await Notice.find({}).sort({ id: 1 }).lean()) }));
 
 app.get('/api/bills', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   res.json({ success: true, bills: cleanAll(await Bill.find({ student_id: user.id }).lean()) });
 });
 
 app.post('/api/bills/pay', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const bill = await Bill.findOne({ id: req.body && req.body.bill_id, student_id: user.id }).lean();
   if (!bill) return res.status(404).json({ success: false, message: 'Bill not found' });
   if (bill.status === 'PAID') return res.status(400).json({ success: false, message: `Bill already paid. Receipt #${bill.receipt_no}` });
-  const updated = await Bill.findOneAndUpdate({ id: bill.id }, { $set: { status: 'PAID', paid_at: new Date().toISOString().split('T')[0], receipt_no: `REC-2026-${Math.floor(10000 + Math.random() * 90000)}` } }, { returnDocument: 'after' }).lean();
+  const updated = await Bill.findOneAndUpdate({ id: bill.id, student_id: user.id, status: 'UNPAID' }, { $set: { status: 'PAID', paid_at: getIstNow().date, receipt_no: `REC-2026-${Math.floor(10000 + Math.random() * 90000)}` } }, { returnDocument: 'after' }).lean();
+  if (!updated) {
+    const current = await Bill.findOne({ id: bill.id, student_id: user.id }).lean();
+    if (!current) return res.status(404).json({ success: false, message: 'Bill not found' });
+    if (current.status === 'PAID') return res.status(400).json({ success: false, message: `Bill already paid. Receipt #${current.receipt_no}` });
+    return res.status(409).json({ success: false, message: 'Bill payment could not be completed. Please refresh and retry.' });
+  }
   res.json({ success: true, message: `Bill Paid Successfully! Receipt #${updated.receipt_no}`, bill: clean(updated) });
 });
 
 app.get('/api/vacation-leaves', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   res.json({ success: true, leaves: cleanAll(await VacationLeave.find({ student_id: user.id }).sort({ id: 1 }).lean()) });
 });
 
 app.post('/api/vacation-leaves', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const b = req.body || {};
   if (!String(b.reason || '').trim() || !String(b.destination || '').trim()) return res.status(400).json({ success: false, message: 'Reason and destination are required.' });
-  if (!b.start_date || !b.return_date || b.return_date < b.start_date) return res.status(400).json({ success: false, message: 'Choose valid departure and return dates.' });
+  if (!isValidDateOnly(b.start_date) || !isValidDateOnly(b.return_date) || b.return_date < b.start_date) return res.status(400).json({ success: false, message: 'Choose valid departure and return dates.' });
   const leave = await VacationLeave.create({ id: await nextId('vacation_leaves'), student_id: user.id, roll_no: user.roll_no, reason: String(b.reason).trim(), destination: String(b.destination).trim(), start_date: b.start_date, return_date: b.return_date, parent_phone: b.parent_phone || user.guardian_phone || '', status: 'PENDING' });
   res.status(201).json({ success: true, message: 'Vacation leave request submitted for warden review.', leave: clean(leave.toObject()) });
 });
@@ -1341,13 +1350,13 @@ app.patch('/api/admin/vacation-leaves/:id/status', async (req, res) => {
 app.get('/api/holidays', async (req, res) => res.json({ success: true, holidays: cleanAll(await Holiday.find({}).lean()) }));
 
 app.get('/api/complaints', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   res.json({ success: true, complaints: cleanAll(await Complaint.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
 });
 
 app.post('/api/complaints', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const b = req.body || {};
   const title = String(b.title || '').trim();
@@ -1393,13 +1402,13 @@ app.get('/api/admin/notices', async (req, res) => {
 });
 
 app.get('/api/movements', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   res.json({ success: true, movements: (await Movement.find({ student_id: user.id }).sort({ id: -1 }).lean()).map(decorateMovement) });
 });
 
 app.post('/api/gatepass', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   const { destination, reason, leave_at, return_by } = req.body || {};
   if (!destination || !reason || !leave_at || !return_by) return res.status(400).json({ success: false, message: 'All fields are required.' });
@@ -1411,7 +1420,7 @@ app.post('/api/gatepass', async (req, res) => {
 });
 
 app.get('/api/gatepass/history', async (req, res) => {
-  const user = await requireUser(req, res);
+  const user = await requireStudent(req, res);
   if (!user) return;
   await expirePastGatePasses();
   res.json({ success: true, passes: cleanAll(await GatePass.find({ student_id: user.id }).sort({ id: -1 }).lean()) });
@@ -1492,16 +1501,20 @@ app.post('/api/guard/verify-scan', async (req, res) => {
   }
   const { payload, isExpired, isSignatureValid } = decoded;
   if (!payload) return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
+  const isMovementPass = ['ENTRY', 'EXIT'].includes(payload.passType);
   const ist = getIstNow();
   const isLate = payload.passType === 'ENTRY' && ist.minutes > CURFEW_MINUTES;
   const lateMinutes = isLate ? ist.minutes - CURFEW_MINUTES : 0;
-  const student = isSignatureValid ? (await getUser(payload.studentId)) || clean(await User.findOne({ roll_no: payload.rollNo }).lean()) : null;
+  const student = isSignatureValid && isMovementPass ? (await getUser(payload.studentId)) || clean(await User.findOne({ roll_no: payload.rollNo }).lean()) : null;
+  const isStudentPass = student?.role === 'student';
   const approvedPass = await GatePass.findOne({ roll_no: payload.rollNo, status: 'APPROVED' }).sort({ id: -1 }).lean();
   res.json({
     success: true,
-    valid: isSignatureValid && !isExpired,
+    valid: isSignatureValid && !isExpired && isMovementPass && isStudentPass,
     isExpired,
     isSignatureValid,
+    isMovementPass,
+    isStudentPass,
     isLate,
     lateMinutes,
     payload,
@@ -1517,15 +1530,26 @@ app.post('/api/guard/record-movement', async (req, res) => {
   if (!guard) return;
   const { student_id, roll_no, movement_type, gate_location, qr_token_id, notes } = req.body || {};
   if (!roll_no || !movement_type) return res.status(400).json({ success: false, message: 'Roll number and movement type (ENTRY/EXIT) are required.' });
+  const type = normalizeEnum(movement_type, ['ENTRY', 'EXIT']);
+  if (!type) return res.status(400).json({ success: false, message: 'Movement type must be ENTRY or EXIT.' });
   const student = (student_id ? await getUser(Number(student_id)) : null) || await getUser((await User.findOne({ roll_no: String(roll_no) }, { id: 1 }).lean())?.id);
   if (!student) return res.status(404).json({ success: false, message: `Student with roll number ${roll_no} not found.` });
   if (student.role !== 'student') return res.status(400).json({ success: false, message: 'Movement logs are only for student accounts.' });
-  const type = String(movement_type).toUpperCase() === 'EXIT' ? 'EXIT' : 'ENTRY';
   const scannedAt = nowIso();
   const previous = await Movement.findOne({ student_id: student.id }).sort({ id: -1 }).lean();
   if (previous && scannedAt && Date.now() - new Date(previous.scanned_at).getTime() < 30000) {
     return res.status(409).json({ success: false, message: 'Duplicate movement blocked. Wait 30 seconds before recording another scan.' });
   }
+  const cooldownBefore = new Date(Date.now() - 30000).toISOString();
+  const scanClaim = await User.findOneAndUpdate({
+    id: student.id,
+    $or: [
+      { last_movement_scan_at: null },
+      { last_movement_scan_at: { $lte: cooldownBefore } },
+      { last_movement_scan_at: { $exists: false } }
+    ]
+  }, { $set: { last_movement_scan_at: scannedAt } }, { returnDocument: 'after' }).lean();
+  if (!scanClaim) return res.status(409).json({ success: false, message: 'Duplicate movement blocked. Wait 30 seconds before recording another scan.' });
   const lateStatus = movementLateStatus(type, scannedAt);
   const movement = await Movement.create({
     id: await nextId('movements'), student_id: student.id, roll_no: student.roll_no, student_name: student.name,

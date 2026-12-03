@@ -1238,20 +1238,6 @@
         setVerifyResult(res.success ? res : { error: res.message || 'Pass verification failed.' });
       }
 
-      async function handleQuickDemoScan() {
-        await stopCamera();
-        setVerifyLoading(true); setActionMessage(null);
-        const passRes = await apiRequest('/qr/generate/movement', 'POST', { pass_type: 'ENTRY', gate_location: 'Main Gate 1' });
-        if (passRes.success && passRes.qr_payload) {
-          setQrInput(passRes.qr_payload);
-          const verRes = await apiRequest('/guard/verify-scan', 'POST', { qr_data: passRes.qr_payload });
-          setVerifyResult(verRes.success ? verRes : { error: verRes.message });
-        } else {
-          setVerifyResult({ error: passRes.message || 'Could not generate a real QR pass. Please sign in again and retry.' });
-        }
-        setVerifyLoading(false);
-      }
-
       async function handleRecordMovement(movementType) {
         if (!verifyResult || !verifyResult.student) return;
         setRecordLoading(true);
@@ -1353,7 +1339,6 @@
                 )}
                 <button className="btn-outline" onClick={() => fileInputRef.current?.click()}><i className="fa-solid fa-image"></i> Scan Image</button>
                 <button className="btn-outline" onClick={() => setShowManualInput(!showManualInput)}><i className="fa-solid fa-keyboard"></i> Paste Link</button>
-                <button className="btn-gold" onClick={handleQuickDemoScan}><i className="fa-solid fa-bolt"></i> Demo Scan</button>
                 <input type="file" accept="image/*" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImageFileScan} />
               </div>
 
@@ -1376,10 +1361,10 @@
                       <p style={{ fontSize: '13.5px', marginTop: '6px' }}>
                         <b>{verifyResult.student?.name}</b> (<span className="mono">{verifyResult.student?.roll_no}</span>) • {verifyResult.student?.hostel_block}, Room {verifyResult.student?.room_number}
                       </p>
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                      {verifyResult.valid && <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
                         <button className="btn" disabled={recordLoading} onClick={() => handleRecordMovement('EXIT')}><i className="fa-solid fa-person-walking-arrow-right"></i> Record EXIT</button>
                         <button className="btn-gold" disabled={recordLoading} onClick={() => handleRecordMovement('ENTRY')}><i className="fa-solid fa-person-walking-arrow-loop-left"></i> Record ENTRY</button>
-                      </div>
+                      </div>}
                     </div>
                   )}
                 </div>
