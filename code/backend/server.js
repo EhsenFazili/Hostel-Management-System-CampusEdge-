@@ -602,6 +602,81 @@ async function removeKnownDemoArtifacts() {
   }
 }
 
+async function ensureDemoStudentPublishedRoom(demoStudent) {
+  if (!demoStudent || demoStudent.email !== 'naman@campusedge.edu' || demoStudent.role !== 'student') return;
+  if ((await roundState()).status !== 'PUBLISHED') return;
+
+  const existingAssignment = await AllotmentAssignment.findOne({ user_id: demoStudent.id }).lean();
+  const existingRoom = existingAssignment && describeRoom(existingAssignment.room_id);
+  const existingHostel = existingRoom && HOSTELS.find(hostel => hostel.id === existingRoom.hostel_id);
+  if (existingRoom && existingHostel?.gender === demoStudent.gender) {
+    await User.updateOne({ id: demoStudent.id }, { $set: { hostel_block: existingRoom.hostel, room_number: existingRoom.number } });
+    await Promise.all([
+      Movement.updateMany({ student_id: demoStudent.id }, { $set: { hostel_block: existingRoom.hostel, room_number: existingRoom.number } }),
+      GatePass.updateMany({ student_id: demoStudent.id }, { $set: { hostel_block: existingRoom.hostel, room_number: existingRoom.number } })
+    ]);
+    return;
+  }
+
+  const member = await GroupMember.findOne({ user_id: demoStudent.id }).lean();
+  let group = member ? await getGroupSummary(member.group_id) : null;
+  if (group && group.member_ids.length !== 1) return;
+  if (member && !group) await GroupMember.deleteOne({ user_id: demoStudent.id });
+
+  const occupiedRoomIds = new Set(await AllotmentAssignment.distinct('room_id', { user_id: { $ne: demoStudent.id } }));
+  const preferences = HOSTELS.filter(hostel => hostel.gender === demoStudent.gender).map(hostel => hostel.id);
+  let room = null;
+  for (const hostelId of preferences) {
+    const freeRooms = ROOMS.filter(candidate => candidate.hostel_id === hostelId && !occupiedRoomIds.has(candidate.id));
+    room = freeRooms.find(candidate => candidate.capacity === 1)
+      || freeRooms.filter(candidate => candidate.capacity > 1).sort((a, b) => a.capacity - b.capacity || a.number.localeCompare(b.number, undefined, { numeric: true }))[0]
+      || null;
+    if (room) break;
+  }
+  if (!room) return;
+
+  if (!group) {
+    const id = await nextId('groups');
+    const invite_code = await uniqueInviteCode();
+    const created_at = nowIso();
+    await Group.create({ id, name: `${demoStudent.name} · ${demoStudent.roll_no}`, leader_id: demoStudent.id, gender: demoStudent.gender, invite_code, preferences, created_at });
+    try {
+      await GroupMember.create({ group_id: id, user_id: demoStudent.id, joined_at: created_at });
+    } catch (error) {
+      await Group.deleteOne({ id });
+      if (error.code !== 11000) throw error;
+      group = await findUserGroup(demoStudent.id);
+      if (!group || group.member_ids.length !== 1) return;
+    }
+    if (!group) group = await getGroupSummary(id);
+  }
+
+  if (!group) return;
+  const previousResult = await AllotmentResult.findOne({ group_id: group.id }).lean();
+  const highestRank = await AllotmentResult.findOne({}).sort({ rank: -1 }).lean();
+  const hostel = HOSTELS.find(item => item.id === room.hostel_id);
+  await AllotmentPrevious.updateOne(
+    { user_id: demoStudent.id },
+    { $setOnInsert: { user_id: demoStudent.id, hostel_block: demoStudent.hostel_block, room_number: demoStudent.room_number } },
+    { upsert: true }
+  );
+  await AllotmentAssignment.updateOne({ user_id: demoStudent.id }, { $set: { group_id: group.id, room_id: room.id } }, { upsert: true });
+  await AllotmentResult.updateOne({ group_id: group.id }, { $set: {
+    group_id: group.id,
+    rank: previousResult?.rank || (highestRank?.rank || 0) + 1,
+    avg_cgpa: group.avg_cgpa,
+    room_id: room.id,
+    pref_rank: preferences.indexOf(room.hostel_id) + 1,
+    note: 'Assigned from a free room for the demo account',
+    reason: null
+  } }, { upsert: true });
+  await User.updateOne({ id: demoStudent.id }, { $set: { hostel_block: hostel.name, room_number: room.number } });
+  await Promise.all([
+    Movement.updateMany({ student_id: demoStudent.id }, { $set: { hostel_block: hostel.name, room_number: room.number } }),
+    GatePass.updateMany({ student_id: demoStudent.id }, { $set: { hostel_block: hostel.name, room_number: room.number } })
+  ]);
+}
+
 function newInviteCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from({ length: 6 }, () => chars[crypto.randomInt(chars.length)]).join('');
@@ -1073,7 +1148,8 @@ app.post('/api/auth/login', async (req, res) => {
   if (!row || !checkPassword(String(password), row.password_hash)) {
     return res.status(401).json({ success: false, message: 'Invalid Email, Roll Number or Password.' });
   }
-  const user = clean(row);
+  if (row.email === 'naman@campusedge.edu') await ensureDemoStudentPublishedRoom(row);
+  const user = await getUser(row.id);
   res.json({ success: true, message: 'Login successful!', token: generateToken(user), student: user });
 });
 
@@ -1090,7 +1166,8 @@ app.post('/api/auth/demo-login', async (req, res) => {
   if (!row || !checkPassword(demo.password, row.password_hash)) {
     return res.status(503).json({ success: false, message: 'This demo account is unavailable. Please use your regular sign-in or contact the app administrator.' });
   }
-  const user = clean(row);
+  if (role === 'student') await ensureDemoStudentPublishedRoom(row);
+  const user = await getUser(row.id);
   res.json({ success: true, message: 'Demo sign-in successful.', token: generateToken(user), student: user });
 });
 
