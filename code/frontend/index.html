@@ -462,17 +462,27 @@
 
     function Navbar({ currentView, setCurrentView }) {
       const { student, logout } = useContext(AuthContext);
+      const homeView = student?.role === 'admin' ? 'admin' : student?.role === 'guard' ? 'guard' : 'student';
+      const portalLinks = !student
+        ? [
+          { view: 'student', label: 'Student' },
+          { view: 'home', label: 'Allotment' },
+          { view: 'admin', label: 'Warden' },
+          { view: 'guard', label: 'Guard' }
+        ]
+        : student.role === 'admin'
+          ? [{ view: 'admin', label: 'Warden' }]
+          : student.role === 'guard'
+            ? [{ view: 'guard', label: 'Guard' }]
+            : [{ view: 'student', label: 'Student' }, { view: 'home', label: 'Allotment' }];
       return (
         <header className="top-bar no-print">
-          <div className="brand-mark" onClick={() => setCurrentView('student')}>
+          <div className="brand-mark" onClick={() => setCurrentView(homeView)}>
             <span className="brand-badge"><i className="fa-solid fa-layer-group"></i></span>
             <span>CampusEDGE</span>
           </div>
           <div className="portal-pills">
-            <button className={`nav-btn ${currentView === 'student' ? 'active' : ''}`} onClick={() => setCurrentView('student')}>Student</button>
-            <button className={`nav-btn ${currentView === 'home' ? 'active' : ''}`} onClick={() => setCurrentView('home')}>Allotment</button>
-            <button className={`nav-btn ${currentView === 'admin' ? 'active' : ''}`} onClick={() => setCurrentView('admin')}>Warden</button>
-            <button className={`nav-btn ${currentView === 'guard' ? 'active' : ''}`} onClick={() => setCurrentView('guard')}><i className="fa-solid fa-shield-halved"></i> Guard</button>
+            {portalLinks.map(link => <button key={link.view} className={`nav-btn ${currentView === link.view ? 'active' : ''}`} onClick={() => setCurrentView(link.view)}>{link.label}</button>)}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <ThemeToggle />
@@ -2543,7 +2553,13 @@
         if (window.location.search.includes('data=') || window.location.pathname.includes('verify-pass')) return 'verify';
         return 'student';
       });
-      const { loading } = useContext(AuthContext);
+      const { student, loading } = useContext(AuthContext);
+
+      useEffect(() => {
+        if (!student || currentView === 'verify' || currentView === 'mess-scan') return;
+        const roleView = student.role === 'admin' ? 'admin' : student.role === 'guard' ? 'guard' : null;
+        if (roleView && currentView !== roleView) setCurrentView(roleView);
+      }, [student, currentView]);
 
       if (loading) return <div style={{ textAlign: 'center', padding: '50px' }}>Loading CampusEDGE...</div>;
 
