@@ -578,6 +578,10 @@ async function removeKnownDemoArtifacts() {
   ]);
   if (leaderFixes.length) await Group.bulkWrite(leaderFixes);
   const demoStudent = await User.findOne({ email: 'naman@campusedge.edu', role: 'student' }).lean();
+  if (demoStudent) {
+    const removedPass = await GatePass.deleteOne({ student_id: demoStudent.id, id: 4, destination: 'j hostel', reason: 'to fuck' });
+    if (removedPass.deletedCount) console.log('Removed the inappropriate demo gate-pass entry #4.');
+  }
   const round = await AllotmentRound.findOne({ _id: 'current' }).lean();
   if (demoStudent && round?.status === 'OPEN' && !(await GroupMember.exists({ user_id: demoStudent.id }))) {
     const id = await nextId('groups');
