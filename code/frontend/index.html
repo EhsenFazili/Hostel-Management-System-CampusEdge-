@@ -290,8 +290,8 @@
     .seg-tabs { display: flex; gap: 6px; background: var(--bg-soft); padding: 5px; border-radius: 14px; margin-bottom: 14px; }
     .seg-tab { flex: 1; border: none; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 13px; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-family: var(--font-ui); }
     .seg-tab.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
-    .admin-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); align-items: stretch; }
-    .admin-tabs .seg-tab { min-width: 0; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+    .admin-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+    .admin-tabs .seg-tab { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
     .info-tile { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 13px; font-size: 13.5px; font-weight: 600; margin-top: 5px; }
 
     /* Mobile Floating Pill Dock */
@@ -1809,6 +1809,105 @@
       );
     }
 
+    function MessQrScanModule() {
+      const [scanActive, setScanActive] = useState(false);
+      const [scanLoading, setScanLoading] = useState(false);
+      const [scanError, setScanError] = useState('');
+      const [scanResult, setScanResult] = useState(null);
+      const scannerRef = useRef(null);
+      const handledRef = useRef(false);
+
+      useEffect(() => () => {
+        const scanner = scannerRef.current;
+        if (scanner) scanner.stop().catch(() => {}).finally(() => { try { scanner.clear(); } catch (e) {} });
+      }, []);
+
+      async function stopScanner() {
+        const scanner = scannerRef.current;
+        scannerRef.current = null;
+        if (scanner) {
+          try { if (scanner.isScanning) await scanner.stop(); } catch (e) {}
+          try { await scanner.clear(); } catch (e) {}
+        }
+        setScanActive(false);
+      }
+
+      async function handleDecodedQr(decodedText) {
+        if (handledRef.current) return;
+        handledRef.current = true;
+        await stopScanner();
+        let qrUrl;
+        try { qrUrl = new URL(decodedText, window.location.origin); } catch (e) {
+          setScanError('This QR code is not a valid CampusEDGE mess pass.');
+          handledRef.current = false;
+          return;
+        }
+        if (qrUrl.origin !== window.location.origin || qrUrl.pathname.replace(/\/$/, '') !== '/mess-scan') {
+          setScanError('This is not the mess QR published by the warden.');
+          handledRef.current = false;
+          return;
+        }
+        const mess_id = qrUrl.searchParams.get('mess');
+        const sig = qrUrl.searchParams.get('sig');
+        if (!mess_id || !sig) {
+          setScanError('The mess QR is missing its signed pass details. Ask the warden to refresh it.');
+          handledRef.current = false;
+          return;
+        }
+        setScanError('');
+        setScanLoading(true);
+        const result = await apiRequest('/mess/scan', 'POST', { mess_id, sig });
+        setScanResult(result);
+        setScanLoading(false);
+        handledRef.current = false;
+      }
+
+      function startScanner() {
+        setScanError('');
+        setScanResult(null);
+        handledRef.current = false;
+        if (!window.Html5Qrcode) { setScanError('The QR scanner could not load. Refresh the app and try again.'); return; }
+        setScanActive(true);
+        setTimeout(async () => {
+          try {
+            const scanner = new window.Html5Qrcode('student-mess-qr-reader');
+            scannerRef.current = scanner;
+            await scanner.start({ facingMode: 'environment' }, {
+              fps: 10,
+              qrbox: (width, height) => {
+                const side = Math.floor(Math.min(width, height, 300) * 0.78);
+                return { width: side, height: side };
+              }
+            }, handleDecodedQr, () => {});
+          } catch (error) {
+            scannerRef.current = null;
+            setScanActive(false);
+            setScanError(`Camera could not start: ${error.message || 'Check camera permission and HTTPS.'}`);
+          }
+        }, 120);
+      }
+
+      return (
+        <div className="card" style={{ maxWidth: '600px', margin: '0 auto' }}>
+          <h3>Scan Mess QR</h3>
+          <p className="muted" style={{ fontSize: '13px', margin: '6px 0 14px' }}>Scan the current mess QR shown by the warden. A valid scan records today’s meal and deducts its points.</p>
+          {!scanActive ? (
+            <button className="btn" onClick={startScanner} disabled={scanLoading}><i className="fa-solid fa-camera"></i> Open Camera to Scan</button>
+          ) : (
+            <button className="btn-outline" onClick={stopScanner}><i className="fa-solid fa-stop"></i> Stop Scanner</button>
+          )}
+          {scanActive && <div id="student-mess-qr-reader" style={{ width: '100%', maxWidth: '420px', margin: '14px auto', overflow: 'hidden', borderRadius: '14px' }}></div>}
+          {scanLoading && <p role="status" className="muted" style={{ marginTop: '12px' }}>Checking the pass and recording the meal…</p>}
+          {scanError && <p role="alert" style={{ color: 'var(--red-600)', marginTop: '12px' }}>{scanError}</p>}
+          {scanResult && <div className={`card ${scanResult.success ? 'card-success' : 'card-danger'}`} style={{ marginTop: '14px' }}>
+            <b>{scanResult.success ? 'MESS ENTRY RECORDED' : 'MESS ENTRY NOT RECORDED'}</b>
+            <p style={{ fontSize: '13px', marginTop: '5px' }}>{scanResult.message}</p>
+            {scanResult.transaction && <p style={{ fontSize: '13px', marginTop: '5px' }}>{scanResult.transaction.item_name} · {scanResult.transaction.points_deducted} points · Balance {scanResult.transaction.balance_after} points</p>}
+          </div>}
+        </div>
+      );
+    }
+
     const statusClass = { PENDING: 'badge-gold', APPROVED: 'badge-success', REJECTED: 'badge-danger', EXPIRED: 'badge-danger', submitted: 'badge-gold', in_progress: 'badge-gold', resolved: 'badge-success' };
     function StatusBadge({ status }) { return <span className={`badge ${statusClass[status] || ''}`}>{humanizeStatus(status)}</span>; }
 
@@ -2198,6 +2297,7 @@
         { id: 'qr-pass', label: 'Exit / Entry QR', icon: 'fa-qrcode', bg: '#f0fdfa', color: '#0d9488' },
         { id: 'visitor-pass', label: 'Visitor Pass', icon: 'fa-user-check', bg: '#f0fdf4', color: '#16a34a' },
         { id: 'mess-wallet', label: 'Mess Points & Menu', icon: 'fa-utensils', bg: '#fffbeb', color: '#d97706' },
+        { id: 'mess-scan', label: 'Scan Mess QR', icon: 'fa-qrcode', bg: '#fff7ed', color: '#ea580c' },
         { id: 'room-rating', label: 'Room Rating', icon: 'fa-star', bg: '#fef3c7', color: '#b45309' },
         { id: 'bills', label: 'Fee Bills', icon: 'fa-file-invoice-dollar', bg: '#e0f2fe', color: '#0284c7' },
         { id: 'vacation', label: 'Vacation Leave', icon: 'fa-plane-departure', bg: '#f5f3ff', color: '#7c3aed' },
@@ -2215,6 +2315,7 @@
           case 'qr-pass': return <QrPassGenerator />;
           case 'visitor-pass': return <VisitorPassModule />;
           case 'mess-wallet': return <MessWalletModule />;
+          case 'mess-scan': return <MessQrScanModule />;
           case 'room-rating': return <RoomRatingModule />;
           case 'notices': return <NoticeBoardModule />;
           case 'bills': return <FeeBillsModule />;
