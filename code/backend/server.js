@@ -1042,6 +1042,14 @@ app.get('/api/qr/verify', async (req, res) => {
     const { payload, isExpired, isSignatureValid } = decodeMovementQr(data);
     if (!payload) return res.status(400).json({ success: false, message: 'Malformed QR Pass Payload.' });
     const currentStudent = isSignatureValid ? await getUser(payload.studentId) : null;
+    const displayPayload = currentStudent ? {
+      ...payload,
+      rollNo: currentStudent.roll_no,
+      email: currentStudent.email,
+      studentName: currentStudent.name,
+      hostelBlock: currentStudent.hostel_block,
+      roomNumber: currentStudent.room_number
+    } : payload;
     const recognizedPassType = ['ENTRY', 'EXIT', 'INTER_HOSTEL_VISITOR'].includes(payload.passType);
     return res.json({
       success: true,
@@ -1049,7 +1057,7 @@ app.get('/api/qr/verify', async (req, res) => {
       isExpired,
       isSignatureValid,
       recognizedPassType,
-      payload,
+      payload: displayPayload,
       student: currentStudent ? { name: currentStudent.name, roll_no: currentStudent.roll_no, email: currentStudent.email, hostel_block: currentStudent.hostel_block, room_number: currentStudent.room_number } : { name: payload.studentName, roll_no: payload.rollNo, email: payload.email, hostel_block: payload.hostel_block || payload.hostelBlock, room_number: payload.roomNumber }
     });
   } catch (e) {
@@ -1522,9 +1530,19 @@ app.post('/api/guard/verify-scan', async (req, res) => {
   const ist = getIstNow();
   const isLate = payload.passType === 'ENTRY' && ist.minutes > CURFEW_MINUTES;
   const lateMinutes = isLate ? ist.minutes - CURFEW_MINUTES : 0;
-  const student = isSignatureValid && isMovementPass ? (await getUser(payload.studentId)) || clean(await User.findOne({ roll_no: payload.rollNo }).lean()) : null;
+  const student = isSignatureValid && isMovementPass
+    ? (await getUser(payload.studentId)) || (payload.rollNo ? clean(await User.findOne({ roll_no: payload.rollNo }).lean()) : null)
+    : null;
   const isStudentPass = student?.role === 'student';
-  const approvedPass = await GatePass.findOne({ roll_no: payload.rollNo, status: 'APPROVED' }).sort({ id: -1 }).lean();
+  const displayPayload = student ? {
+    ...payload,
+    rollNo: student.roll_no,
+    email: student.email,
+    studentName: student.name,
+    hostelBlock: student.hostel_block,
+    roomNumber: student.room_number
+  } : payload;
+  const approvedPass = student ? await GatePass.findOne({ roll_no: student.roll_no, status: 'APPROVED' }).sort({ id: -1 }).lean() : null;
   res.json({
     success: true,
     valid: isSignatureValid && !isExpired && isMovementPass && isStudentPass,
@@ -1534,7 +1552,7 @@ app.post('/api/guard/verify-scan', async (req, res) => {
     isStudentPass,
     isLate,
     lateMinutes,
-    payload,
+    payload: displayPayload,
     approvedGatePass: clean(approvedPass),
     student: student
       ? { id: student.id, name: student.name, roll_no: student.roll_no, email: student.email, hostel_block: student.hostel_block, room_number: student.room_number, phone: student.phone, guardian_phone: student.guardian_phone }

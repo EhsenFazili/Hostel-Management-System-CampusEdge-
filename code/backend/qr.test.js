@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createSignedQr, decodeMovementQr, signMovementQrPayload } = require('./qr');
+const { createSignedQr, decodeMovementQr, signMovementQrPayload, signCompactQrData } = require('./qr');
 
 const secret = 'test-only-qr-hmac-secret';
 const student = {
@@ -19,11 +19,12 @@ test('generated HTTPS QR URL contains a signed payload that verifies', () => {
 
   assert.equal(url.protocol, 'https:');
   assert.equal(url.pathname, '/verify-pass');
-  assert.deepEqual(decodeMovementQr(encodedPayload, secret), {
-    payload: qr.payload,
-    isExpired: false,
-    isSignatureValid: true
-  });
+  const decoded = decodeMovementQr(encodedPayload, secret);
+  assert.equal(decoded.payload.studentId, student.id);
+  assert.equal(decoded.payload.passType, 'ENTRY');
+  assert.equal(decoded.isExpired, false);
+  assert.equal(decoded.isSignatureValid, true);
+  assert.ok(encodedPayload.length < 220, 'QR token should stay compact enough for reliable phone scanning');
 });
 
 test('tampered student or pass details fail signature verification', () => {
@@ -46,4 +47,25 @@ test('expired payload is rejected by the verifier', () => {
   const result = decodeMovementQr(encoded, secret);
   assert.equal(result.isSignatureValid, true);
   assert.equal(result.isExpired, true);
+});
+
+test('tampering with a compact QR token invalidates its signature', () => {
+  const qr = createSignedQr(student, 'EXIT', {}, 'https://campusedge.example', secret);
+  const [, encoded, signature] = qr.base64Data.split('.');
+  const compact = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+  compact.i = 999;
+  const changed = Buffer.from(JSON.stringify(compact)).toString('base64url');
+  const result = decodeMovementQr(`v2.${changed}.${signature}`, secret);
+  assert.equal(result.isSignatureValid, false);
+});
+
+test('legacy full-payload QR tokens remain verifiable during rollout', () => {
+  const qr = createSignedQr(student, 'ENTRY', {}, 'https://campusedge.example', secret);
+  const legacy = { ...qr.payload };
+  legacy.signature = signMovementQrPayload(legacy, secret);
+  const encoded = Buffer.from(JSON.stringify(legacy)).toString('base64');
+  const result = decodeMovementQr(encoded, secret);
+  assert.equal(result.payload.studentId, student.id);
+  assert.equal(result.isSignatureValid, true);
+  assert.equal(result.isExpired, false);
 });
