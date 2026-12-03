@@ -1069,6 +1069,23 @@ app.post('/api/auth/login', async (req, res) => {
   res.json({ success: true, message: 'Login successful!', token: generateToken(user), student: user });
 });
 
+app.post('/api/auth/demo-login', async (req, res) => {
+  const role = normalizeEnum(req.body?.role, ['STUDENT', 'ADMIN', 'GUARD'])?.toLowerCase();
+  if (!role) return res.status(400).json({ success: false, message: 'Choose Student, Warden, or Guard demo access.' });
+  const demos = {
+    student: { email: 'naman@campusedge.edu', password: DEMO_STUDENT_PASSWORD },
+    admin: { email: 'warden@campusedge.edu', password: DEMO_WARDEN_PASSWORD },
+    guard: { email: 'guard@campusedge.edu', password: DEMO_GUARD_PASSWORD }
+  };
+  const demo = demos[role];
+  const row = await User.findOne({ email: demo.email, role }).lean();
+  if (!row || !checkPassword(demo.password, row.password_hash)) {
+    return res.status(503).json({ success: false, message: 'This demo account is unavailable. Please use your regular sign-in or contact the app administrator.' });
+  }
+  const user = clean(row);
+  res.json({ success: true, message: 'Demo sign-in successful.', token: generateToken(user), student: user });
+});
+
 app.post('/api/auth/register', async (req, res) => {
   const b = req.body || {};
   const str = v => String(v ?? '').trim();

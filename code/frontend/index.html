@@ -417,6 +417,16 @@
         return { success: false, message: res.message || 'Login failed' };
       }
 
+      async function demoLogin(role) {
+        const res = await apiRequest('/auth/demo-login', 'POST', { role });
+        if (res.success && res.token) {
+          localStorage.setItem('campusedge_token', res.token);
+          setStudent(res.student);
+          return { success: true };
+        }
+        return { success: false, message: res.message || 'Demo sign-in failed.' };
+      }
+
       async function register(details) {
         const res = await apiRequest('/auth/register', 'POST', details);
         if (res.success && res.token) {
@@ -433,7 +443,7 @@
       }
 
       return (
-        <AuthContext.Provider value={{ student, setStudent, loading, login, register, logout }}>
+        <AuthContext.Provider value={{ student, setStudent, loading, login, demoLogin, register, logout }}>
           {children}
         </AuthContext.Provider>
       );
@@ -1109,7 +1119,7 @@
       const { student, logout } = useContext(AuthContext);
       const [activeTab, setActiveTab] = useState('allotment');
 
-      if (!student) return <LoginPage title="Warden / Admin Login" allowRegister={false} />;
+      if (!student) return <LoginPage title="Warden / Admin Login" allowRegister={false} demoRole="admin" />;
       if (student.role !== 'admin') {
         return (
           <div className="app-shell">
@@ -1280,7 +1290,7 @@
         if (res.success) setSearchResults(res.students || []);
       }
 
-      if (!student) return <LoginPage title="Security Guard Portal Login" allowRegister={false} />;
+      if (!student) return <LoginPage title="Security Guard Portal Login" allowRegister={false} demoRole="guard" />;
       if (student.role !== 'guard' && student.role !== 'admin') {
         return (
           <div className="app-shell">
@@ -1460,8 +1470,8 @@
       );
     }
 
-    function LoginPage({ title = 'CampusEDGE Resident Login', allowRegister = true }) {
-      const { login } = useContext(AuthContext);
+    function LoginPage({ title = 'CampusEDGE Resident Login', allowRegister = true, demoRole = 'student' }) {
+      const { login, demoLogin } = useContext(AuthContext);
       const [mode, setMode] = useState('login');
       const [email, setEmail] = useState('');
       const [password, setPassword] = useState('');
@@ -1472,6 +1482,13 @@
         e.preventDefault();
         setError(''); setSubmitting(true);
         const res = await login(email.trim(), password);
+        setSubmitting(false);
+        if (!res.success) setError(res.message);
+      }
+
+      async function handleDemoLogin() {
+        setError(''); setSubmitting(true);
+        const res = await demoLogin(demoRole);
         setSubmitting(false);
         if (!res.success) setError(res.message);
       }
@@ -1492,6 +1509,9 @@
               <div className="form-group"><label>Password</label><PasswordInput value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></div>
               <button type="submit" className="btn" style={{ width: '100%', justifyContent: 'center' }} disabled={submitting}>{submitting ? 'Signing in...' : 'Sign In'}</button>
             </form>
+            <button type="button" className="btn-outline" style={{ width: '100%', justifyContent: 'center', marginTop: '10px' }} disabled={submitting} onClick={handleDemoLogin}>
+              {submitting ? 'Opening demo account...' : `Continue as ${demoRole === 'admin' ? 'Warden' : demoRole === 'guard' ? 'Guard' : 'Student'} Demo`}
+            </button>
             {allowRegister && (
               <p style={{ fontSize: '13px', textAlign: 'center', marginTop: '14px' }}>
                 New student? <a href="#" onClick={e => { e.preventDefault(); setMode('register'); }} style={{ fontWeight: 600 }}>Create an account</a>

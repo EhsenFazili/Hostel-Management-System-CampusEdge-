@@ -102,14 +102,14 @@ Linux: `sudo ss -ltnp | grep 5000`, then `docker stop <name>`. Or run on another
 
 ### Demo accounts
 
-| Role | Login | Password |
+| Role | Demo account |
 |---|---|---|
-| Student | `naman@campusedge.edu` (or roll `1024170407`) | `student123` |
-| Warden / Admin | `warden@campusedge.edu` | `admin123` |
-| Security Guard | `guard@campusedge.edu` | `guard123` |
-| 200 allotment students | rolls `1024171000` – `1024171199` | `student123` |
+| Student | `naman@campusedge.edu` |
+| Warden / Admin | `warden@campusedge.edu` |
+| Security Guard | `guard@campusedge.edu` |
+| 200 allotment students | rolls `1024171000` – `1024171199` |
 
-The login page has a **"Use demo account"** button that fills these in. To try it as a new student, click **"Create an account"**.
+Each sign-in page has a **Continue as … Demo** button. The server signs into that role's shared demo account using its configured password; demo passwords are not sent to the browser. Anyone with access to the public app can use these accounts, so keep only sample data in the demo database. To try it as a new student, click **Create an account**.
 
 ---
 
