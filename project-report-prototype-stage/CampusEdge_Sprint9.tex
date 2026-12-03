@@ -1,0 +1,127 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, shapes.symbols, arrows.meta, positioning, calc}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 9 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+
+\tikzset{
+  box/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  okbox/.style={rectangle, rounded corners, draw, fill=green!12, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  badbox/.style={rectangle, rounded corners, draw=red!70, dashed, thick, fill=red!8, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  dbbox/.style={cylinder, shape border rotate=90, aspect=0.25, draw, fill=orange!15, minimum height=1.4cm, minimum width=2.6cm, align=center, font=\small},
+  note/.style={rectangle, draw=red!70, fill=white, text width=9cm, align=center, font=\small\itshape, inner sep=4pt},
+  flow/.style={thick, -{Stealth[length=2.2mm]}},
+  badflow/.style={thick, dashed, red!70, -{Stealth[length=2.2mm]}},
+  stp/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  fixstep/.style={rectangle, rounded corners, draw, fill=orange!18, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  ent/.style={rectangle split, rectangle split parts=2, draw, rectangle split part fill={blue!20,white}, text width=3.5cm, align=left, font=\scriptsize},
+  entnew/.style={rectangle split, rectangle split parts=2, draw=orange!80!black, thick, rectangle split part fill={orange!25,white}, text width=3.5cm, align=left, font=\scriptsize},
+  rel/.style={thick, -{Stealth[length=2mm]}},
+  chev/.style={rectangle, rounded corners, draw, minimum width=3.2cm, minimum height=1cm, align=center, font=\small\bfseries}
+}
+
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 9 Plan: Mess Wallet, Room Ratings, PWA \& Deployment}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Sprint 9 Overview}
+\textbf{Sprint 9 (Weeks 16--17)} --- Agile Methodology
+
+\section{Sprint 9 Objective}
+Sprint 8 put the core workflows on MongoDB. This sprint completes the product and ships it: a digital mess with a signed QR and wallet, structured room feedback, an installable Progressive Web App, and a Vercel deployment with documentation. It also records honestly what remains unfinished, namely replay protection, automated tests and hardening, so that the final report describes a working prototype and not a production system.
+
+\section{Sprint 9 Backlog}
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-172 & Mess module: weekly menu, IST meal windows and a configured price map (breakfast Rs 30). & Done \\
+CE-173 & Admin-generated HMAC-signed mess QR; student scan submits mess ID and signature. & Done \\
+CE-174 & Scan checks: meal window, student role, wallet activation, sufficient balance, existing meal record. & Done \\
+CE-175 & Atomic conditional wallet debit with rollback of the transaction on failure; unique index per student, date and meal. & Done \\
+CE-176 & Simulated wallet recharge ledger and bill payment with generated demo receipt (no payment provider). & Done \\
+CE-177 & Room ratings on four dimensions, one per room and student, with summaries and an admin ratings dashboard. & Done \\
+CE-178 & Student dashboard summary: profile, last movement, wallet, counts, notices, transactions. & Done \\
+CE-179 & Progressive Web App: manifest, icons, service worker caching the app shell only, installable. & Done \\
+CE-180 & Responsive layout with light and dark themes. & Done \\
+CE-181 & Vercel deployment: Express entrypoint, route rewrites, frontend copy build script, environment configuration. & Done \\
+CE-182 & README with API inventory and known issues; project analysis report. & Done \\
+CE-183 & Single-use QR tokens (replay prevention) and link the guard check to movement logging. & Not Started \\
+CE-184 & Automated API and end-to-end test suite. & Not Started \\
+CE-185 & Restrict CORS, add rate limiting and audit logging, remove development fallback secrets. & Not Started \\
+CE-186 & Split the monolithic server file and single-page HTML into modules. & Not Started \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Sprint 9 Technical Deliverables \& Architecture}
+
+\subsection{Mess Wallet and QR Entry}
+The administrator generates a mess QR signed with HMAC; a student scans it and the app submits the mess identifier and signature. Meal windows are evaluated in India Standard Time. The server checks the window, the student role, wallet activation, sufficient points and any existing record for that meal. A unique database index on student, date and meal is a second guard against duplicates. The wallet is debited with an atomic conditional decrement, and if the debit fails after the transaction record was created, that record is deleted. The weekly menu and prices are constants in the server source.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[stp] (a1) at (0,0) {Admin prints signed mess QR};
+\node[stp] (a2) at (3.1,0) {Student scans; app sends mess ID and signature};
+\node[stp] (a3) at (6.2,0) {Verify signature, IST meal window, student role};
+\node[stp] (a4) at (9.3,0) {Check wallet active, balance, no meal record};
+\node[stp] (a5) at (12.4,0) {Create transaction (unique per student, date, meal)};
+\node[stp] (a6) at (15.5,0) {Atomic debit; undo transaction if it fails};
+\foreach \s/\t in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6} \draw[flow] (\s) -- (\t);
+\end{tikzpicture}%
+}
+\caption{Mess scan and billing flow}
+\end{figure}
+
+\subsection{Room Ratings}
+An allotted student rates their own room on cleanliness, ventilation and light, furniture and quietness. The database allows one rating per room and student, the API produces room and hostel summaries, and an administrator dashboard lists the results.
+
+\subsection{Progressive Web App}
+The interface is responsive and supports light and dark themes. A web manifest, icons and a service worker make it installable on phones. The service worker caches only the application shell for an offline fallback; API requests are never cached, so data and write actions need a reachable server.
+
+\subsection{Deployment}
+A Vercel project serves the static PWA and delegates API requests to the Express application through a function entrypoint, with route rewrites and a build script that copies the frontend. Production start-up requires the database URI and secrets to be supplied through environment variables.
+
+\subsection{Verification Evidence}
+The deployment build completed and the public deployment became ready, which confirms the hosting configuration. No automated test suite is checked in to the deployed source, and the claim of a passing automated check run in the project README cannot be reproduced from the repository, so it is treated as a documentation claim. No measured pilot or user-outcome data exists, and the seeded accounts and rooms are demonstration data.
+
+\section{Sprint 9 Risk Management}
+\subsection{QR Replay}
+A valid movement QR can be scanned more than once within its five-minute window because used tokens are not stored, and the guard check and movement record are separate calls.
+\noindent\textit{Mitigation:} Single-use tokens and a combined check-and-record step (CE-183).
+
+\subsection{No Repeatable Tests}
+Concurrency, authorization and QR workflows rely on manual checking.
+\noindent\textit{Mitigation:} Add an automated API and end-to-end suite (CE-184).
+
+\subsection{Simulated Payments and Auto-Approved Visitors}
+Recharge and bill payment only change records, and visitor passes are created already approved.
+\noindent\textit{Mitigation:} Describe these clearly as demonstration features; integrate a payment provider and a staff approval step only in a future release.
+
+\subsection{Monolithic Code and Hardcoded Operations}
+One large server file and one large HTML file hold the logic, and the menu, prices, meal windows and room layout are constants.
+\noindent\textit{Mitigation:} Modularize (CE-186) and move operational data to administrator-editable records.
+
+\section{Sprint 9 Retrospective}
+\subsection{Successes}
+CampusEDGE is now a deployed, database-backed, installable web application with three role-specific interfaces covering allotment, gate movement, mess, requests and room feedback. The final documentation is explicit about what is implemented, simulated and unverified.
+\subsection{Future Scope}
+Warden replies and resolution for complaints and action on low-rated rooms; room swaps with warden approval and an audit trail; administrator editing of the weekly menu and manual group assignment; linking an approved gate pass to exit QR generation with automatic late-return flags; profile editing and password reset; notifications; transaction-backed allotment writes; separate warden permissions; rate limiting and audit logging; and real payment and institutional identity integrations where authorized.
+
+\end{document}

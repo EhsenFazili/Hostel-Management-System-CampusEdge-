@@ -1,0 +1,117 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, shapes.symbols, arrows.meta, positioning, calc}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sprint 8 Plan}
+\lhead{CampusEDGE}
+\cfoot{\thepage}
+
+\tikzset{
+  box/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  okbox/.style={rectangle, rounded corners, draw, fill=green!12, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  badbox/.style={rectangle, rounded corners, draw=red!70, dashed, thick, fill=red!8, text width=2.9cm, minimum height=1.1cm, align=center, font=\small},
+  dbbox/.style={cylinder, shape border rotate=90, aspect=0.25, draw, fill=orange!15, minimum height=1.4cm, minimum width=2.6cm, align=center, font=\small},
+  note/.style={rectangle, draw=red!70, fill=white, text width=9cm, align=center, font=\small\itshape, inner sep=4pt},
+  flow/.style={thick, -{Stealth[length=2.2mm]}},
+  badflow/.style={thick, dashed, red!70, -{Stealth[length=2.2mm]}},
+  stp/.style={rectangle, rounded corners, draw, fill=blue!10, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  fixstep/.style={rectangle, rounded corners, draw, fill=orange!18, text width=2.4cm, minimum height=1.3cm, align=center, font=\scriptsize},
+  ent/.style={rectangle split, rectangle split parts=2, draw, rectangle split part fill={blue!20,white}, text width=3.5cm, align=left, font=\scriptsize},
+  entnew/.style={rectangle split, rectangle split parts=2, draw=orange!80!black, thick, rectangle split part fill={orange!25,white}, text width=3.5cm, align=left, font=\scriptsize},
+  rel/.style={thick, -{Stealth[length=2mm]}},
+  chev/.style={rectangle, rounded corners, draw, minimum width=3.2cm, minimum height=1cm, align=center, font=\small\bfseries}
+}
+
+\title{\textbf{CampusEDGE}\\[0.5cm]{\Large Sprint 8 Plan: MongoDB Persistence, Role-Based Access \& Guard Operations}}
+\author{Ehsen \quad Anhad \quad Naman \quad Bhavya}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Sprint 8 Overview}
+\textbf{Sprint 8 (Weeks 14--15)} --- Agile Methodology
+
+\section{Sprint 8 Objective}
+With registration, allotment and the main student workflows working, this sprint moves CampusEDGE onto its final architecture: a MongoDB-backed Express API with enforced roles for students, wardens (administrators) and guards. The objective is to persist every module in the database, secure access with role checks and hashed credentials, extend the allotment engine to handle gender eligibility and split rooms, and deliver the guard portal that verifies signed QR passes and records movement.
+
+\section{Sprint 8 Backlog}
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Task ID} & \textbf{Engineering Task Description} & \textbf{Status} \\
+\midrule
+CE-160 & Move all persistence to MongoDB with Mongoose models for users, groups, members, allotment records, passes, movements, wallets, visitor passes, leaves, complaints, notices, bills, holidays and ratings. & Done \\
+CE-161 & Unique indexes (email, roll number, invite code, membership, allotment records) and a database-initialization gate on every API route. & Done \\
+CE-162 & Seed routine for an empty database: 203 accounts (sample student, warden, guard, 200 generated students) with sample groups and records. & Done \\
+CE-163 & Role guards for student, admin and guard; scrypt hashing with random salt and timing-safe comparison; signed bearer token with 7-day expiry. & Done \\
+CE-164 & Production configuration validation: database URI and secrets required, demo passwords at least 16 characters. & Done \\
+CE-165 & Group housing: create, join, leave, invite codes, leader-managed preferences, maximum four members, gender-compatible hostels, lock after allotment. & Done \\
+CE-166 & Allotment engine: rank by average CGPA, exact-capacity room, smallest larger room, split-room fallback; draft, publish and reset with previous rooms saved. & Done \\
+CE-167 & Gate pass request, history, and admin approve or reject with a reason. & Done \\
+CE-168 & Signed ENTRY/EXIT movement QR with five-minute expiry and a verification endpoint. & Done \\
+CE-169 & Guard portal: dashboard, camera and image QR scan, manual movement logging, student search, late-entry flag after 8:30 PM. & Done \\
+CE-170 & Visitor passes with signed QR, vacation leave, complaints, bills with demo receipt, notices and holidays. & Done \\
+CE-171 & Make allotment publish and reset atomic with database transactions. & Not Started \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Sprint 8 Technical Deliverables \& Architecture}
+
+\subsection{Backend Infrastructure}
+The Express 5 API is the single entry point for the browser. Every request passes a database-initialization gate, then bearer-token authentication and a role check (student, admin or guard; the admin role also passes the guard check). Business rules for allotment, QR handling, movement and requests live behind these guards. Passwords are hashed with \texttt{scrypt} and a random salt, and tokens are signed with HMAC-SHA256 with a seven-day expiry. In production the server refuses to start without the database URI and strong secrets.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[box] (spa) at (0,0) {Web app (PWA)\\React 18, \texttt{fetch}};
+\node[okbox] (api) at (5.2,0) {Express 5 API\\Vercel function};
+\node[dbbox] (mongo) at (10.4,0) {MongoDB\\via Mongoose};
+\node[box, text width=4.2cm] (rules) at (5.2,-2.6) {Token and role checks, allotment, QR, guard logic};
+\draw[flow] (spa) -- (api);
+\draw[flow] (api) -- (mongo);
+\draw[flow] (api) -- (rules);
+\end{tikzpicture}%
+}
+\caption{Request path in the final architecture}
+\end{figure}
+
+\subsection{Database Design}
+Mongoose models cover counters, users, groups and members, allotment rounds, results, assignments and previous assignments, gate passes, movements, mess wallets, recharges and transactions, visitor passes, vacation leaves, complaints, notices, bills, holidays and room ratings. Unique indexes protect email and roll number, group invite codes, membership, allotment records, one mess transaction per student, date and meal, and one rating per room and student. When the users collection is empty the server seeds 203 accounts, sample groups and records, and a hardcoded layout of 88 rooms and 219 beds across four hostels.
+
+\subsection{Allotment Engine}
+Groups are sorted by average CGPA, then creation time, then identifier. A group is restricted to hostels eligible for its gender and considers its saved preferences first. It receives a room whose capacity equals its size, otherwise the smallest larger room, and if no single room fits a greedy split-room helper places members across rooms in one hostel and then across eligible hostels. Results are saved as a draft, an administrator publishes them to student profiles, and Reset restores the saved previous rooms.
+
+\subsection{Guard Operations}
+The movement QR carries the student identity, pass type, issue and expiry times, gate location and an HMAC-SHA256 signature, valid for five minutes. The guard portal scans it with the camera or an image, the server checks signature and expiry and flags an ENTRY after 8:30 PM, and a separate guard action records the movement. Guards can also search students and log movements manually.
+
+\section{Sprint 8 Risk Management}
+\subsection{Partial Writes in Allotment}
+Run, publish and reset perform several database writes without a transaction, so an interruption can leave inconsistent state.
+\noindent\textit{Mitigation:} Wrap these operations in database transactions (CE-171).
+
+\subsection{Broad Administrator Role}
+The warden and administrator share one \texttt{admin} role, so its permissions are wide.
+\noindent\textit{Mitigation:} Separate warden permissions in a later release.
+
+\subsection{Open Cross-Origin Policy and Browser Token Storage}
+CORS accepts any origin and the token lives in \texttt{localStorage}.
+\noindent\textit{Mitigation:} Restrict allowed origins and review token storage during hardening in Sprint 9.
+
+\section{Sprint 8 Retrospective}
+\subsection{Successes}
+All core workflows now persist in a real database and are protected by role checks. The allotment engine handles gender eligibility, exact and larger rooms and split placement, and the guard portal closes the loop between the student's QR and a recorded movement.
+\subsection{Action Items for Sprint 9}
+Deliver the mess wallet and QR entry, room ratings and the installable PWA; deploy to Vercel; harden QR replay and cross-origin settings; and add automated tests, since no repeatable test suite is checked in.
+
+\end{document}
